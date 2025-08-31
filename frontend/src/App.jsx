@@ -1,23 +1,14 @@
 import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
-import SalonesPage from "./pages/SalonesPage";
-import SalonDetallePage from "./pages/SalonDetallePage";
-import ReservasPage from "./pages/ReservasPage";
-import LoginPage from "./pages/LoginPage";
 
-function App() {
+
+export default function App() {
   return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/salones" element={<SalonesPage />} />
-        <Route path="/salones/:id" element={<SalonDetallePage />} />
-        <Route path="/reservas" element={<ReservasPage />} />
-        <Route path="/login" element={<LoginPage />} />
-      </Routes>
-    </Layout>
+    <div className="flex items-center justify-center h-screen bg-blue-50">
+      <h1 className="text-4xl font-bold text-blue-600">
+        ✅ Tailwind funciona!
+      </h1>
+    </div>
   );
 }
-
-export default App;
