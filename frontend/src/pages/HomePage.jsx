@@ -4,7 +4,6 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
-      {/* Próximas secciones irán acá: CTA, Categorías, Destacados, etc. */}
     </>
   );
 }

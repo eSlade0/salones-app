@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 function Header() {
   return (
-    <header >
+    <header className="bg-indigo-600 text-white shadow-md">
       <nav className="container mx-auto flex items-center justify-between py-4 px-6">
         {/* Logo */}
         <Link to="/" className="text-2xl font-bold tracking-wide">
