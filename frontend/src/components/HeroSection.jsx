@@ -4,17 +4,16 @@ export default function HeroSection() {
   return (
     <>
       {/* Hero Section */}
-      <section className="overflow-x-hidden">
+      <section className="relative overflow-x-hidden">
         {/* Background decorative elements */}
-          <div className="absolute inset-0 w-full h-full">
-    <div className="absolute top-20 left-10 w-96 h-96 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
-    <div className="absolute top-40 right-10 w-96 h-96 bg-orange-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
-    <div className="absolute bottom-20 left-1/2 w-96 h-96 bg-amber-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
+        <div className="absolute inset-0 w-full h-full -z-10 pointer-events-none">
+          <div className="absolute top-20 left-10 w-96 h-96 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
+          <div className="absolute top-40 right-10 w-96 h-96 bg-orange-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
+          <div className="absolute bottom-20 left-1/2 w-96 h-96 bg-amber-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
+        </div>
 
-  </div>
-
-
-        <div className="relative pt-20 pb-32 w-full px-4 sm:px-6 lg:px-8">
+        {/* Contenido principal */}
+        <div className="relative z-10 pt-20 pb-32 w-full px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             {/* Badge */}
             <div className="inline-flex items-center px-4 py-2 bg-emerald-100 text-emerald-800 rounded-full text-sm font-medium mb-8">
@@ -51,7 +50,7 @@ export default function HeroSection() {
             </div>
 
             {/* Quick stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 ">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               <div className="text-center">
                 <div className="text-3xl md:text-4xl font-bold text-emerald-600 mb-2">500+</div>
                 <div className="text-gray-600 text-sm md:text-base">Salones Únicos</div>
@@ -74,8 +73,7 @@ export default function HeroSection() {
       </section>
 
       {/* Call to Action Section */}
-      <div className="relative -mt-8 mb-16">
-        {/* Mantén el max-w-4xl aquí para que el CTA siga centrado y no ocupe todo el ancho */}
+      <div className="relative -mt-8 mb-16 z-10">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-white rounded-2xl shadow-2xl p-8 text-center">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
