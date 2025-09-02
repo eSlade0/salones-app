@@ -1,11 +1,12 @@
+// Layout.jsx
 import Header from "./Header";
 import Footer from "./Footer";
 
-function Layout({ children }) {
+function Layout({ children, hideHeaderFooter }) { // agregamos la prop
   return (
     <div className="flex flex-col min-h-screen">
       {/* Header arriba */}
-      <Header />
+      {!hideHeaderFooter && <Header />}
 
       {/* Contenido dinámico */}
       <main className="flex-1 container mx-auto px-4 py-6">
@@ -13,7 +14,7 @@ function Layout({ children }) {
       </main>
 
       {/* Footer abajo */}
-      <Footer />
+      {!hideHeaderFooter && <Footer />}
     </div>
   );
 }
