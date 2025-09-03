@@ -3,6 +3,7 @@ import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import SalonesPage from "./pages/SalonesPage"; // 👈 Importa tu nueva página
 
 function App() {
   const location = useLocation();
@@ -16,7 +17,8 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} /> {/* 👈 nueva ruta */}
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/salones" element={<SalonesPage />} /> {/* 👈 Nueva ruta */}
       </Routes>
     </Layout>
   );
