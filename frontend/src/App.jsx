@@ -7,15 +7,16 @@ import RegisterPage from "./pages/RegisterPage";
 function App() {
   const location = useLocation();
 
-  // Ocultar Header y Footer solo en login
-  const hideHeaderFooter = location.pathname === "/login";
+  // Ocultar Header y Footer en login y register
+  const hideHeaderFooter = 
+    location.pathname === "/login" || location.pathname === "/register";
 
   return (
     <Layout hideHeaderFooter={hideHeaderFooter}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register" element={<RegisterPage />} /> {/* 👈 nueva ruta */}
       </Routes>
     </Layout>
   );

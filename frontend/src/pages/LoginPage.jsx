@@ -5,12 +5,25 @@ import Layout from "../components/Layout.jsx"; // asegúrate de la ruta
 const LoginPage = () => {
   return (
     <Layout hideHeaderFooter={true}>
-      <div className="flex flex-col items-center justify-center min-h-screen bg-white">
-        {/* Contenedor */}
-        <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-8">
+      <div className="relative min-h-screen flex items-center justify-center">
+        {/* Fondo con degradado y círculos decorativos */}
+        <div className="fixed inset-0 z-0">
+          <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-green-50"></div>
+
+          <div className="absolute inset-0 overflow-hidden">
+            <div className="absolute top-20 left-10 w-72 h-72 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse"></div>
+            <div
+              className="absolute bottom-20 right-10 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse"
+              style={{ animationDelay: "2s" }}
+            ></div>
+          </div>
+        </div>
+
+        {/* Contenedor principal */}
+        <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-xl p-8 border border-emerald-100">
           {/* Icono */}
           <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 flex items-center justify-center bg-purple-600 text-white rounded-full">
+            <div className="w-12 h-12 flex items-center justify-center bg-emerald-600 text-white rounded-full">
               <FaSignInAlt size={20} />
             </div>
           </div>
@@ -21,7 +34,7 @@ const LoginPage = () => {
           </h2>
           <p className="text-center text-sm text-gray-500 mb-6">
             ¿No tenés cuenta?{" "}
-            <a href="/register" className="text-purple-600 hover:underline">
+            <a href="/register" className="text-emerald-600 hover:underline">
               Regístrate gratis aquí
             </a>
           </p>
@@ -36,7 +49,7 @@ const LoginPage = () => {
               <input
                 type="email"
                 placeholder="tu@email.com"
-                className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
+                className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
               />
             </div>
 
@@ -48,17 +61,17 @@ const LoginPage = () => {
               <input
                 type="password"
                 placeholder="Tu contraseña"
-                className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
+                className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
               />
             </div>
 
             {/* Recordarme y contraseña olvidada */}
             <div className="flex items-center justify-between text-sm">
               <label className="flex items-center gap-2 text-gray-600">
-                <input type="checkbox" className="h-4 w-4 text-purple-600" />
+                <input type="checkbox" className="h-4 w-4 text-emerald-600" />
                 Recordarme
               </label>
-              <a href="#" className="text-purple-600 hover:underline">
+              <a href="#" className="text-emerald-600 hover:underline">
                 ¿Olvidaste tu contraseña?
               </a>
             </div>
@@ -66,7 +79,7 @@ const LoginPage = () => {
             {/* Botón de login */}
             <button
               type="submit"
-              className="w-full bg-purple-600 text-white font-semibold py-3 rounded-lg hover:bg-purple-700 transition"
+              className="w-full bg-emerald-600 text-white font-semibold py-3 rounded-lg hover:bg-emerald-700 transition transform hover:scale-105 shadow-lg"
             >
               Iniciar Sesión
             </button>
@@ -77,11 +90,11 @@ const LoginPage = () => {
             <p className="font-medium mb-2">Credenciales de prueba:</p>
             <p>
               Cliente: <span className="font-mono">cliente@demo.com</span>{" "}
-              <button className="text-purple-600 hover:underline">Usar</button>
+              <button className="text-emerald-600 hover:underline">Usar</button>
             </p>
             <p>
               Propietario: <span className="font-mono">propietario@demo.com</span>{" "}
-              <button className="text-purple-600 hover:underline">Usar</button>
+              <button className="text-emerald-600 hover:underline">Usar</button>
             </p>
             <p>
               Contraseña: <span className="font-mono">Demo123!</span>
@@ -108,7 +121,7 @@ const LoginPage = () => {
           {/* Soporte */}
           <p className="mt-6 text-center text-sm text-gray-500">
             ¿Problemas para acceder?{" "}
-            <a href="#" className="text-purple-600 hover:underline">
+            <a href="#" className="text-emerald-600 hover:underline">
               Contactá soporte
             </a>
           </p>
