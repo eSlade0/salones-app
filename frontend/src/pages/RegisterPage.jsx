@@ -24,11 +24,40 @@ function Register() {
     }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log('Datos del registro:', formData);
-    alert('¡Registro exitoso! Bienvenido a Eventum');
-  };
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (formData.password !== formData.confirmPassword) {
+    alert("Las contraseñas no coinciden");
+    return;
+  }
+
+  try {
+    const response = await fetch("http://localhost:4000/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nombre: formData.firstName,
+        apellido: formData.lastName,
+        email: formData.email,
+        telefono: formData.phone,
+        password: formData.password, // plano, el back lo hashea
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Error al registrarse");
+    }
+
+    alert("¡Registro exitoso! Bienvenido a Eventum 🎉");
+    window.location.href = "/login";
+
+  } catch (err) {
+    alert(`Error: ${err.message}`);
+  }
+};
 
   return (
     <div className="relative min-h-screen w-full">
