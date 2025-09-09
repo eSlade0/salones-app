@@ -1,11 +1,13 @@
 import { useState, useContext } from "react";
 import { AuthContext } from "../../contexts/AuthContext";
 import { FaEnvelope, FaLock } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 
 export default function LoginForm() {
   const { login } = useContext(AuthContext);
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -14,8 +16,11 @@ export default function LoginForm() {
     e.preventDefault();
     setError("");
     const data = await login(formData);
-    if (data.error || data.message === "Contraseña incorrecta") {
-      setError(data.error || data.message);
+
+    if (data.error) {
+      setError(data.error);
+    } else {
+      navigate("/"); 
     }
   };
 
