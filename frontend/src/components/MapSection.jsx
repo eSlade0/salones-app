@@ -73,7 +73,7 @@ export default function MapSection() {
   }, []);
 
   return (
-    <section className="py-12 bg-white">
+    <section className="pt-0 pb-12 bg-white">
       <div className="max-w-6xl mx-auto px-4 text-center">
         <h2 className="text-3xl font-bold mb-4 text-gray-800">
           Salones en Catamarca

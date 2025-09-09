@@ -59,7 +59,7 @@ const SalonesPage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white pt-24 pb-10 px-6 lg:px-20 flex flex-col lg:flex-row gap-8">
+    <div className="min-h-screen bg-white pt-16 pb-10 px-6 lg:px-20 flex flex-col lg:flex-row gap-8">
       {/* Filtros + Mapa */}
       <aside className="w-full lg:w-72 flex flex-col">
         <FiltrosSalones />

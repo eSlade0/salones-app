@@ -37,11 +37,11 @@ export default function MapaSalones() {
   };
 
   return (
-    <div className="mt-6 w-full h-64 rounded-2xl overflow-hidden shadow-lg border border-gray-200">
+    <div className="mt-16 w-full h-64 rounded-2xl overflow-hidden shadow-lg border border-gray-200">
   <MapContainer
     center={[-34.6037, -58.3816]}
     zoom={13}
-    className="w-full h-full"
+    className="w-full h-full "
   >
     <TileLayer
       attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'

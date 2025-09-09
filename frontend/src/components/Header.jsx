@@ -12,8 +12,8 @@ function Header() {
           {/* Logo */}
           <div className="flex items-center">
             <Link to="/" className="flex items-center space-x-2">
-              <img src={logo} alt="Eventum Logo" className="w-20 object-contain" />
-              <span className="text-2xl font-bold text-emerald-600 tracking-wide">
+              <img src={logo} alt="Eventum Logo" className="h-16 w-auto object-contain" />
+              <span className="text-3xl font-bold text-emerald-600 tracking-wide">
                 Eventum
               </span>
             </Link>
