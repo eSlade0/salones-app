@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import logo from "../assets/logo.png";
 
 function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -11,9 +12,7 @@ function Header() {
           {/* Logo */}
           <div className="flex items-center">
             <Link to="/" className="flex items-center space-x-2">
-              <div className="w-10 h-10 bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-center">
-                <i className="fas fa-calendar-alt text-white text-lg"></i>
-              </div>
+              <img src={logo} alt="Eventum Logo" className="w-20 object-contain" />
               <span className="text-2xl font-bold text-emerald-600 tracking-wide">
                 Eventum
               </span>
