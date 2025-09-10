@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useRegister } from "../hooks/useRegister";
-import { useValidation } from "../hooks/useValidation"; // 👈 nuevo hook
+import { useValidation } from "../hooks/useValidation";
 import InputField from "../components/forms/InputField";
 import { FaUser, FaBuilding } from "react-icons/fa";
+import BackButton from "../components/BackButton"; // 👈 importar el botón
 
 function Register() {
   const navigate = useNavigate();
@@ -30,14 +31,14 @@ function Register() {
 
     setFormData((prev) => {
       const updated = { ...prev, [name]: newValue };
-      validateField(name, newValue, updated); // 👈 validación en tiempo real
+      validateField(name, newValue, updated);
       return updated;
     });
   };
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm(formData)) return; // 👈 validación global antes de enviar
+    if (!validateForm(formData)) return;
 
     try {
       await handleRegister({ ...formData, tipo: accountType });
@@ -63,6 +64,9 @@ function Register() {
         </div>
       </div>
 
+      {/* Botón volver */}
+      <BackButton to="/" />
+
       {/* Formulario */}
       <form
         onSubmit={onSubmit}
@@ -78,9 +82,10 @@ function Register() {
             type="button"
             onClick={() => setAccountType("cliente")}
             className={`flex flex-col items-center justify-center gap-2 w-40 p-5 rounded-xl border font-medium transition 
-              ${accountType === "cliente"
-                ? "bg-emerald-600 text-white border-emerald-600"
-                : "bg-white text-emerald-600 border-emerald-600 hover:bg-emerald-50"
+              ${
+                accountType === "cliente"
+                  ? "bg-emerald-600 text-white border-emerald-600"
+                  : "bg-white text-emerald-600 border-emerald-600 hover:bg-emerald-50"
               }`}
           >
             <FaUser className="text-3xl" />
@@ -91,9 +96,10 @@ function Register() {
             type="button"
             onClick={() => setAccountType("propietario")}
             className={`flex flex-col items-center justify-center gap-2 w-40 p-5 rounded-xl border font-medium transition 
-              ${accountType === "propietario"
-                ? "bg-emerald-600 text-white border-emerald-600"
-                : "bg-white text-emerald-600 border-emerald-600 hover:bg-emerald-50"
+              ${
+                accountType === "propietario"
+                  ? "bg-emerald-600 text-white border-emerald-600"
+                  : "bg-white text-emerald-600 border-emerald-600 hover:bg-emerald-50"
               }`}
           >
             <FaBuilding className="text-3xl" />

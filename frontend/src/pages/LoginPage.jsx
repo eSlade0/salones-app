@@ -1,6 +1,7 @@
 import Layout from "../components/Layout";
 import LoginForm from "../components/forms/LoginForm";
 import { FaSignInAlt } from "react-icons/fa";
+import BackButton from "../components/BackButton";
 
 export default function LoginPage() {
   return (
@@ -10,6 +11,9 @@ export default function LoginPage() {
         <div className="fixed inset-0 z-0">
           <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-green-50"></div>
         </div>
+
+        {/* Botón volver */}
+        <BackButton to="/" />
 
         {/* Card */}
         <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-xl p-8 border border-emerald-100">
