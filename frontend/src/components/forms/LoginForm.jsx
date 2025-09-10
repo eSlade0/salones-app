@@ -4,11 +4,12 @@ import { FaEnvelope, FaLock, FaUserCircle } from "react-icons/fa";
 import Swal from "sweetalert2";
 import { createRoot } from "react-dom/client";
 import { useNavigate } from "react-router-dom";
+import useLoginValidation from "../../hooks/UseLoginValidation";
 
 export default function LoginForm() {
   const { login } = useContext(AuthContext);
   const [formData, setFormData] = useState({ email: "", password: "" });
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
   const navigate = useNavigate();
 
   const handleChange = (e) =>
@@ -16,20 +17,34 @@ export default function LoginForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+
+    // ✅ Validaciones frontend
+    const validationErrors = useLoginValidation(formData);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    // ✅ Intentar login
     const data = await login(formData);
 
     if (data.error || data.message === "Contraseña incorrecta") {
-      setError(data.error || data.message);
+      const backendErrors = {};
+      if (data.error?.includes("Usuario")) backendErrors.email = data.error;
+      else if (data.error?.includes("Contraseña"))
+        backendErrors.password = data.error;
+      else backendErrors.general = data.error || data.message;
+
+      setErrors(backendErrors);
     } else {
-      // ✅ Toast moderno y animado
+      // ✅ Toast moderno de bienvenida
       Swal.fire({
         toast: true,
         position: "top-end",
         showConfirmButton: false,
         timer: 3000,
         timerProgressBar: true,
-        background: "rgba(209,250,229,0.95)", // verde suave translúcido
+        background: "rgba(209,250,229,0.95)", // verde suave
         color: "#065f46", // texto verde oscuro
         didOpen: (toast) => {
           const root = createRoot(toast);
@@ -41,19 +56,24 @@ export default function LoginForm() {
               }}
             >
               <FaUserCircle style={{ color: "#059669", fontSize: 28 }} />
-              <span className="font-semibold">Bienvenido, {data.user.nombre}!</span>
+              <span className="font-semibold">
+                Bienvenido, {data.user.nombre}!
+              </span>
             </div>
           );
         },
       });
 
-      navigate("/"); // redirige al home
+      navigate("/"); // Redirigir al home
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {/* Error general */}
+      {errors.general && (
+        <p className="text-red-500 text-sm">{errors.general}</p>
+      )}
 
       {/* Email */}
       <div className="relative">
@@ -66,8 +86,15 @@ export default function LoginForm() {
           placeholder="tu@email.com"
           value={formData.email}
           onChange={handleChange}
-          className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+          className={`w-full pl-10 p-3 border rounded-lg focus:ring-2 outline-none ${
+            errors.email
+              ? "border-red-500 focus:ring-red-500"
+              : "border-gray-300 focus:ring-emerald-500"
+          }`}
         />
+        {errors.email && (
+          <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+        )}
       </div>
 
       {/* Password */}
@@ -81,10 +108,18 @@ export default function LoginForm() {
           placeholder="Tu contraseña"
           value={formData.password}
           onChange={handleChange}
-          className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+          className={`w-full pl-10 p-3 border rounded-lg focus:ring-2 outline-none ${
+            errors.password
+              ? "border-red-500 focus:ring-red-500"
+              : "border-gray-300 focus:ring-emerald-500"
+          }`}
         />
+        {errors.password && (
+          <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+        )}
       </div>
 
+      {/* Botón */}
       <button
         type="submit"
         className="w-full bg-emerald-600 text-white font-semibold py-3 rounded-lg hover:bg-emerald-700 transition transform hover:scale-105 shadow-lg"

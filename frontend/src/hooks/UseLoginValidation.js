@@ -1,3 +1,4 @@
+// frontend/src/hooks/useLoginValidation.js
 export default function useLoginValidation(formData) {
   const errors = {};
 
@@ -9,8 +10,8 @@ export default function useLoginValidation(formData) {
 
   if (!formData.password) {
     errors.password = "Por favor, ingresa tu contraseña";
-  } else if (formData.password.length < 8) {
-    errors.password = "La contraseña debe tener al menos 8 caracteres";
+  } else if (formData.password.length < 6) {
+    errors.password = "La contraseña debe tener al menos 6 caracteres";
   }
 
   return errors;
