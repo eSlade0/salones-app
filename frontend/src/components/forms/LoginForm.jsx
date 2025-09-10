@@ -1,6 +1,8 @@
 import { useState, useContext } from "react";
 import { AuthContext } from "../../contexts/AuthContext";
-import { FaEnvelope, FaLock } from "react-icons/fa";
+import { FaEnvelope, FaLock, FaUserCircle } from "react-icons/fa";
+import Swal from "sweetalert2";
+import { createRoot } from "react-dom/client";
 import { useNavigate } from "react-router-dom";
 
 export default function LoginForm() {
@@ -17,10 +19,35 @@ export default function LoginForm() {
     setError("");
     const data = await login(formData);
 
-    if (data.error) {
-      setError(data.error);
+    if (data.error || data.message === "Contraseña incorrecta") {
+      setError(data.error || data.message);
     } else {
-      navigate("/"); 
+      // ✅ Toast moderno y animado
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true,
+        background: "rgba(209,250,229,0.95)", // verde suave translúcido
+        color: "#065f46", // texto verde oscuro
+        didOpen: (toast) => {
+          const root = createRoot(toast);
+          root.render(
+            <div
+              className="flex items-center gap-3 p-2"
+              style={{
+                animation: "slideIn 0.5s ease-out",
+              }}
+            >
+              <FaUserCircle style={{ color: "#059669", fontSize: 28 }} />
+              <span className="font-semibold">Bienvenido, {data.user.nombre}!</span>
+            </div>
+          );
+        },
+      });
+
+      navigate("/"); // redirige al home
     }
   };
 
@@ -64,6 +91,14 @@ export default function LoginForm() {
       >
         Iniciar Sesión
       </button>
+
+      {/* Animación para toast */}
+      <style>{`
+        @keyframes slideIn {
+          0% { transform: translateX(100%); opacity: 0; }
+          100% { transform: translateX(0); opacity: 1; }
+        }
+      `}</style>
     </form>
   );
 }
