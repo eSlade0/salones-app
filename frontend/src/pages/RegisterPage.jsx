@@ -5,6 +5,7 @@ import { useValidation } from "../hooks/useValidation";
 import InputField from "../components/forms/InputField";
 import { FaUser, FaBuilding } from "react-icons/fa";
 import BackButton from "../components/BackButton"; // 👈 importar el botón
+import Swal from "sweetalert2";
 
 function Register() {
   const navigate = useNavigate();
@@ -36,18 +37,34 @@ function Register() {
     });
   };
 
-  const onSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateForm(formData)) return;
+   const onSubmit = async (e) => {
+  e.preventDefault();
+  if (!validateForm(formData)) return;
 
-    try {
-      await handleRegister({ ...formData, tipo: accountType });
-      alert("¡Registro exitoso! 🎉");
+  try {
+    await handleRegister({ ...formData, tipo: accountType });
+
+    Swal.fire({
+      icon: "success",
+      title: "¡Registro exitoso! 🎉",
+      text: "Redirigiendo a iniciar sesión...",
+      showConfirmButton: false, // ❌ no muestra botón
+      timer: 2000,              // ⏳ desaparece en 2 segundos
+      timerProgressBar: true,
+    });
+
+    setTimeout(() => {
       navigate("/login");
-    } catch (err) {
-      alert(`Error: ${err.message}`);
-    }
-  };
+    }, 2000); // mismo tiempo que el timer
+  } catch (err) {
+    Swal.fire({
+      icon: "error",
+      title: "Error",
+      text: err.message,
+      confirmButtonText: "Intentar de nuevo",
+    });
+  }
+};
 
   return (
     <div className="min-h-screen relative flex items-center justify-center">
