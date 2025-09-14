@@ -5,6 +5,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import SalonesPage from "./pages/SalonesPage"; 
 import ProfilePage from "./pages/ProfilePage";
+import DetallesSalones from "./pages/DetallesSalones"; // 👈 importa la nueva página
 
 function App() {
   const location = useLocation();
@@ -21,6 +22,9 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/salones" element={<SalonesPage />} /> 
         <Route path="/perfil" element={<ProfilePage />} /> 
+
+        {/* Nueva ruta detalle */}
+        <Route path="/salon/:id" element={<DetallesSalones />} /> 
       </Routes>
     </Layout>
   );

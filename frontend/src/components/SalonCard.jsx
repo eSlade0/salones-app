@@ -7,6 +7,7 @@ import {
   FaWifi,
   FaGift,
 } from "react-icons/fa";
+import { Link } from "react-router-dom";
 
 const SalonCard = ({ salon, small }) => {
   const servicios = ["Catering", "Sonido", "WiFi", "Estacionamiento"];
@@ -55,7 +56,7 @@ const SalonCard = ({ salon, small }) => {
           </span>
         </div>
 
-        {/* Servicios (solo si no es vista mapa) */}
+        {/* Servicios */}
         {!small && (
           <div className="flex items-center gap-3 mt-3 text-gray-600 text-lg">
             {servicios.includes("Catering") && <FaUtensils title="Catering" />}
@@ -70,15 +71,18 @@ const SalonCard = ({ salon, small }) => {
         <p className={`mt-2 font-bold text-emerald-600 ${small ? "text-sm" : "text-lg"}`}>
           ${salon.precio.toLocaleString("es-AR")}
         </p>
-        <p className={`${small ? "text-xs" : "text-sm"} text-gray-500`}>Hasta {salon.capacidad} personas</p>
+        <p className={`${small ? "text-xs" : "text-sm"} text-gray-500`}>
+          Hasta {salon.capacidad} personas
+        </p>
 
-        {/* Botón */}
-        <button
-          className={`mt-3 w-full bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition
+        {/* Botón Ver más */}
+        <Link
+          to={`/salon/${salon.id}`}
+          className={`mt-3 block text-center w-full bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition
             ${small ? "text-xs py-1" : "py-2 text-sm"}`}
         >
           Ver más
-        </button>
+        </Link>
       </div>
     </div>
   );
