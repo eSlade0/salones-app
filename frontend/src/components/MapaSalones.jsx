@@ -1,59 +1,99 @@
-import { useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
+import React, { useEffect } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 
-// Icono personalizado para evitar errores de ruta de iconos en Leaflet
-const customIcon = new L.Icon({
-  iconUrl: "https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
+function FitBounds({ salones }) {
+  const map = useMap();
 
-function ClickHandler({ onMapClick }) {
-  useMapEvents({
-    click(e) {
-      onMapClick(e.latlng);
-    },
-  });
+  useEffect(() => {
+    if (!map || !salones || salones.length === 0) return;
+
+    const coords = salones
+      .map((s) => (Array.isArray(s.coordenadas) ? s.coordenadas : s.lat && s.lng ? [s.lat, s.lng] : null))
+      .filter(Boolean);
+
+    if (coords.length <= 1) return;
+
+    const bounds = L.latLngBounds(coords);
+    map.fitBounds(bounds, { padding: [60, 60] });
+  }, [salones, map]);
+
   return null;
 }
 
-export default function MapaSalones() {
-  const [salones, setSalones] = useState([
-    { id: 1, nombre: "Salón Centro", lat: -34.6037, lng: -58.3816 },
-    { id: 2, nombre: "Salón Norte", lat: -34.52, lng: -58.7 },
-  ]);
-
-  const [nuevoSalon, setNuevoSalon] = useState(null);
-
-  const handleMapClick = (latlng) => {
-    setNuevoSalon(latlng);
-    console.log("Coordenadas nuevas:", latlng.lat, latlng.lng);
-    // Aquí podrías abrir un modal y hacer POST al backend
-  };
-
+export default function MapaSalones({ salones = [], center = [-28.4696, -65.7852], zoom = 12 }) {
   return (
-    <div className="mt-16 w-full h-64 rounded-2xl overflow-hidden shadow-lg border border-gray-200">
-  <MapContainer
-    center={[-34.6037, -58.3816]}
-    zoom={13}
-    className="w-full h-full "
-  >
-    <TileLayer
-      attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'
-      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-    />
+    <div className="w-full h-full rounded-lg overflow-hidden shadow-lg">
+      <MapContainer center={center} zoom={zoom} style={{ height: "100%", width: "100%" }} scrollWheelZoom={true}>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
 
-    {/* Ejemplo de marcador */}
-    <Marker position={[-34.6037, -58.3816]}>
-      <Popup>Salón de ejemplo</Popup>
-    </Marker>
-  </MapContainer>
-</div>
+        {salones.map((salon) => {
+          const position = Array.isArray(salon.coordenadas)
+            ? salon.coordenadas
+            : salon.lat && salon.lng
+            ? [salon.lat, salon.lng]
+            : null;
 
+          if (!position) return null;
+
+          const priceLabel = typeof salon.precio === "number" ? `$${salon.precio.toLocaleString("es-AR")}` : salon.precio || "";
+
+          const html = `
+            <div style="display:inline-block; transform: translateY(-6px);">
+              <div style="
+                background: #ffffff;
+                border-radius: 18px;
+                padding: 6px 10px;
+                font-size: 13px;
+                font-weight: 700;
+                color: #16a34a;
+                box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+                border: 1px solid rgba(0,0,0,0.08);
+                white-space: nowrap;
+              ">
+                ${priceLabel}
+              </div>
+              <div style="
+                width:0;
+                height:0;
+                border-left:8px solid transparent;
+                border-right:8px solid transparent;
+                border-top:10px solid #ffffff;
+                margin: -1px auto 0;
+                filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
+              "></div>
+            </div>
+          `;
+
+          const priceIcon = L.divIcon({
+            className: "leaflet-price-icon",
+            html,
+            iconSize: [80, 40],
+            iconAnchor: [40, 40],
+          });
+
+          return (
+            <Marker key={salon.id ?? priceLabel + Math.random()} position={position} icon={priceIcon}>
+              <Popup>
+                <div style={{ minWidth: 140 }}>
+                  <div style={{ fontWeight: 700 }}>{salon.nombre}</div>
+                  {salon.ubicacion && <div style={{ fontSize: 12, color: "#6b7280" }}>{salon.ubicacion}</div>}
+                  {salon.precio != null && (
+                    <div style={{ marginTop: 6, color: "#16a34a", fontWeight: 700 }}>
+                      {typeof salon.precio === "number" ? `$${salon.precio.toLocaleString("es-AR")}` : salon.precio}
+                    </div>
+                  )}
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })}
+
+        <FitBounds salones={salones} />
+      </MapContainer>
+    </div>
   );
 }
