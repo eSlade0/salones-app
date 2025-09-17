@@ -1,14 +1,29 @@
-import FaqItem from "./FaqItem";
+import FAQItem from "./FAQItem";
 
-export default function FaqSection({ title, items }) {
+const faqs = [
+  {
+    question: "¿Cómo puedo reservar un salón?",
+    answer:
+      "Puedes registrarte, iniciar sesión y acceder a la sección de salones disponibles para realizar tu reserva.",
+  },
+  {
+    question: "¿Puedo cancelar una reserva?",
+    answer:
+      "Sí, las reservas pueden cancelarse hasta 48 horas antes del evento sin costo adicional.",
+  },
+  {
+    question: "¿Los salones incluyen catering?",
+    answer:
+      "Algunos salones ofrecen servicios de catering como adicional. Puedes verlo en la descripción de cada salón.",
+  },
+];
+
+export default function FAQSection() {
   return (
-    <div>
-      <h2 className="text-xl font-semibold text-green-700 mb-4">{title}</h2>
-      <div className="bg-white rounded-xl shadow divide-y">
-        {items.map((item, i) => (
-          <FaqItem key={i} question={item.question} answer={item.answer} />
-        ))}
-      </div>
-    </div>
+    <section className="max-w-3xl mx-auto mt-12 space-y-4">
+      {faqs.map((faq, i) => (
+        <FAQItem key={i} question={faq.question} answer={faq.answer} />
+      ))}
+    </section>
   );
 }

@@ -1,28 +1,25 @@
-// src/components/FaqItem.jsx
 import { useState } from "react";
-import { FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { FaChevronDown } from "react-icons/fa";
 
-const FaqItem = ({ question, answer }) => {
+export default function FAQItem({ title, children, category }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="border-b border-gray-200">
+    <div className="faq-item bg-white rounded-lg shadow-md p-6" data-category={category}>
       <button
+        className="w-full text-left focus:outline-none"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex justify-between items-center py-4 text-left focus:outline-none"
       >
-        <span className="text-gray-800 font-medium">{question}</span>
-        {isOpen ? (
-          <FaChevronUp className="text-emerald-600" />
-        ) : (
-          <FaChevronDown className="text-emerald-600" />
-        )}
+        <div className="flex justify-between items-center">
+          <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+          <FaChevronDown
+            className={`text-emerald-600 transform transition-transform duration-300 ${isOpen ? "rotate-180" : "rotate-0"}`}
+          />
+        </div>
       </button>
-      {isOpen && (
-        <p className="text-gray-600 pb-4">{answer}</p>
-      )}
+      <div className={`faq-content mt-4 ${isOpen ? "max-h-96" : "max-h-0 overflow-hidden transition-all duration-400"}`}>
+        {children}
+      </div>
     </div>
   );
-};
-
-export default FaqItem;
+}
