@@ -13,15 +13,19 @@ function Register() {
 
   const [accountType, setAccountType] = useState("cliente");
   const [formData, setFormData] = useState({
-    nombre: "",
-    apellido: "",
-    email: "",
-    telefono: "",
-    password: "",
-    confirmPassword: "",
-    acceptTerms: false,
-    receiveNews: false,
-  });
+  nombre: "",
+  apellido: "",
+  email: "",
+  telefono: "",
+  fecha_nacimiento: "",
+  direccion: "",
+  dni: "",
+  // ❌ Quitar avatar_url del registro
+  password: "",
+  confirmPassword: "",
+  acceptTerms: false,
+  receiveNews: false,
+});
 
   // Hook de validación
   const { errors, validateField, validateForm } = useValidation(formData);
@@ -126,68 +130,103 @@ function Register() {
 
         {/* Inputs */}
         <div className="space-y-5">
-          <InputField
-            id="nombre"
-            name="nombre"
-            value={formData.nombre}
-            onChange={handleChange}
-            placeholder="Nombre"
-            icon="user"
-            error={errors.nombre}
-          />
-          <InputField
-            id="apellido"
-            name="apellido"
-            value={formData.apellido}
-            onChange={handleChange}
-            placeholder="Apellido"
-            icon="user"
-            error={errors.apellido}
-          />
-          <InputField
-            id="email"
-            name="email"
-            type="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="Correo electrónico"
-            icon="envelope"
-            error={errors.email}
-          />
-          <InputField
-            id="telefono"
-            name="telefono"
-            value={formData.telefono}
-            onChange={handleChange}
-            placeholder="Teléfono"
-            icon="phone"
-            error={errors.telefono}
-          />
-          <InputField
-            id="password"
-            name="password"
-            type="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Contraseña"
-            icon="lock"
-            error={errors.password}
-          />
-          <p className="text-xs text-gray-500 mt-2">
-            La contraseña debe tener al menos 8 caracteres, una mayúscula, una
-            minúscula y un número.
-          </p>
-          <InputField
-            id="confirmPassword"
-            name="confirmPassword"
-            type="password"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            placeholder="Confirmar contraseña"
-            icon="lock"
-            error={errors.confirmPassword}
-          />
-        </div>
+  <InputField
+    id="nombre"
+    name="nombre"
+    value={formData.nombre}
+    onChange={handleChange}
+    placeholder="Nombre"
+    icon="user"
+    error={errors.nombre}
+  />
+  <InputField
+    id="apellido"
+    name="apellido"
+    value={formData.apellido}
+    onChange={handleChange}
+    placeholder="Apellido"
+    icon="user"
+    error={errors.apellido}
+  />
+  <InputField
+    id="email"
+    name="email"
+    type="email"
+    value={formData.email}
+    onChange={handleChange}
+    placeholder="Correo electrónico"
+    icon="envelope"
+    error={errors.email}
+  />
+  <InputField
+    id="telefono"
+    name="telefono"
+    value={formData.telefono}
+    onChange={handleChange}
+    placeholder="Teléfono"
+    icon="phone"
+    error={errors.telefono}
+  />
+  {/* Nuevo: Fecha de nacimiento */}
+  <InputField
+    id="fecha_nacimiento"
+    name="fecha_nacimiento"
+    type="date"
+    value={formData.fecha_nacimiento}
+    onChange={handleChange}
+    placeholder="Fecha de nacimiento"
+    icon="calendar"
+    error={errors.fecha_nacimiento}
+  />
+  {/* Nuevo: Dirección */}
+  <InputField
+    id="direccion"
+    name="direccion"
+    value={formData.direccion}
+    onChange={handleChange}
+    placeholder="Dirección"
+    icon="home"
+    error={errors.direccion}
+  />
+  {/* Nuevo: DNI */}
+  <InputField
+    id="dni"
+    name="dni"
+    value={formData.dni}
+    onChange={handleChange}
+    placeholder="DNI"
+    icon="id-card"
+    error={errors.dni}
+  />
+  {/* Nuevo: Avatar URL (opcional) */}
+  
+
+  <InputField
+    id="password"
+    name="password"
+    type="password"
+    value={formData.password}
+    onChange={handleChange}
+    placeholder="Contraseña"
+    icon="lock"
+    error={errors.password}
+  />
+  <p className="text-xs text-gray-500 mt-2">
+    La contraseña debe tener al menos 8 caracteres, una mayúscula, una
+    minúscula y un número.
+  </p>
+  <InputField
+    id="confirmPassword"
+    name="confirmPassword"
+    type="password"
+    value={formData.confirmPassword}
+    onChange={handleChange}
+    placeholder="Confirmar contraseña"
+    icon="lock"
+    error={errors.confirmPassword}
+  />
+</div>
+
 
         {/* Checkboxes */}
         <div className="mt-6 space-y-3 text-sm">
@@ -204,6 +243,11 @@ function Register() {
               Términos y Condiciones
             </a>
           </label>
+          {/* Mostrar error de términos */}
+          {errors.acceptTerms && (
+            <p className="text-red-500 text-xs ml-5">{errors.acceptTerms}</p>
+          )}
+          
           <label className="flex items-center">
             <input
               type="checkbox"

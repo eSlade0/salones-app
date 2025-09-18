@@ -2,13 +2,23 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { pool } from "../db.js";
 
-//Registro de usuario
+// Registro de usuario
 export const registerUser = async (req, res) => {
   try {
-    const { nombre, apellido, email, telefono, password } = req.body;
+    const {
+      nombre,
+      apellido,
+      email,
+      telefono,
+      password,
+      fecha_nacimiento,
+      direccion,
+      dni,
+      avatar_url,
+    } = req.body;
 
     if (!nombre || !apellido || !email || !password) {
-      return res.status(400).json({ error: "Todos los campos son obligatorios" });
+      return res.status(400).json({ error: "Todos los campos obligatorios: nombre, apellido, email, password" });
     }
 
     // ¿Ya existe el usuario?
@@ -25,10 +35,30 @@ export const registerUser = async (req, res) => {
 
     // Insertar en DB
     const result = await pool.query(
-      `INSERT INTO usuarios (nombre, apellido, email, telefono, password_hash, rol_id)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING usuario_id, nombre, apellido, email, rol_id`,
-      [nombre, apellido, email, telefono, hashedPassword, 3]
+      `INSERT INTO usuarios 
+        (nombre, apellido, email, telefono, password_hash, rol_id, 
+         fecha_nacimiento, direccion, dni, avatar_url, estado, 
+         email_verified, telefono_verified, last_login, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6,
+               $7, $8, $9, $10, $11,
+               $12, $13, $14, NOW(), NOW())
+       RETURNING usuario_id, nombre, apellido, email, rol_id, estado`,
+      [
+        nombre,
+        apellido,
+        email,
+        telefono || null,
+        hashedPassword,
+        3, // rol_id default
+        fecha_nacimiento || null,
+        direccion || null,
+        dni || null,
+        avatar_url || null,
+        "activo",         // estado por defecto
+        false,            // email_verified
+        false,            // telefono_verified
+        null              // last_login
+      ]
     );
 
     res.status(201).json({
@@ -41,7 +71,7 @@ export const registerUser = async (req, res) => {
   }
 };
 
-//Login
+// Login
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -57,9 +87,15 @@ export const loginUser = async (req, res) => {
       return res.status(400).json({ error: "Contraseña incorrecta" });
     }
 
+    // Actualizar last_login
+    await pool.query(
+      "UPDATE usuarios SET last_login = NOW(), updated_at = NOW() WHERE usuario_id = $1",
+      [user.usuario_id]
+    );
+
     const token = jwt.sign(
       { id: user.usuario_id, role: user.rol_id },
-      process.env.JWT_SECRET, 
+      process.env.JWT_SECRET,
       { expiresIn: "1h" }
     );
 
@@ -72,6 +108,8 @@ export const loginUser = async (req, res) => {
         apellido: user.apellido,
         email: user.email,
         rol: user.rol_id,
+        estado: user.estado,
+        last_login: new Date(),
       },
     });
   } catch (error) {
