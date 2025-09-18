@@ -3,11 +3,11 @@ import FiltrosSalones from "../components/FiltrosSalones";
 import OrdenarVista from "../components/OrdenarVista";
 import SalonCard from "../components/SalonCard";
 import MapaSalones from "../components/MapaSalones";
-import { FaMapMarkedAlt } from "react-icons/fa";
+import { FaMapMarkedAlt, FaSpinner } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
+import { useSalones } from "../hooks/useSalones";
 
 export default function SalonesPage() {
-  const [salones, setSalones] = useState([]);
   const [salonesFiltrados, setSalonesFiltrados] = useState([]);
   const [mapaActivo, setMapaActivo] = useState(false);
 
@@ -20,46 +20,13 @@ export default function SalonesPage() {
     servicios: [],
   });
 
-  // Simulamos cargar salones desde DB
+  // 🔹 Hook personalizado para manejar salones
+  const { salones, loading, error, cargarSalones } = useSalones();
+
+  // 🔹 Aplicar filtros cuando cambien los salones o filtros
   useEffect(() => {
-    const data = [
-      {
-        id: 1,
-        nombre: "Salón Elegance",
-        ubicacion: "Palermo",
-        capacidad: 120,
-        precio: 180000,
-        servicios: ["Catering", "Sonido", "Estacionamiento"],
-        imagen: "https://picsum.photos/400/250?random=1",
-        rating: 4.8,
-        coordenadas: [-34.583, -58.41],
-      },
-      {
-        id: 2,
-        nombre: "Villa San Martín",
-        ubicacion: "Belgrano",
-        capacidad: 200,
-        precio: 320000,
-        servicios: ["Catering", "Decoración", "Pileta"],
-        imagen: "https://picsum.photos/400/250?random=2",
-        rating: 4.9,
-        coordenadas: [-34.56, -58.45],
-      },
-      {
-        id: 3,
-        nombre: "Espacio Moderno",
-        ubicacion: "Recoleta",
-        capacidad: 60,
-        precio: 150000,
-        servicios: ["WiFi", "Sonido"],
-        imagen: "https://picsum.photos/400/250?random=3",
-        rating: 4.6,
-        coordenadas: [-34.59, -58.39],
-      },
-    ];
-    setSalones(data);
-    setSalonesFiltrados(data);
-  }, []);
+    aplicarFiltros();
+  }, [salones, filtros]);
 
   // 🔹 función para aplicar filtros
   const aplicarFiltros = () => {
@@ -67,7 +34,9 @@ export default function SalonesPage() {
 
     // Localidad
     if (filtros.localidad !== "Todas las localidades") {
-      filtrados = filtrados.filter((s) => s.ubicacion === filtros.localidad);
+      filtrados = filtrados.filter((s) => 
+        s.localidad === filtros.localidad || s.ubicacion.includes(filtros.localidad)
+      );
     }
 
     // Capacidad
@@ -104,8 +73,43 @@ export default function SalonesPage() {
       precioMax: 500000,
       servicios: [],
     });
-    setSalonesFiltrados(salones);
+    // Recargar salones desde la API
+    cargarSalones({});
   };
+
+  // 🔹 aplicar filtros con API
+  const aplicarFiltrosAPI = async () => {
+    await cargarSalones(filtros);
+  };
+
+  // 🔹 Manejo de estados de carga
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white pt-16 flex items-center justify-center">
+        <div className="text-center">
+          <FaSpinner className="animate-spin text-4xl text-emerald-600 mb-4 mx-auto" />
+          <p className="text-gray-600">Cargando salones...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-white pt-16 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-red-600 text-xl mb-4">Error al cargar salones</div>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <button 
+            onClick={() => cargarSalones()}
+            className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition"
+          >
+            Reintentar
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen bg-white pt-16 pb-10 px-6 lg:px-20">
@@ -116,7 +120,7 @@ export default function SalonesPage() {
           animate={{ scale: [1, 1.1, 1] }}
           transition={{ duration: 1, repeat: 2 }}
           onClick={() => setMapaActivo(true)}
-          className="fixed top-24 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-full shadow-lg"
+          className="fixed top-24 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-full shadow-lg hover:bg-emerald-700 transition"
         >
           <FaMapMarkedAlt size={18} />
           <span>Ver en mapa</span>
@@ -137,22 +141,54 @@ export default function SalonesPage() {
               <FiltrosSalones
                 filtros={filtros}
                 setFiltros={setFiltros}
-                aplicarFiltros={aplicarFiltros}
+                aplicarFiltros={aplicarFiltrosAPI}
                 limpiarFiltros={limpiarFiltros}
               />
             </aside>
 
             <main className="flex-1">
-              <h1 className="text-3xl font-bold text-gray-800 mb-2">Catálogo de Salones</h1>
-              <p className="text-gray-600 mb-6">Encuentra el salón perfecto para tu evento</p>
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-800 mb-2">Catálogo de Salones</h1>
+                  <p className="text-gray-600">
+                    {salonesFiltrados.length} {salonesFiltrados.length === 1 ? 'salón encontrado' : 'salones encontrados'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => cargarSalones()}
+                  className="text-emerald-600 hover:text-emerald-700 transition flex items-center gap-2"
+                  title="Actualizar salones"
+                >
+                  <FaSpinner className="text-sm" />
+                  Actualizar
+                </button>
+              </div>
 
               <OrdenarVista />
 
-              <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                {salonesFiltrados.map((salon) => (
-                  <SalonCard key={salon.id} salon={salon} />
-                ))}
-              </div>
+              {salonesFiltrados.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="text-gray-400 text-6xl mb-4">🏢</div>
+                  <h3 className="text-xl font-semibold text-gray-600 mb-2">
+                    No se encontraron salones
+                  </h3>
+                  <p className="text-gray-500 mb-4">
+                    Prueba ajustando los filtros de búsqueda
+                  </p>
+                  <button
+                    onClick={limpiarFiltros}
+                    className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition"
+                  >
+                    Limpiar filtros
+                  </button>
+                </div>
+              ) : (
+                <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                  {salonesFiltrados.map((salon) => (
+                    <SalonCard key={salon.id} salon={salon} />
+                  ))}
+                </div>
+              )}
             </main>
           </motion.div>
         ) : (
@@ -166,12 +202,21 @@ export default function SalonesPage() {
           >
             {/* Lista de salones */}
             <div className="flex-1 overflow-y-auto max-h-[calc(100vh-60px)] pr-6">
-              <h1 className="text-2xl font-bold text-gray-800 mb-4">Salones Disponibles</h1>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {salonesFiltrados.map((salon) => (
-                  <SalonCard key={salon.id} salon={salon} small />
-                ))}
-              </div>
+              <h1 className="text-2xl font-bold text-gray-800 mb-4">
+                {salonesFiltrados.length} Salones Disponibles
+              </h1>
+              
+              {salonesFiltrados.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-500">No hay salones que mostrar en el mapa</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {salonesFiltrados.map((salon) => (
+                    <SalonCard key={salon.id} salon={salon} small />
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Mapa */}

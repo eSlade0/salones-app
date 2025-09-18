@@ -3,6 +3,7 @@ import cors from 'cors';
 import morgan from 'morgan';
 import authRouter from './routes/auth.routes.js';
 import { pool } from './db.js';
+import salonesRouter from './routes/salones.routes.js'; // 🆕 Solo esta línea
 
 const app = express();
 
@@ -28,5 +29,5 @@ app.get('/health', async (_req, res) => {
 
 // Rutas
 app.use('/api/auth', authRouter);
-
+app.use('/api/salones', salonesRouter); // 🆕 Solo esta línea
 export default app;
