@@ -1,34 +1,34 @@
-// src/components/profile/ProfileTabs.jsx
-import { FaCalendarCheck, FaHistory, FaHeart, FaStar } from "react-icons/fa";
+import React from 'react';
+import { Calendar, History, Heart, Star } from 'lucide-react';
 
-export default function ProfileTabs({ activeTab, setActiveTab }) {
+const ProfileTabs = ({ activeTab, setActiveTab }) => {
   const tabs = [
-    { id: "reservas", label: "Mis Reservas", icon: <FaCalendarCheck /> },
-    { id: "historial", label: "Historial", icon: <FaHistory /> },
-    { id: "favoritos", label: "Favoritos", icon: <FaHeart /> },
-    { id: "resenas", label: "Mis Reseñas", icon: <FaStar /> },
+    { id: 'reservas', label: 'Mis Reservas', icon: Calendar },
+    { id: 'historial', label: 'Historial', icon: History },
+    { id: 'favoritos', label: 'Favoritos', icon: Heart },
+    { id: 'resenas', label: 'Mis Reseñas', icon: Star }
   ];
 
   return (
-    <div className="mb-8">
-      <div className="border-b border-gray-200">
-        <nav className="-mb-px flex space-x-8">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center py-4 px-1 text-sm font-medium transition-colors duration-200 ${
-                activeTab === tab.id
-                  ? "border-b-2 border-emerald-500 text-emerald-600"
-                  : "border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-              }`}
-            >
-              <span className="mr-2">{tab.icon}</span>
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-      </div>
+    <div className="border-b border-gray-200">
+      <nav className="flex space-x-8 px-6">
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setActiveTab(id)}
+            className={`flex items-center space-x-2 py-4 border-b-2 transition-colors ${
+              activeTab === id
+                ? 'border-emerald-600 text-emerald-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            <Icon className="w-4 h-4" />
+            <span className="font-medium">{label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
-}
+};
+
+export default ProfileTabs;
