@@ -1,13 +1,10 @@
 // src/hooks/useValidation.js
 import { useState } from "react";
 
-export function useValidation(initialState) {
+export function useValidation(initialState, accountType = "cliente") {
   const [errors, setErrors] = useState({});
 
   // Regex para nombre y apellido:
-  // - mínimo 3 letras
-  // - permite un solo espacio seguido de más letras
-  // - no admite números ni caracteres especiales
   const nameRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]{3,}(?: [A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
   
   // Función para validar fecha de nacimiento (mayor de 18 años)
@@ -27,10 +24,14 @@ export function useValidation(initialState) {
 
   // Función para validar DNI argentino
   const validateDNI = (dni) => {
-    // Remover puntos y espacios
     const cleanDNI = dni.replace(/[.\s]/g, '');
-    // Debe ser entre 7 y 8 dígitos
     return /^\d{7,8}$/.test(cleanDNI);
+  };
+
+  // Función para validar CUIT argentino
+  const validateCUIT = (cuit) => {
+    const cleanCUIT = cuit.replace(/[-\s]/g, '');
+    return /^\d{11}$/.test(cleanCUIT);
   };
 
   // Función para validar URL (opcional)
@@ -45,6 +46,7 @@ export function useValidation(initialState) {
   };
 
   const validators = {
+    // Campos comunes
     nombre: (value) =>
       !value
         ? "El nombre es obligatorio"
@@ -94,8 +96,6 @@ export function useValidation(initialState) {
         ? "DNI inválido (7-8 dígitos sin puntos)"
         : "",
 
-    // avatar_url removido - se manejará después del login
-
     password: (value) =>
       !value
         ? "La contraseña es obligatoria"
@@ -109,6 +109,45 @@ export function useValidation(initialState) {
         : value !== formData.password
         ? "Las contraseñas no coinciden"
         : "",
+
+    // Campos específicos para propietarios (información legal/comercial)
+    cuit: (value) =>
+      !value
+        ? "El CUIT es obligatorio"
+        : !validateCUIT(value)
+        ? "CUIT inválido (formato: 11 dígitos)"
+        : "",
+
+    razon_social: (value) =>
+      value && value.length < 3
+        ? "La razón social debe tener al menos 3 caracteres"
+        : "",
+
+    direccion_comercial: (value) =>
+      !value
+        ? "La dirección comercial es obligatoria"
+        : value.length < 10
+        ? "La dirección debe tener al menos 10 caracteres"
+        : "",
+
+    // Validaciones para fotos del DNI
+    foto_dni_frente: (value) =>
+      !value
+        ? "La foto del frente del DNI es obligatoria"
+        : value.size > 5000000 // 5MB
+        ? "La imagen no puede superar los 5MB"
+        : !value.type.startsWith('image/')
+        ? "El archivo debe ser una imagen"
+        : "",
+
+    foto_dni_dorso: (value) =>
+      !value
+        ? "La foto del dorso del DNI es obligatoria"
+        : value.size > 5000000 // 5MB
+        ? "La imagen no puede superar los 5MB"
+        : !value.type.startsWith('image/')
+        ? "El archivo debe ser una imagen"
+        : "",
   };
 
   const validateField = (name, value, formData) => {
@@ -121,13 +160,44 @@ export function useValidation(initialState) {
   const validateForm = (formData) => {
     const newErrors = {};
     
-    // Validar campos obligatorios
-    const requiredFields = ['nombre', 'apellido', 'email', 'telefono', 'fecha_nacimiento', 'direccion', 'dni', 'password', 'confirmPassword'];
+    // Campos obligatorios comunes
+    const commonRequiredFields = [
+      'nombre', 'apellido', 'email', 'telefono', 
+      'fecha_nacimiento', 'direccion', 'dni', 
+      'password', 'confirmPassword'
+    ];
     
-    for (const key of requiredFields) {
+    // Campos obligatorios adicionales para propietarios
+    const ownerRequiredFields = [
+      'cuit', 'direccion_comercial', 'foto_dni_frente', 'foto_dni_dorso'
+    ];
+
+    // Campos opcionales para propietarios (solo validar si tienen valor)
+    const ownerOptionalFields = ['razon_social'];
+    
+    // Validar campos comunes
+    for (const key of commonRequiredFields) {
       if (validators[key]) {
         const error = validators[key](formData[key], formData);
         if (error) newErrors[key] = error;
+      }
+    }
+
+    // Validar campos específicos de propietarios
+    if (accountType === "propietario") {
+      for (const key of ownerRequiredFields) {
+        if (validators[key]) {
+          const error = validators[key](formData[key], formData);
+          if (error) newErrors[key] = error;
+        }
+      }
+
+      // Validar campos opcionales solo si tienen contenido
+      for (const key of ownerOptionalFields) {
+        if (formData[key] && validators[key]) {
+          const error = validators[key](formData[key], formData);
+          if (error) newErrors[key] = error;
+        }
       }
     }
 

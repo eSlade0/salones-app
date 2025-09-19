@@ -1,14 +1,27 @@
 const API_URL = "http://localhost:4000/api/auth";
 
-export const registerUser = async (userData) => {
-  const response = await fetch(`${API_URL}/register`, {
+export const registerUser = async (userData, isFormData = false) => {
+  const requestConfig = {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(userData),
-  });
+  };
 
+  if (isFormData) {
+    // Para FormData (archivos), no agregar Content-Type
+    // El browser lo establece automáticamente con boundary
+    requestConfig.body = userData;
+  } else {
+    // Para JSON normal (clientes)
+    requestConfig.headers = { "Content-Type": "application/json" };
+    requestConfig.body = JSON.stringify(userData);
+  }
+
+  const response = await fetch(`${API_URL}/register`, requestConfig);
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Error en el registro");
+  
+  if (!response.ok) {
+    throw new Error(data.error || "Error en el registro");
+  }
+  
   return data;
 };
 

@@ -1,11 +1,19 @@
-import { 
-  FaUser, 
-  FaEnvelope, 
-  FaLock, 
-  FaPhone, 
-  FaCalendarAlt, 
-  FaHome, 
-  FaIdCard
+import {
+  FaUser,
+  FaEnvelope,
+  FaLock,
+  FaPhone,
+  FaCalendarAlt,
+  FaHome,
+  FaIdCard,
+  FaBuilding,
+  FaFileAlt,
+  FaMapMarkerAlt,
+  FaUsers,
+  FaClock,
+  FaGlobe,
+  FaHashtag,
+  FaAlignLeft
 } from "react-icons/fa";
 
 const icons = {
@@ -13,9 +21,19 @@ const icons = {
   envelope: <FaEnvelope className="text-gray-400" />,
   lock: <FaLock className="text-gray-400" />,
   phone: <FaPhone className="text-gray-400" />,
-  calendar: <FaCalendarAlt className="text-gray-400" />, // ✅ Fecha de nacimiento
-  home: <FaHome className="text-gray-400" />,           // ✅ Dirección  
-  "id-card": <FaIdCard className="text-gray-400" />,   // ✅ DNI
+  calendar: <FaCalendarAlt className="text-gray-400" />,
+  home: <FaHome className="text-gray-400" />,
+  "id-card": <FaIdCard className="text-gray-400" />,
+  
+  // Iconos para propietarios
+  building: <FaBuilding className="text-gray-400" />, // nombre_salon, razon_social
+  "file-alt": <FaFileAlt className="text-gray-400" />, // cuit
+  "map-marker": <FaMapMarkerAlt className="text-gray-400" />, // direccion_salon
+  users: <FaUsers className="text-gray-400" />, // capacidad_maxima
+  clock: <FaClock className="text-gray-400" />, // horario_atencion
+  globe: <FaGlobe className="text-gray-400" />, // sitio_web, redes_sociales
+  hashtag: <FaHashtag className="text-gray-400" />, // tipos_evento, servicios
+  "align-left": <FaAlignLeft className="text-gray-400" />, // descripcion
 };
 
 export default function InputField({
@@ -27,24 +45,29 @@ export default function InputField({
   placeholder,
   icon,
   error,
-  required = true, // ✅ Hacer configurable
+  required = true,
+  as = "input", // Nuevo: permite usar textarea
+  rows = 4, // Para textarea
 }) {
+  const InputComponent = as === "textarea" ? "textarea" : "input";
+
   return (
     <div className="mb-3">
-      {/* Input con ícono */}
+      {/* Input/Textarea con ícono */}
       <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <div className="absolute top-3 left-3 flex items-center pointer-events-none">
           {icons[icon]}
         </div>
-        <input
+        <InputComponent
           id={id}
           name={name}
-          type={type}
+          type={as === "textarea" ? undefined : type}
           required={required}
           value={value}
           onChange={onChange}
+          rows={as === "textarea" ? rows : undefined}
           className={`block w-full pl-10 pr-3 py-3 border rounded-lg focus:outline-none
-            focus:ring-2 transition-colors duration-200
+            focus:ring-2 transition-colors duration-200 resize-none
             ${error
               ? "border-red-500 focus:ring-red-500 focus:border-red-500"
               : "border-gray-300 focus:ring-emerald-500 focus:border-emerald-500"

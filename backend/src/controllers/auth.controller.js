@@ -1,97 +1,116 @@
+// src/controllers/auth.controller.js
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { pool } from "../db.js";
+import { AuthService } from "../services/auth.service.js";
 
 // Registro de usuario
 export const registerUser = async (req, res) => {
   try {
-    const {
-      nombre,
-      apellido,
-      email,
-      telefono,
-      password,
-      fecha_nacimiento,
-      direccion,
-      dni,
-      avatar_url,
-    } = req.body;
-
+    const { rol_id, tipo } = req.body;
+    
+    // Validaciones comunes
+    const { nombre, apellido, email, password } = req.body;
     if (!nombre || !apellido || !email || !password) {
-      return res.status(400).json({ error: "Todos los campos obligatorios: nombre, apellido, email, password" });
+      return res.status(400).json({ 
+        error: "Campos obligatorios: nombre, apellido, email, password" 
+      });
     }
 
-    // ¿Ya existe el usuario?
-    const userExists = await pool.query(
-      "SELECT * FROM usuarios WHERE email = $1",
-      [email]
-    );
-    if (userExists.rows.length > 0) {
+    // Verificar si el email ya existe
+    const emailExists = await AuthService.checkEmailExists(email);
+    if (emailExists) {
       return res.status(400).json({ error: "El email ya está registrado" });
     }
 
-    // Hashear password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    // Verificar si el DNI ya existe
+    if (req.body.dni) {
+      const dniExists = await AuthService.checkDNIExists(req.body.dni);
+      if (dniExists) {
+        return res.status(400).json({ error: "El DNI ya está registrado" });
+      }
+    }
 
-    // Insertar en DB
-    const result = await pool.query(
-      `INSERT INTO usuarios 
-        (nombre, apellido, email, telefono, password_hash, rol_id, 
-         fecha_nacimiento, direccion, dni, avatar_url, estado, 
-         email_verified, telefono_verified, last_login, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6,
-               $7, $8, $9, $10, $11,
-               $12, $13, $14, NOW(), NOW())
-       RETURNING usuario_id, nombre, apellido, email, rol_id, estado`,
-      [
-        nombre,
-        apellido,
-        email,
-        telefono || null,
-        hashedPassword,
-        3, // rol_id default
-        fecha_nacimiento || null,
-        direccion || null,
-        dni || null,
-        avatar_url || null,
-        "activo",         // estado por defecto
-        false,            // email_verified
-        false,            // telefono_verified
-        null              // last_login
-      ]
-    );
+    let result;
 
-    res.status(201).json({
-      message: "Usuario registrado con éxito",
-      user: result.rows[0],
-    });
+    // Determinar tipo de registro
+    if (rol_id == 2 || tipo === 'propietario') {
+      // REGISTRO DE PROPIETARIO
+      const { cuit, direccion_comercial } = req.body;
+      
+      // Validaciones específicas de propietario
+      if (!cuit || !direccion_comercial) {
+        return res.status(400).json({ 
+          error: "Para propietarios: CUIT y dirección comercial son obligatorios" 
+        });
+      }
+
+      // Verificar si el CUIT ya existe
+      const cuitExists = await AuthService.checkCUITExists(cuit);
+      if (cuitExists) {
+        return res.status(400).json({ error: "El CUIT ya está registrado" });
+      }
+
+      // Verificar que se hayan subido las fotos del DNI
+      if (!req.files || !req.files.foto_dni_frente || !req.files.foto_dni_dorso) {
+        return res.status(400).json({ 
+          error: "Las fotos del DNI (frente y dorso) son obligatorias para propietarios" 
+        });
+      }
+
+      // Obtener rutas de los archivos subidos
+      const archivos = {
+        foto_dni_frente: req.files.foto_dni_frente[0].path,
+        foto_dni_dorso: req.files.foto_dni_dorso[0].path
+      };
+
+      result = await AuthService.createPropietario(req.body, archivos);
+
+      return res.status(201).json({
+        message: "Propietario registrado con éxito. Tu cuenta está pendiente de verificación.",
+        user: result.usuario,
+        propietario: {
+          id: result.propietario.id,
+          estado_verificacion: result.propietario.estado_verificacion
+        }
+      });
+
+    } else {
+      // REGISTRO DE CLIENTE
+      result = await AuthService.createCliente(req.body);
+
+      return res.status(201).json({
+        message: "Cliente registrado con éxito",
+        user: result
+      });
+    }
+
   } catch (error) {
     console.error("Error en registerUser:", error);
+    
+    // Si hay error y se subieron archivos, podrías eliminarlos aquí
+    // (opcional, para limpiar archivos huérfanos)
+    
     res.status(500).json({ error: "Error en el servidor" });
   }
 };
 
-// Login
+// Login (sin cambios)
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
-
-    const result = await pool.query("SELECT * FROM usuarios WHERE email = $1", [email]);
-    if (result.rows.length === 0) {
+    
+    const user = await AuthService.getUserByEmail(email);
+    if (!user) {
       return res.status(400).json({ error: "Usuario no encontrado" });
     }
 
-    const user = result.rows[0];
     const validPassword = await bcrypt.compare(password, user.password_hash);
     if (!validPassword) {
       return res.status(400).json({ error: "Contraseña incorrecta" });
     }
 
     // Actualizar last_login
-    await pool.query(
-      "UPDATE usuarios SET last_login = NOW(), updated_at = NOW() WHERE usuario_id = $1",
-      [user.usuario_id]
-    );
+    await AuthService.updateLastLogin(user.usuario_id);
 
     const token = jwt.sign(
       { id: user.usuario_id, role: user.rol_id },
@@ -99,7 +118,7 @@ export const loginUser = async (req, res) => {
       { expiresIn: "1h" }
     );
 
-    res.json({
+    let responseData = {
       message: "Login exitoso",
       token,
       user: {
@@ -111,7 +130,20 @@ export const loginUser = async (req, res) => {
         estado: user.estado,
         last_login: new Date(),
       },
-    });
+    };
+
+    // Si es propietario, agregar información adicional
+    if (user.rol_id === 2) {
+      const propietarioInfo = await AuthService.getPropietarioCompleto(user.usuario_id);
+      responseData.propietario = {
+        cuit: propietarioInfo.cuit,
+        razon_social: propietarioInfo.razon_social,
+        estado_verificacion: propietarioInfo.estado_verificacion
+      };
+    }
+
+    res.json(responseData);
+
   } catch (error) {
     console.error("Error en loginUser:", error);
     res.status(500).json({ error: "Error en el servidor" });
