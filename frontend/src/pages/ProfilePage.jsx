@@ -1,75 +1,27 @@
 import React, { useState, useContext } from 'react';
 import { History, Heart, Star } from 'lucide-react';
-
-// Importar tus componentes existentes
 import Header from '../components/Header';
 import { AuthContext } from '../contexts/AuthContext';
 
-// Componentes específicos del perfil
+// Componentes del perfil de cliente (tu lógica actual)
 import WelcomeSection from '../components/profile/WelcomeSection';
 import ProfileStatsCards from '../components/profile/ProfileStatsCards';
 import ProfileTabs from '../components/profile/ProfileTabs';
 import EmptyState from '../components/profile/EmptyState';
 
+// Panel de propietario
+import OwnerDashboard from '../components/owner/OwnerDashboard';
+
 const ProfilePage = () => {
   const [activeTab, setActiveTab] = useState('reservas');
-  
-  // Obtener usuario del contexto
-  const { user } = useContext(AuthContext); // Ajusta según tu implementación
-  
-  // Por ahora datos simulados para las estadísticas
-  const mockStats = {
-    reservasActivas: 0,
-    eventosRealizados: 0,
-    favoritos: 0,
-    resenasHechas: 0
-  };
+  const { user } = useContext(AuthContext);
 
-  const renderTabContent = () => {
-    switch (activeTab) {
-        case 'reservas':
-        return (
-          <EmptyState 
-            icon={History}
-            title="Aún no tienes reservas"
-            description="Cuando realices tu primera reserva, aparecerá aquí."
-          />
-        );
-      case 'historial':
-        return (
-          <EmptyState 
-            icon={History}
-            title="Historial de Reservas"
-            description="Aquí encontrarás todas tus reservas pasadas."
-          />
-        );
-      case 'favoritos':
-        return (
-          <EmptyState 
-            icon={Heart}
-            title="Tus Favoritos"
-            description="Los salones que guardes como favoritos aparecerán aquí."
-          />
-        );
-      case 'resenas':
-        return (
-          <EmptyState 
-            icon={Star}
-            title="Mis Reseñas"
-            description="Las reseñas que escribas sobre los salones aparecerán aquí."
-          />
-        );
-      default:
-        return null;
-    }
-  };
-
-  // Si no hay usuario, redirigir o mostrar mensaje
+  // Si no hay usuario, mostrar mensaje de acceso restringido
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />
-        <div className="pt-16"> {/* Offset para el header fijo */}
+        <div className="pt-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="text-center">
               <h1 className="text-2xl font-bold text-gray-900 mb-4">
@@ -85,9 +37,62 @@ const ProfilePage = () => {
     );
   }
 
+  // Si es propietario (rol 2), mostrar panel de propietario
+  if (user.rol === 2) {
+    return <OwnerDashboard user={user} />;
+  }
+
+  // Si es cliente (rol 3), mostrar perfil normal (tu código actual)
+  const mockStats = {
+    reservasActivas: 0,
+    eventosRealizados: 0,
+    favoritos: 0,
+    resenasHechas: 0
+  };
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'reservas':
+        return (
+          <EmptyState
+            icon={History}
+            title="Aún no tienes reservas"
+            description="Cuando realices tu primera reserva, aparecerá aquí."
+          />
+        );
+      case 'historial':
+        return (
+          <EmptyState
+            icon={History}
+            title="Historial de Reservas"
+            description="Aquí encontrarás todas tus reservas pasadas."
+          />
+        );
+      case 'favoritos':
+        return (
+          <EmptyState
+            icon={Heart}
+            title="Tus Favoritos"
+            description="Los salones que guardes como favoritos aparecerán aquí."
+          />
+        );
+      case 'resenas':
+        return (
+          <EmptyState
+            icon={Star}
+            title="Mis Reseñas"
+            description="Las reseñas que escribas sobre los salones aparecerán aquí."
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="pt-16"> {/* Offset para el header fijo */}
+      <Header />
+      <div className="pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <WelcomeSection userName={user.nombre || 'Usuario'} />
           
