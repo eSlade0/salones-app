@@ -13,61 +13,136 @@ import {
   Star,
   ArrowLeft,
   Upload,
-  X
+  X,
+  Loader,
+  AlertCircle,
+  Save
 } from 'lucide-react';
+import { useSalonesPropietario } from '../../hooks/useSalonesPropietario';
 
 const MiSalon = ({ user }) => {
-  const [view, setView] = useState('list'); // 'empty', 'create', 'list', 'detail'
-  
-  // Salón estático de ejemplo
-  const salonEstatico = {
-    id: 1,
-    nombre: "Salón Eventos Paradise",
-    descripcion: "Elegante salón de eventos con capacidad para 200 personas. Perfecto para bodas, cumpleaños, eventos corporativos y celebraciones especiales. Cuenta con sistema de sonido profesional, iluminación LED, aire acondicionado, cocina equipada y amplio estacionamiento.",
-    capacidad: "200",
-    direccion: "Av. Libertador 1234, Catamarca Capital",
-    telefono: "+54 383 456-7890",
-    email: "info@salonparadise.com",
-    precio: "3500",
-    fechaCreacion: "15/11/2024",
-    fotos: []
-  };
-
-  const [salones, setSalones] = useState([salonEstatico]);
+  const [view, setView] = useState('list'); // 'empty', 'create', 'list', 'detail', 'edit'
   const [salonActual, setSalonActual] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [formData, setFormData] = useState({
     nombre: '',
     descripcion: '',
     capacidad: '',
     direccion: '',
-    telefono: '',
-    email: '',
-    precio: '',
-    fotos: []
+    provincia: 'Catamarca',
+    departamento: '',
+    localidad: '',
+    precio_base: ''
   });
 
-  // Función para crear nuevo salón
-  const crearSalon = () => {
-    const nuevoSalon = {
-      id: Date.now(),
-      ...formData,
-      fechaCreacion: new Date().toLocaleDateString()
-    };
-    setSalones([...salones, nuevoSalon]);
-    setFormData({
-      nombre: '', descripcion: '', capacidad: '', direccion: '', 
-      telefono: '', email: '', precio: '', fotos: []
-    });
-    setView('list');
+  const {
+    salones,
+    loading,
+    error,
+    crearSalon,
+    actualizarSalon,
+    eliminarSalon,
+    obtenerSalonPorId,
+    cargarSalones
+  } = useSalonesPropietario();
+
+  // Manejar cambios en el formulario
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
-  // Función para eliminar salón
-  const eliminarSalon = (id) => {
-    setSalones(salones.filter(salon => salon.id !== id));
-    if (salones.length === 1) {
-      setView('list'); // Ya no volver a vista vacía
+  // Limpiar formulario
+  const limpiarFormulario = () => {
+    setFormData({
+      nombre: '',
+      descripcion: '',
+      capacidad: '',
+      direccion: '',
+      provincia: 'Catamarca',
+      departamento: '',
+      localidad: '',
+      precio_base: ''
+    });
+  };
+
+  // Cargar datos del salón en el formulario para editar
+  const cargarSalonEnFormulario = (salon) => {
+    setFormData({
+      nombre: salon.nombre || '',
+      descripcion: salon.descripcion || '',
+      capacidad: salon.capacidad?.toString() || '',
+      direccion: salon.direccion || '',
+      provincia: salon.provincia || 'Catamarca',
+      departamento: salon.departamento || '',
+      localidad: salon.localidad || '',
+      precio_base: salon.precio_base?.toString() || ''
+    });
+  };
+
+  // Crear nuevo salón
+  const handleCrearSalon = async () => {
+    const resultado = await crearSalon(formData);
+    if (resultado.success) {
+      limpiarFormulario();
+      setView('list');
     }
   };
+
+  // Actualizar salón
+  const handleActualizarSalon = async () => {
+    const resultado = await actualizarSalon(salonActual.id, formData);
+    if (resultado.success) {
+      setSalonActual(resultado.salon);
+      setIsEditing(false);
+      setView('detail');
+    }
+  };
+
+  // Eliminar salón
+  const handleEliminarSalon = async () => {
+    const resultado = await eliminarSalon(salonActual.id);
+    if (resultado.success) {
+      setShowDeleteConfirm(false);
+      setView('list');
+    }
+  };
+
+  // Componente de loading
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="text-center">
+          <Loader className="w-8 h-8 animate-spin text-emerald-600 mx-auto mb-4" />
+          <p className="text-gray-600">Cargando tus salones...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Componente de error
+  const ErrorAlert = ({ message, onRetry }) => (
+    <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+      <div className="flex items-center">
+        <AlertCircle className="w-5 h-5 text-red-600 mr-3" />
+        <div className="flex-1">
+          <p className="text-red-800">{message}</p>
+        </div>
+        {onRetry && (
+          <button
+            onClick={onRetry}
+            className="text-red-600 hover:text-red-700 font-medium"
+          >
+            Reintentar
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
   // Vista vacía - Sin salones
   const renderVistaVacia = () => (
@@ -83,7 +158,10 @@ const MiSalon = ({ user }) => {
           Crea tu primer salón de eventos para comenzar a recibir reservas y gestionar tu negocio.
         </p>
         <button
-          onClick={() => setView('create')}
+          onClick={() => {
+            limpiarFormulario();
+            setView('create');
+          }}
           className="inline-flex items-center space-x-2 bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700 transition-colors"
         >
           <Plus className="w-5 h-5" />
@@ -96,17 +174,31 @@ const MiSalon = ({ user }) => {
   // Formulario de creación/edición
   const renderFormulario = () => (
     <div className="space-y-6">
+      {error && <ErrorAlert message={error} />}
+      
       {/* Header */}
       <div className="flex items-center space-x-4">
         <button
-          onClick={() => setView(salones.length > 0 ? 'list' : 'list')}
+          onClick={() => {
+            if (isEditing) {
+              setIsEditing(false);
+              setView('detail');
+            } else {
+              setView('list');
+            }
+            limpiarFormulario();
+          }}
           className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Nuevo Salón</h1>
-          <p className="text-gray-600">Completa la información de tu salón de eventos</p>
+          <h1 className="text-3xl font-bold text-gray-900">
+            {isEditing ? 'Editar Salón' : 'Nuevo Salón'}
+          </h1>
+          <p className="text-gray-600">
+            {isEditing ? 'Actualiza la información de tu salón' : 'Completa la información de tu salón de eventos'}
+          </p>
         </div>
       </div>
 
@@ -122,8 +214,9 @@ const MiSalon = ({ user }) => {
               </label>
               <input
                 type="text"
+                name="nombre"
                 value={formData.nombre}
-                onChange={(e) => setFormData({...formData, nombre: e.target.value})}
+                onChange={handleInputChange}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 placeholder="Ej: Salón Paradise"
               />
@@ -135,8 +228,9 @@ const MiSalon = ({ user }) => {
               </label>
               <input
                 type="number"
+                name="capacidad"
                 value={formData.capacidad}
-                onChange={(e) => setFormData({...formData, capacidad: e.target.value})}
+                onChange={handleInputChange}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 placeholder="Ej: 150"
               />
@@ -148,8 +242,9 @@ const MiSalon = ({ user }) => {
               </label>
               <input
                 type="number"
-                value={formData.precio}
-                onChange={(e) => setFormData({...formData, precio: e.target.value})}
+                name="precio_base"
+                value={formData.precio_base}
+                onChange={handleInputChange}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 placeholder="Ej: 2500"
               />
@@ -160,8 +255,9 @@ const MiSalon = ({ user }) => {
                 Descripción
               </label>
               <textarea
+                name="descripcion"
                 value={formData.descripcion}
-                onChange={(e) => setFormData({...formData, descripcion: e.target.value})}
+                onChange={handleInputChange}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 rows="4"
                 placeholder="Describe tu salón de eventos..."
@@ -169,50 +265,67 @@ const MiSalon = ({ user }) => {
             </div>
           </div>
 
-          {/* Contacto y fotos */}
+          {/* Ubicación */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-gray-900">Contacto y Ubicación</h3>
+            <h3 className="text-lg font-semibold text-gray-900">Ubicación</h3>
             
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Provincia *
+              </label>
+              <select
+                name="provincia"
+                value={formData.provincia}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              >
+                <option value="Catamarca">Catamarca</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Departamento *
+              </label>
+              <input
+                type="text"
+                name="departamento"
+                value={formData.departamento}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                placeholder="Ej: Capital"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Localidad *
+              </label>
+              <input
+                type="text"
+                name="localidad"
+                value={formData.localidad}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                placeholder="Ej: San Fernando del Valle de Catamarca"
+              />
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Dirección
               </label>
               <input
                 type="text"
+                name="direccion"
                 value={formData.direccion}
-                onChange={(e) => setFormData({...formData, direccion: e.target.value})}
+                onChange={handleInputChange}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 placeholder="Calle y número"
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Teléfono
-              </label>
-              <input
-                type="tel"
-                value={formData.telefono}
-                onChange={(e) => setFormData({...formData, telefono: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                placeholder="+54 9 11 1234-5678"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email
-              </label>
-              <input
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                placeholder="contacto@salon.com"
-              />
-            </div>
-
-            {/* Upload de fotos */}
+            {/* Upload de fotos placeholder */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Foto Principal
@@ -221,7 +334,7 @@ const MiSalon = ({ user }) => {
                 <div className="text-center">
                   <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
                   <p className="text-sm text-gray-600">Arrastra una imagen o haz clic para seleccionar</p>
-                  <p className="text-xs text-gray-500 mt-1">PNG, JPG hasta 5MB</p>
+                  <p className="text-xs text-gray-500 mt-1">PNG, JPG hasta 5MB (Próximamente)</p>
                 </div>
               </div>
             </div>
@@ -231,17 +344,26 @@ const MiSalon = ({ user }) => {
         {/* Botones */}
         <div className="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
           <button
-            onClick={() => setView(salones.length > 0 ? 'list' : 'list')}
+            onClick={() => {
+              if (isEditing) {
+                setIsEditing(false);
+                setView('detail');
+              } else {
+                setView('list');
+              }
+              limpiarFormulario();
+            }}
             className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
           >
             Cancelar
           </button>
           <button
-            onClick={crearSalon}
-            disabled={!formData.nombre || !formData.capacidad || !formData.precio}
-            className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors disabled:bg-gray-300"
+            onClick={isEditing ? handleActualizarSalon : handleCrearSalon}
+            disabled={!formData.nombre || !formData.capacidad || !formData.precio_base || !formData.departamento || !formData.localidad}
+            className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors disabled:bg-gray-300 flex items-center space-x-2"
           >
-            Crear Salón
+            <Save className="w-4 h-4" />
+            <span>{isEditing ? 'Actualizar Salón' : 'Crear Salón'}</span>
           </button>
         </div>
       </div>
@@ -251,6 +373,8 @@ const MiSalon = ({ user }) => {
   // Vista de lista de salones
   const renderListaSalones = () => (
     <div className="space-y-6">
+      {error && <ErrorAlert message={error} onRetry={cargarSalones} />}
+      
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
@@ -258,7 +382,10 @@ const MiSalon = ({ user }) => {
           <p className="text-gray-600">Gestiona todos tus salones de eventos</p>
         </div>
         <button
-          onClick={() => setView('create')}
+          onClick={() => {
+            limpiarFormulario();
+            setView('create');
+          }}
           className="inline-flex items-center space-x-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
         >
           <Plus className="w-4 h-4" />
@@ -267,53 +394,84 @@ const MiSalon = ({ user }) => {
       </div>
 
       {/* Grid de salones */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {salones.map((salon) => (
-          <div key={salon.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
-            {/* Imagen */}
-            <div className="h-48 bg-gradient-to-r from-emerald-400 to-blue-500 flex items-center justify-center">
-              <Camera className="w-12 h-12 text-white opacity-70" />
+      {salones.length === 0 ? (
+        renderVistaVacia()
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {salones.map((salon) => (
+            <div key={salon.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+              {/* Imagen placeholder */}
+              <div className="h-48 bg-gradient-to-r from-emerald-400 to-blue-500 flex items-center justify-center">
+                <Camera className="w-12 h-12 text-white opacity-70" />
+              </div>
+
+              {/* Contenido */}
+              <div className="p-6">
+                <div className="flex justify-between items-start mb-3">
+                  <h3 className="text-lg font-semibold text-gray-900">{salon.nombre}</h3>
+                  <div className="flex items-center space-x-1">
+                    <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                    <span className="text-sm text-gray-600">4.8</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2 mb-4">
+                  <div className="flex items-center space-x-2 text-sm text-gray-600">
+                    <Users className="w-4 h-4" />
+                    <span>Hasta {salon.capacidad} personas</span>
+                  </div>
+                  <div className="flex items-center space-x-2 text-sm text-gray-600">
+                    <MapPin className="w-4 h-4" />
+                    <span>{salon.direccion || `${salon.localidad}, ${salon.departamento}`}</span>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-2xl font-bold text-emerald-600">
+                    ${salon.precio_base}
+                  </span>
+                  <button
+                    onClick={() => {
+                      setSalonActual(salon);
+                      setView('detail');
+                    }}
+                    className="inline-flex items-center space-x-1 text-emerald-600 hover:text-emerald-700 font-medium"
+                  >
+                    <Eye className="w-4 h-4" />
+                    <span>Ver detalles</span>
+                  </button>
+                </div>
+              </div>
             </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
-            {/* Contenido */}
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-3">
-                <h3 className="text-lg font-semibold text-gray-900">{salon.nombre}</h3>
-                <div className="flex items-center space-x-1">
-                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                  <span className="text-sm text-gray-600">4.8</span>
-                </div>
-              </div>
-
-              <div className="space-y-2 mb-4">
-                <div className="flex items-center space-x-2 text-sm text-gray-600">
-                  <Users className="w-4 h-4" />
-                  <span>Hasta {salon.capacidad} personas</span>
-                </div>
-                <div className="flex items-center space-x-2 text-sm text-gray-600">
-                  <MapPin className="w-4 h-4" />
-                  <span>{salon.direccion || 'Dirección no especificada'}</span>
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center">
-                <span className="text-2xl font-bold text-emerald-600">
-                  ${salon.precio}
-                </span>
-                <button
-                  onClick={() => {
-                    setSalonActual(salon);
-                    setView('detail');
-                  }}
-                  className="inline-flex items-center space-x-1 text-emerald-600 hover:text-emerald-700 font-medium"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>Ver detalles</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
+  // Modal de confirmación para eliminar
+  const ModalEliminar = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 max-w-md mx-4">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Confirmar eliminación</h3>
+        <p className="text-gray-600 mb-6">
+          ¿Estás seguro de que deseas eliminar el salón "{salonActual?.nombre}"? 
+          Esta acción no se puede deshacer.
+        </p>
+        <div className="flex justify-end space-x-4">
+          <button
+            onClick={() => setShowDeleteConfirm(false)}
+            className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleEliminarSalon}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+          >
+            Eliminar
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -321,6 +479,8 @@ const MiSalon = ({ user }) => {
   // Vista de detalles del salón
   const renderDetalleSalon = () => (
     <div className="space-y-6">
+      {error && <ErrorAlert message={error} />}
+      
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
@@ -336,12 +496,19 @@ const MiSalon = ({ user }) => {
           </div>
         </div>
         <div className="flex space-x-3">
-          <button className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-700 px-4 py-2 border border-blue-600 rounded-lg hover:bg-blue-50 transition-colors">
+          <button 
+            onClick={() => {
+              cargarSalonEnFormulario(salonActual);
+              setIsEditing(true);
+              setView('create');
+            }}
+            className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-700 px-4 py-2 border border-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
+          >
             <Edit className="w-4 h-4" />
             <span>Editar</span>
           </button>
           <button 
-            onClick={() => eliminarSalon(salonActual.id)}
+            onClick={() => setShowDeleteConfirm(true)}
             className="inline-flex items-center space-x-2 text-red-600 hover:text-red-700 px-4 py-2 border border-red-600 rounded-lg hover:bg-red-50 transition-colors"
           >
             <Trash2 className="w-4 h-4" />
@@ -352,7 +519,7 @@ const MiSalon = ({ user }) => {
 
       {/* Contenido principal */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Imagen principal y galería */}
+        {/* Imagen principal y descripción */}
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="h-64 bg-gradient-to-r from-emerald-400 to-blue-500 flex items-center justify-center">
@@ -360,17 +527,6 @@ const MiSalon = ({ user }) => {
             </div>
           </div>
 
-          {/* Galería adicional */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">Galería</h3>
-            <div className="grid grid-cols-3 gap-3">
-              {[1,2,3,4,5,6].map((i) => (
-                <div key={i} className="aspect-square bg-gradient-to-br from-emerald-300 to-blue-400 rounded-lg flex items-center justify-center">
-                  <Camera className="w-6 h-6 text-white opacity-70" />
-                </div>
-              ))}
-            </div>
-          </div>
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-xl font-semibold text-gray-900 mb-4">Descripción</h3>
             <p className="text-gray-600 leading-relaxed">
@@ -397,24 +553,25 @@ const MiSalon = ({ user }) => {
                 <MapPin className="w-5 h-5 text-gray-400" />
                 <div>
                   <p className="text-sm text-gray-500">Ubicación</p>
-                  <p className="font-medium">{salonActual?.direccion || 'No especificada'}</p>
+                  <p className="font-medium">
+                    {salonActual?.direccion || `${salonActual?.localidad}, ${salonActual?.departamento}`}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center space-x-3">
-                <Phone className="w-5 h-5 text-gray-400" />
-                <div>
-                  <p className="text-sm text-gray-500">Teléfono</p>
-                  <p className="font-medium">{salonActual?.telefono || 'No especificado'}</p>
-                </div>
+              <div>
+                <p className="text-sm text-gray-500">Provincia</p>
+                <p className="font-medium">{salonActual?.provincia}</p>
               </div>
 
-              <div className="flex items-center space-x-3">
-                <Mail className="w-5 h-5 text-gray-400" />
-                <div>
-                  <p className="text-sm text-gray-500">Email</p>
-                  <p className="font-medium">{salonActual?.email || 'No especificado'}</p>
-                </div>
+              <div>
+                <p className="text-sm text-gray-500">Departamento</p>
+                <p className="font-medium">{salonActual?.departamento}</p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Localidad</p>
+                <p className="font-medium">{salonActual?.localidad}</p>
               </div>
             </div>
           </div>
@@ -423,40 +580,42 @@ const MiSalon = ({ user }) => {
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Precio</h3>
             <div className="text-3xl font-bold text-emerald-600">
-              ${salonActual?.precio}
+              ${salonActual?.precio_base}
             </div>
             <p className="text-sm text-gray-500">por evento</p>
           </div>
 
-          {/* Estadísticas rápidas */}
+          {/* Estadísticas placeholder */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Estadísticas</h3>
             <div className="space-y-3">
               <div className="flex justify-between">
                 <span className="text-gray-600">Reservas totales</span>
-                <span className="font-semibold">24</span>
+                <span className="font-semibold">-</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Este mes</span>
-                <span className="font-semibold">5</span>
+                <span className="font-semibold">-</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Calificación</span>
-                <span className="font-semibold">4.8 ⭐</span>
+                <span className="font-semibold">- ⭐</span>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Modal de confirmación */}
+      {showDeleteConfirm && <ModalEliminar />}
     </div>
   );
 
   // Render principal según la vista actual
   return (
     <div>
-      {view === 'empty' && renderVistaVacia()}
-      {view === 'create' && renderFormulario()}
       {view === 'list' && renderListaSalones()}
+      {view === 'create' && renderFormulario()}
       {view === 'detail' && renderDetalleSalon()}
     </div>
   );
