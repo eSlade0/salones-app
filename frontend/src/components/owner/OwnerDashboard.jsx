@@ -20,6 +20,7 @@ import Reservas from './Reservas';
 import Calendario from './Calendario';
 import Estadisticas from './Estadisticas';
 import Mensajes from './Mensajes';
+import Configuracion from './Configuracion';
 
 const OwnerDashboard = ({ user }) => {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -244,17 +245,12 @@ const OwnerDashboard = ({ user }) => {
     case 'mensajes':
       return <Mensajes user={user} />; // ✅ Componente real nuevo
     case 'configuracion':
-      return (
-        <div className="text-center py-12">
-          <Settings className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">Configuración</h3>
-          <p className="text-gray-600">Ajustes de tu cuenta y preferencias.</p>
-        </div>
-      );
-    default:
-      return renderDashboardContent();
-  }
-};
+     case 'configuracion':
+    return <Configuracion user={user} />;
+      default:
+        return renderDashboardContent();
+      }
+    };
 
   return (
     <div className="pt-16 min-h-screen bg-gray-50">
