@@ -16,15 +16,19 @@ import {
   X,
   Loader,
   AlertCircle,
-  Save
+  Save,
+  Check,
+  Image,
+  Tag
 } from 'lucide-react';
-import { useSalonesPropietario } from '../../hooks/useSalonesPropietario';
+import { useSalonesPropietario } from '../../../hooks/useSalonesPropietario';
 
 const MiSalon = ({ user }) => {
   const [view, setView] = useState('list'); // 'empty', 'create', 'list', 'detail', 'edit'
   const [salonActual, setSalonActual] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [formData, setFormData] = useState({
     nombre: '',
     descripcion: '',
@@ -33,17 +37,25 @@ const MiSalon = ({ user }) => {
     provincia: 'Catamarca',
     departamento: '',
     localidad: '',
-    precio_base: ''
+    precio_base: '',
+    etiquetas: []
   });
 
   const {
     salones,
+    etiquetas,
     loading,
+    loadingEtiquetas,
     error,
     crearSalon,
     actualizarSalon,
     eliminarSalon,
     obtenerSalonPorId,
+    actualizarEtiquetasSalon,
+    subirFotoSalon,
+    subirMultiplesFotosSalon,
+    eliminarFotoSalon,
+    marcarFotoPrincipal,
     cargarSalones
   } = useSalonesPropietario();
 
@@ -53,6 +65,16 @@ const MiSalon = ({ user }) => {
     setFormData(prev => ({
       ...prev,
       [name]: value
+    }));
+  };
+
+  // Manejar selección de etiquetas
+  const handleEtiquetaToggle = (etiquetaId) => {
+    setFormData(prev => ({
+      ...prev,
+      etiquetas: prev.etiquetas.includes(etiquetaId)
+        ? prev.etiquetas.filter(id => id !== etiquetaId)
+        : [...prev.etiquetas, etiquetaId]
     }));
   };
 
@@ -66,7 +88,8 @@ const MiSalon = ({ user }) => {
       provincia: 'Catamarca',
       departamento: '',
       localidad: '',
-      precio_base: ''
+      precio_base: '',
+      etiquetas: []
     });
   };
 
@@ -80,14 +103,20 @@ const MiSalon = ({ user }) => {
       provincia: salon.provincia || 'Catamarca',
       departamento: salon.departamento || '',
       localidad: salon.localidad || '',
-      precio_base: salon.precio_base?.toString() || ''
+      precio_base: salon.precio_base?.toString() || '',
+      etiquetas: salon.etiquetas?.map(e => e.etiqueta_id) || []
     });
   };
 
   // Crear nuevo salón
   const handleCrearSalon = async () => {
-    const resultado = await crearSalon(formData);
+    const { etiquetas, ...salonData } = formData;
+    const resultado = await crearSalon(salonData);
     if (resultado.success) {
+      // Si hay etiquetas seleccionadas, actualizarlas
+      if (etiquetas.length > 0) {
+        await actualizarEtiquetasSalon(resultado.salon.id, etiquetas);
+      }
       limpiarFormulario();
       setView('list');
     }
@@ -95,9 +124,14 @@ const MiSalon = ({ user }) => {
 
   // Actualizar salón
   const handleActualizarSalon = async () => {
-    const resultado = await actualizarSalon(salonActual.id, formData);
+    const { etiquetas, ...salonData } = formData;
+    const resultado = await actualizarSalon(salonActual.id, salonData);
     if (resultado.success) {
-      setSalonActual(resultado.salon);
+      // Actualizar etiquetas
+      await actualizarEtiquetasSalon(salonActual.id, etiquetas);
+      // Recargar datos del salón
+      const salonActualizado = await obtenerSalonPorId(salonActual.id);
+      setSalonActual(salonActualizado);
       setIsEditing(false);
       setView('detail');
     }
@@ -109,6 +143,28 @@ const MiSalon = ({ user }) => {
     if (resultado.success) {
       setShowDeleteConfirm(false);
       setView('list');
+    }
+  };
+
+  // Manejar subida de fotos
+  const handleFileUpload = async (files, salonId) => {
+    if (!files || files.length === 0) return;
+
+    setUploadingPhotos(true);
+    try {
+      if (files.length === 1) {
+        await subirFotoSalon(salonId, files[0]);
+      } else {
+        await subirMultiplesFotosSalon(salonId, files);
+      }
+      
+      // Recargar datos del salón
+      const salonActualizado = await obtenerSalonPorId(salonId);
+      setSalonActual(salonActualizado);
+    } catch (error) {
+      console.error('Error al subir fotos:', error);
+    } finally {
+      setUploadingPhotos(false);
     }
   };
 
@@ -143,6 +199,123 @@ const MiSalon = ({ user }) => {
       </div>
     </div>
   );
+
+  // Componente selector de etiquetas
+  const EtiquetasSelector = () => (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-3">
+        Etiquetas del salón
+      </label>
+      {loadingEtiquetas ? (
+        <div className="flex items-center justify-center py-4">
+          <Loader className="w-5 h-5 animate-spin text-gray-400" />
+          <span className="ml-2 text-gray-500">Cargando etiquetas...</span>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+          {etiquetas.map((etiqueta) => (
+            <label key={etiqueta.etiqueta_id} className="flex items-center space-x-2 p-2 border rounded-lg cursor-pointer hover:bg-gray-50">
+              <input
+                type="checkbox"
+                checked={formData.etiquetas.includes(etiqueta.etiqueta_id)}
+                onChange={() => handleEtiquetaToggle(etiqueta.etiqueta_id)}
+                className="text-emerald-600 focus:ring-emerald-500 border-gray-300 rounded"
+              />
+              <span className="text-sm text-gray-700">{etiqueta.nombre}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  // Componente de subida de fotos
+  const PhotoUploader = ({ salonId }) => (
+    <div className="space-y-4">
+      <label className="block text-sm font-medium text-gray-700">
+        Fotos del salón
+      </label>
+      
+      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-emerald-500 transition-colors">
+        <input
+          type="file"
+          multiple
+          accept="image/*"
+          onChange={(e) => handleFileUpload(e.target.files, salonId)}
+          className="hidden"
+          id={`file-upload-${salonId}`}
+          disabled={uploadingPhotos}
+        />
+        <label
+          htmlFor={`file-upload-${salonId}`}
+          className="cursor-pointer flex flex-col items-center"
+        >
+          {uploadingPhotos ? (
+            <Loader className="w-8 h-8 animate-spin text-gray-400 mb-2" />
+          ) : (
+            <Upload className="w-8 h-8 text-gray-400 mb-2" />
+          )}
+          <p className="text-sm text-gray-600 text-center">
+            {uploadingPhotos ? 'Subiendo fotos...' : 'Arrastra imágenes o haz clic para seleccionar'}
+          </p>
+          <p className="text-xs text-gray-500 mt-1">PNG, JPG, WebP hasta 10MB cada una</p>
+        </label>
+      </div>
+    </div>
+  );
+
+  // Componente galería de fotos
+  const PhotoGallery = ({ salon }) => {
+    if (!salon.fotos || salon.fotos.length === 0) {
+      return (
+        <div className="bg-gray-50 rounded-lg p-8 text-center">
+          <Image className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-500">No hay fotos subidas</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        {salon.fotos.map((foto) => (
+          <div key={foto.id} className="relative group">
+            <img
+              src={foto.url}
+              alt="Foto del salón"
+              className="w-full h-32 object-cover rounded-lg border"
+            />
+            
+            {/* Indicador de foto principal */}
+            {foto.es_principal && (
+              <div className="absolute top-2 left-2 bg-emerald-600 text-white text-xs px-2 py-1 rounded">
+                Principal
+              </div>
+            )}
+            
+            {/* Botones de acción */}
+            <div className="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center space-x-2">
+              {!foto.es_principal && (
+                <button
+                  onClick={() => marcarFotoPrincipal(salon.id, foto.id)}
+                  className="bg-white text-gray-800 p-1 rounded hover:bg-gray-100"
+                  title="Marcar como principal"
+                >
+                  <Star className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                onClick={() => eliminarFotoSalon(salon.id, foto.id)}
+                className="bg-red-600 text-white p-1 rounded hover:bg-red-700"
+                title="Eliminar foto"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   // Vista vacía - Sin salones
   const renderVistaVacia = () => (

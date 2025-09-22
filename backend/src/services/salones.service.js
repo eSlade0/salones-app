@@ -95,7 +95,31 @@ export const salonesService = {
     
     try {
       const result = await pool.query(query, [id]);
-      return result.rows[0];
+      const salon = result.rows[0];
+      
+      if (!salon) return null;
+      
+      // Obtener etiquetas del salón
+      const etiquetasQuery = `
+        SELECT e.etiqueta_id, e.nombre
+        FROM etiquetas e
+        INNER JOIN salon_etiquetas se ON e.etiqueta_id = se.etiqueta_id
+        WHERE se.salon_id = $1
+      `;
+      const etiquetasResult = await pool.query(etiquetasQuery, [id]);
+      salon.etiquetas = etiquetasResult.rows;
+      
+      // Obtener fotos del salón
+      const fotosQuery = `
+        SELECT id, url, es_principal, orden
+        FROM salon_fotos
+        WHERE salon_id = $1
+        ORDER BY es_principal DESC, orden ASC
+      `;
+      const fotosResult = await pool.query(fotosQuery, [id]);
+      salon.fotos = fotosResult.rows;
+      
+      return salon;
     } catch (error) {
       console.error('Error en getSalonById:', error);
       throw error;
@@ -275,19 +299,144 @@ export const salonesService = {
   },
 
   deleteSalon: async (salonId) => {
-    const query = `DELETE FROM salones WHERE id = $1`;
+    const client = await pool.connect();
     
     try {
-      const result = await pool.query(query, [salonId]);
+      await client.query('BEGIN');
+      
+      // Eliminar etiquetas del salón
+      await client.query('DELETE FROM salon_etiquetas WHERE salon_id = $1', [salonId]);
+      
+      // Eliminar fotos del salón
+      await client.query('DELETE FROM salon_fotos WHERE salon_id = $1', [salonId]);
+      
+      // Eliminar salón
+      const result = await client.query('DELETE FROM salones WHERE id = $1', [salonId]);
       
       if (result.rowCount === 0) {
         throw new Error('Salón no encontrado');
       }
       
+      await client.query('COMMIT');
       return true;
     } catch (error) {
+      await client.query('ROLLBACK');
       console.error('Error en deleteSalon:', error);
       throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  // Métodos para manejar etiquetas
+  getAllEtiquetas: async () => {
+    const query = 'SELECT etiqueta_id, nombre FROM etiquetas ORDER BY nombre';
+    try {
+      const result = await pool.query(query);
+      return result.rows;
+    } catch (error) {
+      console.error('Error en getAllEtiquetas:', error);
+      throw error;
+    }
+  },
+
+  updateSalonEtiquetas: async (salonId, etiquetaIds) => {
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
+      
+      // Eliminar etiquetas existentes
+      await client.query('DELETE FROM salon_etiquetas WHERE salon_id = $1', [salonId]);
+      
+      // Insertar nuevas etiquetas
+      if (etiquetaIds && etiquetaIds.length > 0) {
+        const values = etiquetaIds.map(etiquetaId => `(${salonId}, ${etiquetaId})`).join(',');
+        await client.query(`INSERT INTO salon_etiquetas (salon_id, etiqueta_id) VALUES ${values}`);
+      }
+      
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      console.error('Error en updateSalonEtiquetas:', error);
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  // Métodos para manejar fotos
+  addFotoToSalon: async (salonId, url, esPrincipal = false, orden = 0) => {
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
+      
+      // Si es principal, quitar la principal anterior
+      if (esPrincipal) {
+        await client.query(
+          'UPDATE salon_fotos SET es_principal = FALSE WHERE salon_id = $1',
+          [salonId]
+        );
+      }
+      
+      const query = `
+        INSERT INTO salon_fotos (salon_id, url, es_principal, orden)
+        VALUES ($1, $2, $3, $4)
+        RETURNING id, url, es_principal, orden
+      `;
+      
+      const result = await client.query(query, [salonId, url, esPrincipal, orden]);
+      
+      await client.query('COMMIT');
+      return result.rows[0];
+    } catch (error) {
+      await client.query('ROLLBACK');
+      console.error('Error en addFotoToSalon:', error);
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  deleteFotoFromSalon: async (fotoId) => {
+    const query = 'DELETE FROM salon_fotos WHERE id = $1';
+    try {
+      const result = await pool.query(query, [fotoId]);
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error('Error en deleteFotoFromSalon:', error);
+      throw error;
+    }
+  },
+
+  updateFotoPrincipal: async (salonId, fotoId) => {
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
+      
+      // Quitar principal a todas las fotos del salón
+      await client.query(
+        'UPDATE salon_fotos SET es_principal = FALSE WHERE salon_id = $1',
+        [salonId]
+      );
+      
+      // Marcar la nueva como principal
+      await client.query(
+        'UPDATE salon_fotos SET es_principal = TRUE WHERE id = $1 AND salon_id = $2',
+        [fotoId, salonId]
+      );
+      
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      console.error('Error en updateFotoPrincipal:', error);
+      throw error;
+    } finally {
+      client.release();
     }
   }
 };

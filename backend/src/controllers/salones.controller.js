@@ -116,3 +116,111 @@ export const deleteSalon = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+// Endpoints para etiquetas
+export const getAllEtiquetas = async (req, res) => {
+  try {
+    const etiquetas = await salonesService.getAllEtiquetas();
+    res.json(etiquetas);
+  } catch (error) {
+    console.error('Error en getAllEtiquetas:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const updateSalonEtiquetas = async (req, res) => {
+  try {
+    const salonId = req.params.id;
+    const usuarioId = req.user.id;
+    const { etiquetas } = req.body; // Array de IDs de etiquetas
+
+    // Verificar que el salón pertenece al usuario
+    const salonExistente = await salonesService.getSalonById(salonId);
+    if (!salonExistente) {
+      return res.status(404).json({ error: 'Salón no encontrado' });
+    }
+
+    if (salonExistente.usuario_id !== usuarioId) {
+      return res.status(403).json({ error: 'No tienes permisos para editar este salón' });
+    }
+
+    await salonesService.updateSalonEtiquetas(salonId, etiquetas);
+    res.json({ message: 'Etiquetas actualizadas exitosamente' });
+  } catch (error) {
+    console.error('Error en updateSalonEtiquetas:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Endpoints para fotos
+export const addFotoToSalon = async (req, res) => {
+  try {
+    const salonId = req.params.id;
+    const usuarioId = req.user.id;
+    const { url, es_principal = false, orden = 0 } = req.body;
+
+    // Verificar que el salón pertenece al usuario
+    const salonExistente = await salonesService.getSalonById(salonId);
+    if (!salonExistente) {
+      return res.status(404).json({ error: 'Salón no encontrado' });
+    }
+
+    if (salonExistente.usuario_id !== usuarioId) {
+      return res.status(403).json({ error: 'No tienes permisos para editar este salón' });
+    }
+
+    const nuevaFoto = await salonesService.addFotoToSalon(salonId, url, es_principal, orden);
+    res.status(201).json(nuevaFoto);
+  } catch (error) {
+    console.error('Error en addFotoToSalon:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const deleteFotoFromSalon = async (req, res) => {
+  try {
+    const fotoId = req.params.fotoId;
+    const salonId = req.params.id;
+    const usuarioId = req.user.id;
+
+    // Verificar que el salón pertenece al usuario
+    const salonExistente = await salonesService.getSalonById(salonId);
+    if (!salonExistente) {
+      return res.status(404).json({ error: 'Salón no encontrado' });
+    }
+
+    if (salonExistente.usuario_id !== usuarioId) {
+      return res.status(403).json({ error: 'No tienes permisos para editar este salón' });
+    }
+
+    await salonesService.deleteFotoFromSalon(fotoId);
+    res.json({ message: 'Foto eliminada exitosamente' });
+  } catch (error) {
+    console.error('Error en deleteFotoFromSalon:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const updateFotoPrincipal = async (req, res) => {
+  try {
+    const salonId = req.params.id;
+    const fotoId = req.params.fotoId;
+    const usuarioId = req.user.id;
+
+    // Verificar que el salón pertenece al usuario
+    const salonExistente = await salonesService.getSalonById(salonId);
+    if (!salonExistente) {
+      return res.status(404).json({ error: 'Salón no encontrado' });
+    }
+
+    if (salonExistente.usuario_id !== usuarioId) {
+      return res.status(403).json({ error: 'No tienes permisos para editar este salón' });
+    }
+
+    await salonesService.updateFotoPrincipal(salonId, fotoId);
+    res.json({ message: 'Foto principal actualizada exitosamente' });
+  } catch (error) {
+    console.error('Error en updateFotoPrincipal:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
