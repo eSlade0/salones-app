@@ -4,21 +4,23 @@ export const salonesService = {
   getSalonesConFiltros: async (filtros) => {
     let query = `
       SELECT 
-        id,
-        usuario_id,
-        nombre,
-        provincia,
-        departamento,
-        localidad,
-        direccion,
-        descripcion,
-        capacidad,
-        precio_base,
-        lat,
-        lng,
-        created_at,
-        updated_at
-      FROM salones 
+        s.id,
+        s.usuario_id,
+        s.nombre,
+        s.provincia,
+        s.departamento,
+        s.localidad,
+        s.direccion,
+        s.descripcion,
+        s.capacidad,
+        s.precio_base,
+        s.lat,
+        s.lng,
+        s.created_at,
+        s.updated_at,
+        sf.url as foto_principal_url
+      FROM salones s
+      LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
       WHERE 1=1
     `;
     
@@ -26,46 +28,59 @@ export const salonesService = {
     let paramCount = 1;
 
     if (filtros.provincia) {
-      query += ` AND provincia = $${paramCount}`;
+      query += ` AND s.provincia = $${paramCount}`;
       params.push(filtros.provincia);
       paramCount++;
     }
 
     if (filtros.departamento) {
-      query += ` AND departamento = $${paramCount}`;
+      query += ` AND s.departamento = $${paramCount}`;
       params.push(filtros.departamento);
       paramCount++;
     }
 
     if (filtros.localidad) {
-      query += ` AND localidad = $${paramCount}`;
+      query += ` AND s.localidad = $${paramCount}`;
       params.push(filtros.localidad);
       paramCount++;
     }
 
     if (filtros.capacidadMin) {
-      query += ` AND capacidad >= $${paramCount}`;
+      query += ` AND s.capacidad >= $${paramCount}`;
       params.push(filtros.capacidadMin);
       paramCount++;
     }
 
     if (filtros.capacidadMax) {
-      query += ` AND capacidad <= $${paramCount}`;
+      query += ` AND s.capacidad <= $${paramCount}`;
       params.push(filtros.capacidadMax);
       paramCount++;
     }
 
     if (filtros.precioMax) {
-      query += ` AND precio_base <= $${paramCount}`;
+      query += ` AND s.precio_base <= $${paramCount}`;
       params.push(filtros.precioMax);
       paramCount++;
     }
 
-    query += ` ORDER BY created_at DESC`;
+    query += ` ORDER BY s.created_at DESC`;
 
     try {
       const result = await pool.query(query, params);
-      return result.rows;
+      
+      // Transformar el resultado para incluir las fotos como array
+      const salonesConFotos = result.rows.map(salon => ({
+        ...salon,
+        fotos: salon.foto_principal_url ? [{ 
+          url: salon.foto_principal_url, 
+          es_principal: true 
+        }] : []
+      }));
+      
+      // Eliminar la columna temporal
+      salonesConFotos.forEach(salon => delete salon.foto_principal_url);
+      
+      return salonesConFotos;
     } catch (error) {
       console.error('Error en getSalonesConFiltros:', error);
       throw error;
