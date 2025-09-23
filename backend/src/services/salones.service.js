@@ -128,35 +128,50 @@ export const salonesService = {
 
   // Nuevos métodos para el CRUD del propietario
   getSalonesByPropietario: async (usuarioId) => {
-    const query = `
-      SELECT 
-        id,
-        usuario_id,
-        nombre,
-        provincia,
-        departamento,
-        localidad,
-        direccion,
-        descripcion,
-        capacidad,
-        precio_base,
-        lat,
-        lng,
-        created_at,
-        updated_at
-      FROM salones 
-      WHERE usuario_id = $1
-      ORDER BY created_at DESC
-    `;
+  const query = `
+    SELECT 
+      s.id,
+      s.usuario_id,
+      s.nombre,
+      s.provincia,
+      s.departamento,
+      s.localidad,
+      s.direccion,
+      s.descripcion,
+      s.capacidad,
+      s.precio_base,
+      s.lat,
+      s.lng,
+      s.created_at,
+      s.updated_at,
+      sf.url as foto_principal_url
+    FROM salones s
+    LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
+    WHERE s.usuario_id = $1
+    ORDER BY s.created_at DESC
+  `;
+  
+  try {
+    const result = await pool.query(query, [usuarioId]);
     
-    try {
-      const result = await pool.query(query, [usuarioId]);
-      return result.rows;
-    } catch (error) {
-      console.error('Error en getSalonesByPropietario:', error);
-      throw error;
-    }
-  },
+    // Transformar el resultado para incluir las fotos como array
+    const salonesConFotos = result.rows.map(salon => ({
+      ...salon,
+      fotos: salon.foto_principal_url ? [{ 
+        url: salon.foto_principal_url, 
+        es_principal: true 
+      }] : []
+    }));
+    
+    // Eliminar la columna temporal
+    salonesConFotos.forEach(salon => delete salon.foto_principal_url);
+    
+    return salonesConFotos;
+  } catch (error) {
+    console.error('Error en getSalonesByPropietario:', error);
+    throw error;
+  }
+},
 
   createSalon: async (salonData) => {
     const query = `

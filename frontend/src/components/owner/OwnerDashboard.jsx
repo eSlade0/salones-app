@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 // Importar los componentes de las secciones
-import MiSalon from './MiSalon';
+import MiSalon from './salon/MiSalon';
 import Reservas from './Reservas';
 import Calendario from './Calendario';
 import Estadisticas from './Estadisticas';
