@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Save } from 'lucide-react';
 import EtiquetasSelector from './EtiquetasSelector';
+import MapSelector from './MapSelector';
 
 const SalonForm = ({ 
   salon = null, 
@@ -18,7 +19,9 @@ const SalonForm = ({
     departamento: '',
     localidad: '',
     precio_base: '',
-    etiquetas: []
+    etiquetas: [],
+    lat: null,
+    lng: null
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,7 +38,9 @@ const SalonForm = ({
         departamento: salon.departamento || '',
         localidad: salon.localidad || '',
         precio_base: salon.precio_base?.toString() || '',
-        etiquetas: salon.etiquetas?.map(e => e.etiqueta_id) || []
+        etiquetas: salon.etiquetas?.map(e => e.etiqueta_id) || [],
+        lat: salon.lat || null,
+        lng: salon.lng || null
       });
     }
   }, [isEditing, salon]);
@@ -56,6 +61,15 @@ const SalonForm = ({
       etiquetas: prev.etiquetas.includes(etiquetaId)
         ? prev.etiquetas.filter(id => id !== etiquetaId)
         : [...prev.etiquetas, etiquetaId]
+    }));
+  };
+
+  // Manejar cambios de ubicación en el mapa
+  const handleLocationChange = (lat, lng) => {
+    setFormData(prev => ({
+      ...prev,
+      lat,
+      lng
     }));
   };
 
@@ -236,6 +250,14 @@ const SalonForm = ({
                   placeholder="Calle y número"
                 />
               </div>
+
+              {/* Mapa para seleccionar ubicación */}
+              <MapSelector
+                lat={formData.lat}
+                lng={formData.lng}
+                onLocationChange={handleLocationChange}
+                disabled={false}
+              />
 
               {/* Selector de etiquetas */}
               <EtiquetasSelector
