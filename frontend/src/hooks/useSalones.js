@@ -66,7 +66,7 @@ export const useSalones = (filtrosIniciales = {}) => {
           fotos: salon.fotos || [], // ← Agregamos también el array completo por si se necesita
           disponible: true, // ← Agregado para que funcione con SalonCard
           rating: salon.rating || 4.5, // Esto lo podrías manejar en otra tabla
-          coordenadas: [salon.lat, salon.lng],
+          coordenadas: salon.lat && salon.lng ? [parseFloat(salon.lat), parseFloat(salon.lng)] : null,   
           descripcion: salon.descripcion,
           direccion: salon.direccion,
           provincia: salon.provincia,
