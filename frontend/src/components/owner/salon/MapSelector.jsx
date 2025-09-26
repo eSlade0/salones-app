@@ -21,14 +21,21 @@ const MapSelector = ({
   onLocationChange,
   disabled = false 
 }) => {
-  const [position, setPosition] = useState(
-    lat && lng ? [lat, lng] : CATAMARCA_CENTER
-  );
+  // Inicializar posición con valores válidos
+  const getInitialPosition = () => {
+    if (lat && lng && typeof lat === 'number' && typeof lng === 'number') {
+      return [lat, lng];
+    }
+    return CATAMARCA_CENTER;
+  };
+
+  const [position, setPosition] = useState(getInitialPosition);
 
   // Actualizar posición cuando cambien las props
   useEffect(() => {
-    if (lat && lng && (lat !== position[0] || lng !== position[1])) {
-      setPosition([lat, lng]);
+    const newPosition = getInitialPosition();
+    if (newPosition[0] !== position[0] || newPosition[1] !== position[1]) {
+      setPosition(newPosition);
     }
   }, [lat, lng]);
 
@@ -105,7 +112,12 @@ const MapSelector = ({
 
         {/* Información de la ubicación */}
         <div className="mt-2 text-sm text-gray-600">
-          {position && position[0] !== CATAMARCA_CENTER[0] && position[1] !== CATAMARCA_CENTER[1] ? (
+          {position && 
+           position[0] !== null && 
+           position[1] !== null && 
+           typeof position[0] === 'number' && 
+           typeof position[1] === 'number' && 
+           (position[0] !== CATAMARCA_CENTER[0] || position[1] !== CATAMARCA_CENTER[1]) ? (
             <div className="flex items-center space-x-2">
               <MapPin className="w-4 h-4 text-emerald-600" />
               <span>
@@ -134,7 +146,7 @@ const MapSelector = ({
               </p>
               <ul className="mt-1 text-sm text-blue-700 space-y-1">
                 <li>• Haz clic en el mapa para marcar la ubicación exacta de tu salón</li>
-                <li>• El marcador azul indica la posición seleccionada</li>
+                <li>• El marcador rojo indica la posición seleccionada</li>
                 <li>• Puedes hacer zoom y mover el mapa para mayor precisión</li>
                 <li>• Esta ubicación se usará para mostrar tu salón a los clientes</li>
               </ul>

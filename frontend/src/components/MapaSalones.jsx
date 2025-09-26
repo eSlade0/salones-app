@@ -51,7 +51,12 @@ function FitBounds({ salones }) {
   return null;
 }
 
-export default function MapaSalones({ salones = [], center = [-28.4696, -65.7852], zoom = 12 }) {
+export default function MapaSalones({ 
+  salones = [], 
+  center = [-28.4696, -65.7852], 
+  zoom = 12,
+  onVerDetalles = null // Función callback para manejar "ver detalles"
+}) {
   // Debug: ver qué coordenadas llegan
   console.log('=== DEBUG MAPA ===');
   console.log('Salones recibidos:', salones);
@@ -74,6 +79,74 @@ export default function MapaSalones({ salones = [], center = [-28.4696, -65.7852
   
   console.log(`Salones con coordenadas válidas: ${salonesConCoordenadas.length}/${salones.length}`);
   console.log('==================');
+
+  // Componente PopupContent para manejar el contenido del popup
+  const PopupContent = ({ salon }) => {
+    const handleVerDetalles = (e) => {
+      e.preventDefault();
+      if (onVerDetalles) {
+        onVerDetalles(salon);
+      } else {
+        // Fallback: navegar usando window.location o React Router
+        console.log('Ver detalles del salón:', salon);
+        // window.location.href = `/salones/${salon.id}`;
+      }
+    };
+
+    return (
+      <div style={{ minWidth: 160, maxWidth: 250 }}>
+        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>
+          {salon.nombre}
+        </div>
+        
+        {salon.ubicacion && (
+          <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 2 }}>
+            📍 {salon.ubicacion}
+          </div>
+        )}
+        
+        {salon.capacidad && (
+          <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 2 }}>
+            👥 Capacidad: {salon.capacidad} personas
+          </div>
+        )}
+        
+        {salon.precio != null && (
+          <div style={{ 
+            marginTop: 6, 
+            marginBottom: 8, 
+            color: "#16a34a", 
+            fontWeight: 700,
+            fontSize: 14
+          }}>
+            💰 {typeof salon.precio === "number" 
+              ? `$${salon.precio.toLocaleString("es-AR")}` 
+              : salon.precio}
+          </div>
+        )}
+        
+        <button
+          onClick={handleVerDetalles}
+          style={{
+            width: '100%',
+            backgroundColor: '#16a34a',
+            color: 'white',
+            border: 'none',
+            borderRadius: '6px',
+            padding: '8px 12px',
+            fontSize: '12px',
+            fontWeight: '600',
+            cursor: 'pointer',
+            transition: 'background-color 0.2s'
+          }}
+          onMouseOver={(e) => e.target.style.backgroundColor = '#15803d'}
+          onMouseOut={(e) => e.target.style.backgroundColor = '#16a34a'}
+        >
+          👁️ Ver detalles
+        </button>
+      </div>
+    );
+  };
   
   return (
     <div className="w-full h-full rounded-lg overflow-hidden shadow-lg">
@@ -130,6 +203,7 @@ export default function MapaSalones({ salones = [], center = [-28.4696, -65.7852
                 box-shadow: 0 4px 10px rgba(0,0,0,0.15);
                 border: 1px solid rgba(0,0,0,0.08);
                 white-space: nowrap;
+                cursor: pointer;
               ">
                 ${priceLabel}
               </div>
@@ -159,26 +233,7 @@ export default function MapaSalones({ salones = [], center = [-28.4696, -65.7852
               icon={priceIcon}
             >
               <Popup>
-                <div style={{ minWidth: 140 }}>
-                  <div style={{ fontWeight: 700 }}>{salon.nombre}</div>
-                  {salon.ubicacion && (
-                    <div style={{ fontSize: 12, color: "#6b7280" }}>
-                      {salon.ubicacion}
-                    </div>
-                  )}
-                  {salon.capacidad && (
-                    <div style={{ fontSize: 12, color: "#6b7280" }}>
-                      Capacidad: {salon.capacidad} personas
-                    </div>
-                  )}
-                  {salon.precio != null && (
-                    <div style={{ marginTop: 6, color: "#16a34a", fontWeight: 700 }}>
-                      {typeof salon.precio === "number" 
-                        ? `$${salon.precio.toLocaleString("es-AR")}` 
-                        : salon.precio}
-                    </div>
-                  )}
-                </div>
+                <PopupContent salon={salon} />
               </Popup>
             </Marker>
           );
