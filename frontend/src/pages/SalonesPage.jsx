@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import FiltrosSalones from "../components/FiltrosSalones";
 import OrdenarVista from "../components/OrdenarVista";
 import SalonCard from "../components/SalonCard";
@@ -8,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useSalones } from "../hooks/useSalones";
 
 export default function SalonesPage() {
+  const navigate = useNavigate();
   const [salonesFiltrados, setSalonesFiltrados] = useState([]);
   const [mapaActivo, setMapaActivo] = useState(false);
 
@@ -22,6 +24,11 @@ export default function SalonesPage() {
 
   // 🔹 Hook personalizado para manejar salones
   const { salones, loading, error, cargarSalones } = useSalones();
+
+  // 🔹 Función para manejar navegación a detalles desde el mapa
+  const handleVerDetalles = (salon) => {
+    navigate(`/salones/${salon.id}`);
+  };
 
   // 🔹 Aplicar filtros cuando cambien los salones o filtros
   useEffect(() => {
@@ -230,7 +237,10 @@ export default function SalonesPage() {
               </button>
 
               <div className="sticky top-16 h-[65vh] rounded-lg overflow-hidden shadow-lg">
-                <MapaSalones salones={salonesFiltrados} />
+                <MapaSalones 
+                  salones={salonesFiltrados} 
+                  onVerDetalles={handleVerDetalles}
+                />
               </div>
             </div>
           </motion.div>
