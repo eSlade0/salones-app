@@ -4,7 +4,6 @@ import { useSalonDetalle } from "../hooks/useSalonDetalle";
 import Galeria from "../components/detalle/Galeria";
 import InfoGeneral from "../components/detalle/InfoGeneral";
 import Servicios from "../components/detalle/Servicios";
-import PreciosPaquetes from "../components/detalle/PreciosPaquete";
 import Resenas from "../components/detalle/Resenas";
 import ContactoDirecto from "../components/detalle/ContactoDirecto";
 import Disponibilidad from "../components/detalle/Disponibilidad";
@@ -96,7 +95,6 @@ export default function SalonDetalle() {
           )}
           
           <Servicios salon={salon} />
-          <PreciosPaquetes salon={salon} />
           <Resenas rating={salon.rating || 4.5} total={salon.total_resenas || 0} />
         </div>
 
