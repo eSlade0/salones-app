@@ -101,7 +101,7 @@ export default function SalonDetalle() {
         {/* Columna derecha (Contacto + Disponibilidad) */}
         <div className="lg:col-span-1 space-y-6">
           <ContactoDirecto salon={salon} />
-          <Disponibilidad salonId={salon.id} />
+          <Disponibilidad salonId={salon.id} salon={salon} />
         </div>
       </div>
     </div>

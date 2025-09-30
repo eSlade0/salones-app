@@ -6,6 +6,7 @@ import { pool } from './db.js';
 import salonesRouter from './routes/salones.routes.js'; // 🆕 Solo esta línea
 import path from 'path';
 import uploadRoutes from './routes/upload.routes.js';
+import reservasRoutes from './routes/reservas.routes.js';
 
 const app = express();
 
@@ -34,4 +35,5 @@ app.use('/api/auth', authRouter);
 app.use('/api/salones', salonesRouter); // 🆕 Solo esta línea
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 app.use('/api/upload', uploadRoutes);
+app.use('/api/reservas', reservasRoutes);
 export default app;

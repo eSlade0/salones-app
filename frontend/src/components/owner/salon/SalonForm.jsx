@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Info, Clock, Image } from 'lucide-react';
 import EtiquetasSelector from './EtiquetasSelector';
 import MapSelector from './MapSelector';
+import TurnosManager from './TurnosManager';
+import PhotoGallery from './PhotoGallery';
 
 const SalonForm = ({ 
   salon = null, 
@@ -10,6 +12,7 @@ const SalonForm = ({
   onSubmit, 
   onCancel 
 }) => {
+  const [activeTab, setActiveTab] = useState('informacion');
   const [formData, setFormData] = useState({
     nombre: '',
     descripcion: '',
@@ -25,8 +28,8 @@ const SalonForm = ({
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [savedSalonId, setSavedSalonId] = useState(salon?.id || null);
 
-  // Cargar datos del salón al editar
   useEffect(() => {
     if (isEditing && salon) {
       setFormData({
@@ -42,10 +45,10 @@ const SalonForm = ({
         lat: salon.lat || null,
         lng: salon.lng || null
       });
+      setSavedSalonId(salon.id);
     }
   }, [isEditing, salon]);
 
-  // Manejar cambios en inputs
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -54,7 +57,6 @@ const SalonForm = ({
     }));
   };
 
-  // Manejar selección de etiquetas
   const handleEtiquetaToggle = (etiquetaId) => {
     setFormData(prev => ({
       ...prev,
@@ -64,7 +66,6 @@ const SalonForm = ({
     }));
   };
 
-  // Manejar cambios de ubicación en el mapa
   const handleLocationChange = (lat, lng) => {
     setFormData(prev => ({
       ...prev,
@@ -73,7 +74,6 @@ const SalonForm = ({
     }));
   };
 
-  // Manejar envío del formulario
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -81,18 +81,30 @@ const SalonForm = ({
     const result = await onSubmit(formData);
     
     if (result.success) {
-      // El componente padre maneja la navegación
+      // Guardar el ID del salón creado para poder gestionar turnos
+      if (result.salon?.id) {
+        setSavedSalonId(result.salon.id);
+      }
+      // Si es creación, cambiar a la pestaña de turnos
+      if (!isEditing) {
+        setActiveTab('turnos');
+      }
     }
     
     setIsSubmitting(false);
   };
 
-  // Validar formulario
   const isFormValid = formData.nombre && 
                       formData.capacidad && 
                       formData.precio_base && 
                       formData.departamento && 
                       formData.localidad;
+
+  const tabs = [
+    { id: 'informacion', label: 'Información', icon: Info },
+    { id: 'turnos', label: 'Turnos', icon: Clock, disabled: !savedSalonId },
+    { id: 'fotos', label: 'Fotos', icon: Image, disabled: !savedSalonId }
+  ];
 
   return (
     <div className="space-y-6">
@@ -117,184 +129,236 @@ const SalonForm = ({
         </div>
       </div>
 
-      {/* Formulario */}
-      <form onSubmit={handleSubmit}>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Información básica */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-gray-900">Información Básica</h3>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Nombre del Salón *
-                </label>
-                <input
-                  type="text"
-                  name="nombre"
-                  value={formData.nombre}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Ej: Salón Paradise"
-                  required
-                />
+      {/* Tabs */}
+      <div className="border-b border-gray-200">
+        <nav className="flex space-x-8">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            const isDisabled = tab.disabled;
+            
+            return (
+              <button
+                key={tab.id}
+                onClick={() => !isDisabled && setActiveTab(tab.id)}
+                disabled={isDisabled}
+                className={`
+                  flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm
+                  transition-colors
+                  ${isActive
+                    ? 'border-emerald-500 text-emerald-600'
+                    : isDisabled
+                      ? 'border-transparent text-gray-400 cursor-not-allowed'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }
+                `}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{tab.label}</span>
+                {isDisabled && (
+                  <span className="text-xs bg-gray-200 px-2 py-0.5 rounded-full">
+                    Guarda primero
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Tab Content */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+        {activeTab === 'informacion' && (
+          <form onSubmit={handleSubmit} className="p-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Información básica */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-gray-900">Información Básica</h3>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Nombre del Salón *
+                  </label>
+                  <input
+                    type="text"
+                    name="nombre"
+                    value={formData.nombre}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    placeholder="Ej: Salón Paradise"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Capacidad Máxima *
+                  </label>
+                  <input
+                    type="number"
+                    name="capacidad"
+                    value={formData.capacidad}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    placeholder="Ej: 150"
+                    min="1"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Precio Base (Referencia) *
+                  </label>
+                  <input
+                    type="number"
+                    name="precio_base"
+                    value={formData.precio_base}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    placeholder="Ej: 2500"
+                    min="0"
+                    step="0.01"
+                    required
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Este es un precio de referencia. Los precios específicos se configuran en los turnos.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Descripción
+                  </label>
+                  <textarea
+                    name="descripcion"
+                    value={formData.descripcion}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    rows="4"
+                    placeholder="Describe tu salón de eventos..."
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Capacidad Máxima *
-                </label>
-                <input
-                  type="number"
-                  name="capacidad"
-                  value={formData.capacidad}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Ej: 150"
-                  min="1"
-                  required
-                />
-              </div>
+              {/* Ubicación y etiquetas */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-gray-900">Ubicación</h3>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Provincia *
+                  </label>
+                  <select
+                    name="provincia"
+                    value={formData.provincia}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    required
+                  >
+                    <option value="Catamarca">Catamarca</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Precio por Evento *
-                </label>
-                <input
-                  type="number"
-                  name="precio_base"
-                  value={formData.precio_base}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Ej: 2500"
-                  min="0"
-                  step="0.01"
-                  required
-                />
-              </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Departamento *
+                  </label>
+                  <input
+                    type="text"
+                    name="departamento"
+                    value={formData.departamento}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    placeholder="Ej: Capital"
+                    required
+                  />
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Descripción
-                </label>
-                <textarea
-                  name="descripcion"
-                  value={formData.descripcion}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  rows="4"
-                  placeholder="Describe tu salón de eventos..."
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Localidad *
+                  </label>
+                  <input
+                    type="text"
+                    name="localidad"
+                    value={formData.localidad}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    placeholder="Ej: San Fernando del Valle de Catamarca"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Dirección
+                  </label>
+                  <input
+                    type="text"
+                    name="direccion"
+                    value={formData.direccion}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    placeholder="Calle y número"
+                  />
+                </div>
+
+                <MapSelector
+                  lat={formData.lat}
+                  lng={formData.lng}
+                  onLocationChange={handleLocationChange}
+                  disabled={false}
+                />
+
+                <EtiquetasSelector
+                  etiquetas={etiquetas}
+                  selectedEtiquetas={formData.etiquetas}
+                  onEtiquetaToggle={handleEtiquetaToggle}
                 />
               </div>
             </div>
 
-            {/* Ubicación y etiquetas */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-gray-900">Ubicación</h3>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Provincia *
-                </label>
-                <select
-                  name="provincia"
-                  value={formData.provincia}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  required
-                >
-                  <option value="Catamarca">Catamarca</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Departamento *
-                </label>
-                <input
-                  type="text"
-                  name="departamento"
-                  value={formData.departamento}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Ej: Capital"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Localidad *
-                </label>
-                <input
-                  type="text"
-                  name="localidad"
-                  value={formData.localidad}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Ej: San Fernando del Valle de Catamarca"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Dirección
-                </label>
-                <input
-                  type="text"
-                  name="direccion"
-                  value={formData.direccion}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="Calle y número"
-                />
-              </div>
-
-              {/* Mapa para seleccionar ubicación */}
-              <MapSelector
-                lat={formData.lat}
-                lng={formData.lng}
-                onLocationChange={handleLocationChange}
-                disabled={false}
-              />
-
-              {/* Selector de etiquetas */}
-              <EtiquetasSelector
-                etiquetas={etiquetas}
-                selectedEtiquetas={formData.etiquetas}
-                onEtiquetaToggle={handleEtiquetaToggle}
-              />
+            {/* Botones */}
+            <div className="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={!isFormValid || isSubmitting}
+                className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors disabled:bg-gray-300 flex items-center space-x-2"
+              >
+                <Save className="w-4 h-4" />
+                <span>
+                  {isSubmitting 
+                    ? 'Guardando...' 
+                    : isEditing 
+                      ? 'Actualizar Salón' 
+                      : 'Crear Salón'
+                  }
+                </span>
+              </button>
             </div>
-          </div>
+          </form>
+        )}
 
-          {/* Botones */}
-          <div className="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={!isFormValid || isSubmitting}
-              className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors disabled:bg-gray-300 flex items-center space-x-2"
-            >
-              <Save className="w-4 h-4" />
-              <span>
-                {isSubmitting 
-                  ? 'Guardando...' 
-                  : isEditing 
-                    ? 'Actualizar Salón' 
-                    : 'Crear Salón'
-                }
-              </span>
-            </button>
+        {activeTab === 'turnos' && savedSalonId && (
+          <div className="p-6">
+            <TurnosManager salonId={savedSalonId} />
           </div>
-        </div>
-      </form>
+        )}
+
+        {activeTab === 'fotos' && savedSalonId && (
+          <div className="p-6">
+            <PhotoGallery salonId={savedSalonId} />
+          </div>
+        )}
+      </div>
     </div>
   );
 };
