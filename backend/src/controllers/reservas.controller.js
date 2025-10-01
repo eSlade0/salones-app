@@ -133,6 +133,26 @@ export const getDisponibilidadSalon = async (req, res) => {
   }
 };
 
+// NUEVO: Obtener fechas ocupadas de un salón (para calendario público)
+export const getFechasOcupadas = async (req, res) => {
+  try {
+    const { salonId } = req.params;
+    const { fechaInicio, fechaFin } = req.query;
+
+    if (!fechaInicio || !fechaFin) {
+      return res.status(400).json({ 
+        error: 'Debes proporcionar fechaInicio y fechaFin' 
+      });
+    }
+
+    const fechas = await reservasService.getFechasOcupadas(salonId, fechaInicio, fechaFin);
+    res.json(fechas);
+  } catch (error) {
+    console.error('Error en getFechasOcupadas:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
 // ===== FUNCIONES PARA PROPIETARIOS =====
 
 // Obtener todas las reservas del propietario
@@ -273,6 +293,31 @@ export const verificarDisponibilidad = async (req, res) => {
     res.json({ disponible });
   } catch (error) {
     console.error('Error en verificarDisponibilidad:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// NUEVO: Obtener reservas de un salón en un mes específico (para calendario propietario)
+export const getReservasSalonMes = async (req, res) => {
+  try {
+    const { salonId, año, mes } = req.params;
+    const propietarioId = req.user.id;
+
+    const reservas = await reservasService.getReservasSalonMes(
+      parseInt(salonId), 
+      parseInt(año), 
+      parseInt(mes), 
+      propietarioId
+    );
+
+    res.json(reservas);
+  } catch (error) {
+    console.error('Error en getReservasSalonMes:', error);
+    
+    if (error.message === 'Salón no encontrado o no tienes permisos') {
+      return res.status(403).json({ error: error.message });
+    }
+    
     res.status(500).json({ error: error.message });
   }
 };

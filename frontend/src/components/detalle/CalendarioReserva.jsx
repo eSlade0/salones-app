@@ -1,7 +1,23 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useFechasOcupadas } from '../../hooks/useReservas';
 
-export default function CalendarioReserva({ onDateSelect, selectedDate }) {
+export default function CalendarioReserva({ onDateSelect, selectedDate, salonId }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const { fechasOcupadas, fetchFechasOcupadas } = useFechasOcupadas(salonId);
+
+  // Cargar fechas ocupadas cuando cambie el mes
+  useEffect(() => {
+    if (!salonId) return;
+
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth();
+    
+    // Primer y último día del mes
+    const firstDay = new Date(year, month, 1).toISOString().split('T')[0];
+    const lastDay = new Date(year, month + 1, 0).toISOString().split('T')[0];
+    
+    fetchFechasOcupadas(firstDay, lastDay);
+  }, [currentMonth, salonId, fetchFechasOcupadas]);
 
   // Obtener días del mes
   const daysInMonth = useMemo(() => {
@@ -21,6 +37,15 @@ export default function CalendarioReserva({ onDateSelect, selectedDate }) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
+    // Convertir fechasOcupadas a un Set para búsqueda rápida
+    const ocupadasSet = new Set(
+      fechasOcupadas.map(fecha => {
+        // Normalizar la fecha
+        const d = new Date(fecha);
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString().split('T')[0];
+      })
+    );
+    
     for (let i = 0; i < 42; i++) {
       const date = new Date(startDate);
       date.setDate(startDate.getDate() + i);
@@ -30,6 +55,10 @@ export default function CalendarioReserva({ onDateSelect, selectedDate }) {
       const isToday = date.toDateString() === today.toDateString();
       const isSelected = selectedDate && date.toDateString() === new Date(selectedDate).toDateString();
       
+      // Verificar si está ocupada
+      const dateStr = date.toISOString().split('T')[0];
+      const isOcupada = ocupadasSet.has(dateStr);
+      
       days.push({
         date,
         day: date.getDate(),
@@ -37,12 +66,13 @@ export default function CalendarioReserva({ onDateSelect, selectedDate }) {
         isPast,
         isToday,
         isSelected,
-        isSelectable: !isPast && isCurrentMonth
+        isOcupada,
+        isSelectable: !isPast && isCurrentMonth && !isOcupada
       });
     }
     
     return days;
-  }, [currentMonth, selectedDate]);
+  }, [currentMonth, selectedDate, fechasOcupadas]);
 
   // Navegar meses
   const navigateMonth = (direction) => {
@@ -127,28 +157,35 @@ export default function CalendarioReserva({ onDateSelect, selectedDate }) {
               relative h-10 text-sm font-medium rounded-lg transition-colors
               ${!dayInfo.isCurrentMonth 
                 ? 'text-gray-300 cursor-default' 
-                : dayInfo.isPast 
-                  ? 'text-gray-400 cursor-not-allowed' 
-                  : dayInfo.isSelected
-                    ? 'bg-emerald-600 text-white'
-                    : dayInfo.isToday
-                      ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
-                      : 'text-gray-700 hover:bg-gray-100'
+                : dayInfo.isOcupada
+                  ? 'text-gray-400 bg-red-50 cursor-not-allowed'
+                  : dayInfo.isPast 
+                    ? 'text-gray-400 cursor-not-allowed' 
+                    : dayInfo.isSelected
+                      ? 'bg-emerald-600 text-white'
+                      : dayInfo.isToday
+                        ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                        : 'text-gray-700 hover:bg-gray-100'
               }
             `}
           >
             {dayInfo.day}
             
             {/* Indicador de hoy */}
-            {dayInfo.isToday && !dayInfo.isSelected && (
+            {dayInfo.isToday && !dayInfo.isSelected && !dayInfo.isOcupada && (
               <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-emerald-600 rounded-full"></div>
+            )}
+            
+            {/* Indicador de ocupado */}
+            {dayInfo.isOcupada && dayInfo.isCurrentMonth && (
+              <div className="absolute top-1 right-1 w-1.5 h-1.5 bg-red-500 rounded-full"></div>
             )}
           </button>
         ))}
       </div>
 
       {/* Leyenda */}
-      <div className="flex items-center justify-center space-x-4 mt-4 text-xs text-gray-600">
+      <div className="flex items-center justify-center flex-wrap gap-4 mt-4 text-xs text-gray-600">
         <div className="flex items-center space-x-1">
           <div className="w-3 h-3 bg-emerald-100 rounded"></div>
           <span>Hoy</span>
@@ -156,6 +193,10 @@ export default function CalendarioReserva({ onDateSelect, selectedDate }) {
         <div className="flex items-center space-x-1">
           <div className="w-3 h-3 bg-emerald-600 rounded"></div>
           <span>Seleccionado</span>
+        </div>
+        <div className="flex items-center space-x-1">
+          <div className="w-3 h-3 bg-red-50 border border-red-200 rounded"></div>
+          <span>Ocupado</span>
         </div>
         <div className="flex items-center space-x-1">
           <div className="w-3 h-3 bg-gray-200 rounded"></div>

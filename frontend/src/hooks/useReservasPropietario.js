@@ -57,17 +57,10 @@ export const useReservasPropietario = () => {
       setError(null);
       const resultado = await reservasApi.updateEstadoReserva(reservaId, nuevoEstado);
       
-      // Actualizar la reserva en el estado local
-      setReservas(prev => 
-        prev.map(reserva => 
-          reserva.id === reservaId 
-            ? { ...reserva, estado: nuevoEstado, updated_at: new Date().toISOString() }
-            : reserva
-        )
-      );
-
-      // Recargar estadísticas para reflejar cambios
+      // Recargar todas las reservas para mantener sincronización
+      await cargarReservas();
       await cargarEstadisticas();
+      await cargarReservasProximas();
       
       return { success: true, reserva: resultado.reserva };
     } catch (err) {

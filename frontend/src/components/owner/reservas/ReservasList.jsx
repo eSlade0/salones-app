@@ -2,16 +2,12 @@ import React, { useState } from 'react';
 import { 
   Calendar, 
   Clock, 
-  MapPin, 
   User, 
-  Phone, 
-  Mail, 
-  DollarSign,
+  Mail,
   Eye,
   Check,
   X,
-  MoreHorizontal,
-  Filter
+  MoreHorizontal
 } from 'lucide-react';
 
 const ReservasList = ({ 
@@ -22,6 +18,7 @@ const ReservasList = ({
 }) => {
   const [filtroEstado, setFiltroEstado] = useState('todas');
   const [ordenPor, setOrdenPor] = useState('fecha_desc');
+  const [procesando, setProcesando] = useState(null);
 
   // Filtrar reservas por estado
   const reservasFiltradas = filtroEstado === 'todas' 
@@ -73,7 +70,13 @@ const ReservasList = ({
   // Formatear hora
   const formatearHora = (hora) => {
     if (!hora) return '';
-    return hora.slice(0, 5); // "HH:MM"
+    return hora.slice(0, 5);
+  };
+
+  const handleCambiarEstado = async (reservaId, nuevoEstado) => {
+    setProcesando(reservaId);
+    await onCambiarEstado(reservaId, nuevoEstado);
+    setProcesando(null);
   };
 
   if (loading) {
@@ -116,7 +119,6 @@ const ReservasList = ({
           </div>
           
           <div className="flex gap-3">
-            {/* Filtro por estado */}
             <select
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
@@ -129,7 +131,6 @@ const ReservasList = ({
               <option value="completada">Completadas</option>
             </select>
             
-            {/* Ordenar */}
             <select
               value={ordenPor}
               onChange={(e) => setOrdenPor(e.target.value)}
@@ -167,10 +168,11 @@ const ReservasList = ({
               key={reserva.id} 
               reserva={reserva}
               onVerDetalle={onVerDetalle}
-              onCambiarEstado={onCambiarEstado}
+              onCambiarEstado={handleCambiarEstado}
               getEstadoBadge={getEstadoBadge}
               formatearFecha={formatearFecha}
               formatearHora={formatearHora}
+              procesando={procesando === reserva.id}
             />
           ))
         )}
@@ -186,17 +188,27 @@ const ReservaItem = ({
   onCambiarEstado, 
   getEstadoBadge,
   formatearFecha,
-  formatearHora
+  formatearHora,
+  procesando = false
 }) => {
   const [showAcciones, setShowAcciones] = useState(false);
 
-  const handleCambiarEstado = (nuevoEstado) => {
-    onCambiarEstado(reserva.id, nuevoEstado);
+  const handleCambiarEstado = async (nuevoEstado) => {
+    await onCambiarEstado(reserva.id, nuevoEstado);
     setShowAcciones(false);
   };
 
   return (
-    <div className="p-6 hover:bg-gray-50 transition-colors">
+    <div className="p-6 hover:bg-gray-50 transition-colors relative">
+      {procesando && (
+        <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10 rounded-lg">
+          <div className="flex flex-col items-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
+            <p className="mt-2 text-sm text-gray-600">Actualizando...</p>
+          </div>
+        </div>
+      )}
+      
       <div className="flex justify-between items-start mb-4">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
@@ -215,7 +227,7 @@ const ReservaItem = ({
               <>
                 <span>•</span>
                 <Mail className="w-4 h-4" />
-                <span>{reserva.cliente_email}</span>
+                <span className="truncate max-w-[200px]">{reserva.cliente_email}</span>
               </>
             )}
           </div>
@@ -229,16 +241,20 @@ const ReservaItem = ({
           <div className="relative">
             <button
               onClick={() => setShowAcciones(!showAcciones)}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              disabled={procesando}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <MoreHorizontal className="w-4 h-4" />
             </button>
             
-            {showAcciones && (
-              <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+            {showAcciones && !procesando && (
+              <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20">
                 <button
-                  onClick={() => onVerDetalle(reserva)}
-                  className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                  onClick={() => {
+                    onVerDetalle(reserva);
+                    setShowAcciones(false);
+                  }}
+                  className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-t-lg"
                 >
                   <Eye className="w-4 h-4" />
                   Ver detalles
@@ -255,7 +271,7 @@ const ReservaItem = ({
                     </button>
                     <button
                       onClick={() => handleCambiarEstado('cancelada')}
-                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-700 hover:bg-red-50 rounded-b-lg"
                     >
                       <X className="w-4 h-4" />
                       Rechazar
@@ -266,7 +282,7 @@ const ReservaItem = ({
                 {reserva.estado === 'confirmada' && (
                   <button
                     onClick={() => handleCambiarEstado('completada')}
-                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-blue-700 hover:bg-blue-50"
+                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-blue-700 hover:bg-blue-50 rounded-b-lg"
                   >
                     <Check className="w-4 h-4" />
                     Marcar completada
@@ -304,7 +320,7 @@ const ReservaItem = ({
       {/* Click fuera para cerrar menú */}
       {showAcciones && (
         <div 
-          className="fixed inset-0 z-5" 
+          className="fixed inset-0 z-10" 
           onClick={() => setShowAcciones(false)}
         ></div>
       )}
@@ -312,4 +328,4 @@ const ReservaItem = ({
   );
 };
 
-export default ReservasList;
+export default ReservasList;  

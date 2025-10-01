@@ -2,12 +2,14 @@ import React, { useState, useContext } from 'react';
 import { History, Heart, Star } from 'lucide-react';
 import Header from '../components/Header';
 import { AuthContext } from '../contexts/AuthContext';
+import { useReservas } from '../hooks/useReservas';
 
-// Componentes del perfil de cliente (tu lógica actual)
+// Componentes del perfil de cliente
 import WelcomeSection from '../components/profile/WelcomeSection';
 import ProfileStatsCards from '../components/profile/ProfileStatsCards';
 import ProfileTabs from '../components/profile/ProfileTabs';
 import EmptyState from '../components/profile/EmptyState';
+import ReservationsTab from '../components/profile/ReservationsTab';
 
 // Panel de propietario
 import OwnerDashboard from '../components/owner/OwnerDashboard';
@@ -15,7 +17,10 @@ import OwnerDashboard from '../components/owner/OwnerDashboard';
 const ProfilePage = () => {
   const [activeTab, setActiveTab] = useState('reservas');
   const { user } = useContext(AuthContext);
-
+  
+  // Hook para obtener las reservas del cliente
+  const { reservas, loading, getEstadisticas } = useReservas();
+  
   // Si no hay usuario, mostrar mensaje de acceso restringido
   if (!user) {
     return (
@@ -36,38 +41,71 @@ const ProfilePage = () => {
       </div>
     );
   }
-
+  
   // Si es propietario (rol 2), mostrar panel de propietario
   if (user.rol === 2) {
     return <OwnerDashboard user={user} />;
   }
-
-  // Si es cliente (rol 3), mostrar perfil normal (tu código actual)
-  const mockStats = {
-    reservasActivas: 0,
-    eventosRealizados: 0,
-    favoritos: 0,
-    resenasHechas: 0
+  
+  // Obtener estadísticas de las reservas
+  const estadisticas = getEstadisticas();
+  
+  // Stats para las tarjetas
+  const stats = {
+    reservasActivas: estadisticas.pendientes + estadisticas.confirmadas,
+    eventosRealizados: estadisticas.completadas,
+    favoritos: 0, // Por implementar
+    resenasHechas: 0 // Por implementar
   };
-
+  
   const renderTabContent = () => {
     switch (activeTab) {
       case 'reservas':
-        return (
-          <EmptyState
-            icon={History}
-            title="Aún no tienes reservas"
-            description="Cuando realices tu primera reserva, aparecerá aquí."
-          />
-        );
+        if (loading) {
+          return (
+            <div className="flex justify-center items-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+            </div>
+          );
+        }
+        
+        if (reservas.length === 0) {
+          return (
+            <EmptyState
+              icon={History}
+              title="Aún no tienes reservas"
+              description="Cuando realices tu primera reserva, aparecerá aquí."
+            />
+          );
+        }
+        
+        return <ReservationsTab reservas={reservas} />;
+        
       case 'historial':
-        return (
-          <EmptyState
-            icon={History}
-            title="Historial de Reservas"
-            description="Aquí encontrarás todas tus reservas pasadas."
-          />
+        const reservasCompletadas = reservas.filter(r => 
+          r.estado === 'completada' || r.estado === 'cancelada'
         );
+        
+        if (loading) {
+          return (
+            <div className="flex justify-center items-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+            </div>
+          );
+        }
+        
+        if (reservasCompletadas.length === 0) {
+          return (
+            <EmptyState
+              icon={History}
+              title="Historial de Reservas"
+              description="Aquí encontrarás todas tus reservas pasadas."
+            />
+          );
+        }
+        
+        return <ReservationsTab reservas={reservasCompletadas} />;
+        
       case 'favoritos':
         return (
           <EmptyState
@@ -76,6 +114,7 @@ const ProfilePage = () => {
             description="Los salones que guardes como favoritos aparecerán aquí."
           />
         );
+        
       case 'resenas':
         return (
           <EmptyState
@@ -84,20 +123,21 @@ const ProfilePage = () => {
             description="Las reseñas que escribas sobre los salones aparecerán aquí."
           />
         );
+        
       default:
         return null;
     }
   };
-
+  
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
       <div className="pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <WelcomeSection userName={user.nombre || 'Usuario'} />
-          
-          <ProfileStatsCards stats={mockStats} />
-          
+         
+          <ProfileStatsCards stats={stats} />
+         
           <div className="bg-white rounded-lg shadow-sm border border-emerald-100 hover:shadow-lg transition-all duration-200">
             <ProfileTabs activeTab={activeTab} setActiveTab={setActiveTab} />
             <div className="p-6">

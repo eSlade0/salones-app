@@ -91,6 +91,26 @@ export const reservasApi = {
     }
   },
 
+  // NUEVO: Obtener fechas ocupadas de un salón
+  getFechasOcupadas: async (salonId, fechaInicio, fechaFin) => {
+    const params = new URLSearchParams({
+      fechaInicio,
+      fechaFin
+    });
+
+    const response = await fetch(`${API_BASE_URL}/reservas/fechas-ocupadas/${salonId}?${params}`, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Error al obtener fechas ocupadas');
+    }
+
+    return response.json();
+  },
+
   // ===== FUNCIONES PARA PROPIETARIOS =====
 
   // Obtener todas las reservas del propietario
@@ -203,6 +223,24 @@ export const reservasApi = {
         throw new Error('No tienes permisos para verificar este salón');
       }
       throw new Error(errorData.error || 'Error al verificar disponibilidad');
+    }
+
+    return response.json();
+  },
+
+  // NUEVO: Obtener reservas de un salón en un mes específico
+  getReservasSalonMes: async (salonId, año, mes) => {
+    const response = await fetch(`${API_BASE_URL}/reservas/salon/${salonId}/mes/${año}/${mes}`, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      if (response.status === 403) {
+        throw new Error('No tienes permisos para ver este salón');
+      }
+      throw new Error(errorData.error || 'Error al obtener reservas del mes');
     }
 
     return response.json();

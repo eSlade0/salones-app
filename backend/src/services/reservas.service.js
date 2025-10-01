@@ -165,51 +165,79 @@ export const reservasService = {
 
   // Verificar disponibilidad de un salón en una fecha y horario
   verificarDisponibilidad: async (salonId, fechaEvento, horaInicio, horaFin, reservaIdExcluir = null, turnoId = null) => {
-  let query = `
-    SELECT id FROM reservas 
-    WHERE salon_id = $1 
-      AND fecha_evento = $2 
-      AND estado IN ('confirmada', 'pendiente')
-  `;
-  
-  const params = [salonId, fechaEvento];
-  let paramCount = 3;
-  
-  // Si hay turno_id, verificar que no haya otra reserva para ese turno
-  if (turnoId) {
-    query += ` AND turno_id = $${paramCount}`;
-    params.push(turnoId);
-    paramCount++;
-  } else {
-    // Si no hay turno, verificar solapamiento de horarios
-    query += ` AND (
-      (hora_inicio < $${paramCount + 1} AND hora_fin > $${paramCount}) OR
-      (hora_inicio < $${paramCount} AND hora_fin > $${paramCount}) OR
-      (hora_inicio < $${paramCount + 1} AND hora_fin > $${paramCount + 1}) OR
-      (hora_inicio >= $${paramCount} AND hora_fin <= $${paramCount + 1})
-    )`;
-    params.push(horaInicio, horaFin);
-    paramCount += 2;
-  }
-  
-  if (reservaIdExcluir) {
-    query += ` AND id != $${paramCount}`;
-    params.push(reservaIdExcluir);
-  }
-  
-  try {
-    const result = await pool.query(query, params);
-    return result.rows.length === 0;
-  } catch (error) {
-    console.error('Error en verificarDisponibilidad:', error);
-    throw error;
-  }
-},
+    let query = `
+      SELECT id FROM reservas 
+      WHERE salon_id = $1 
+        AND fecha_evento = $2 
+        AND estado IN ('confirmada', 'pendiente')
+    `;
+    
+    const params = [salonId, fechaEvento];
+    let paramCount = 3;
+    
+    // Si hay turno_id, verificar que no haya otra reserva para ese turno
+    if (turnoId) {
+      query += ` AND turno_id = $${paramCount}`;
+      params.push(turnoId);
+      paramCount++;
+    } else {
+      // Si no hay turno, verificar solapamiento de horarios
+      query += ` AND (
+        (hora_inicio < $${paramCount + 1} AND hora_fin > $${paramCount}) OR
+        (hora_inicio < $${paramCount} AND hora_fin > $${paramCount}) OR
+        (hora_inicio < $${paramCount + 1} AND hora_fin > $${paramCount + 1}) OR
+        (hora_inicio >= $${paramCount} AND hora_fin <= $${paramCount + 1})
+      )`;
+      params.push(horaInicio, horaFin);
+      paramCount += 2;
+    }
+    
+    if (reservaIdExcluir) {
+      query += ` AND id != $${paramCount}`;
+      params.push(reservaIdExcluir);
+    }
+    
+    try {
+      const result = await pool.query(query, params);
+      return result.rows.length === 0;
+    } catch (error) {
+      console.error('Error en verificarDisponibilidad:', error);
+      throw error;
+    }
+  },
 
   // Crear nueva reserva (para clientes)
   createReserva: async (reservaData) => {
-  const query = `
-    INSERT INTO reservas (
+    const query = `
+      INSERT INTO reservas (
+        salon_id,
+        usuario_id,
+        turno_id,
+        fecha_evento,
+        hora_inicio,
+        hora_fin,
+        precio_total,
+        horas_extension,
+        precio_extension,
+        estado
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      RETURNING 
+        id,
+        salon_id,
+        usuario_id,
+        turno_id,
+        fecha_evento,
+        hora_inicio,
+        hora_fin,
+        precio_total,
+        horas_extension,
+        precio_extension,
+        estado,
+        created_at,
+        updated_at
+    `;
+
+    const {
       salon_id,
       usuario_id,
       turno_id,
@@ -220,56 +248,29 @@ export const reservasService = {
       horas_extension,
       precio_extension,
       estado
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-    RETURNING 
-      id,
-      salon_id,
-      usuario_id,
-      turno_id,
-      fecha_evento,
-      hora_inicio,
-      hora_fin,
-      precio_total,
-      horas_extension,
-      precio_extension,
-      estado,
-      created_at,
-      updated_at
-  `;
-
-    const {
-    salon_id,
-    usuario_id,
-    turno_id,
-    fecha_evento,
-    hora_inicio,
-    hora_fin,
-    precio_total,
-    horas_extension,
-    precio_extension,
-    estado
-  } = reservaData;
+    } = reservaData;
 
     try {
-    const result = await pool.query(query, [
-      salon_id,
-      usuario_id,
-      turno_id || null,
-      fecha_evento,
-      hora_inicio,
-      hora_fin,
-      parseFloat(precio_total),
-      horas_extension || 0,
-      precio_extension ? parseFloat(precio_extension) : 0,
-      estado || 'pendiente'
-    ]);
-    
-    return result.rows[0];
-  } catch (error) {
-    console.error('Error en createReserva:', error);
-    throw error;
-  }
-},
+      const result = await pool.query(query, [
+        salon_id,
+        usuario_id,
+        turno_id || null,
+        fecha_evento,
+        hora_inicio,
+        hora_fin,
+        parseFloat(precio_total),
+        horas_extension || 0,
+        precio_extension ? parseFloat(precio_extension) : 0,
+        estado || 'pendiente'
+      ]);
+      
+      return result.rows[0];
+    } catch (error) {
+      console.error('Error en createReserva:', error);
+      throw error;
+    }
+  },
+
   // Obtener reservas de un cliente
   getReservasByCliente: async (clienteId) => {
     const query = `
@@ -288,7 +289,13 @@ export const reservasService = {
         s.direccion as salon_direccion,
         s.provincia,
         s.departamento,
-        s.localidad
+        s.localidad,
+        (
+          SELECT url 
+          FROM salon_fotos 
+          WHERE salon_id = s.id AND es_principal = true 
+          LIMIT 1
+        ) as imagen_principal
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
       WHERE r.usuario_id = $1
@@ -353,6 +360,66 @@ export const reservasService = {
       };
     } catch (error) {
       console.error('Error en getDisponibilidadDia:', error);
+      throw error;
+    }
+  },
+
+  // NUEVO: Obtener fechas ocupadas de un salón en un rango
+  getFechasOcupadas: async (salonId, fechaInicio, fechaFin) => {
+    const query = `
+      SELECT DISTINCT fecha_evento
+      FROM reservas
+      WHERE salon_id = $1 
+        AND fecha_evento BETWEEN $2 AND $3
+        AND estado IN ('confirmada', 'pendiente')
+      ORDER BY fecha_evento ASC
+    `;
+    
+    try {
+      const result = await pool.query(query, [salonId, fechaInicio, fechaFin]);
+      return result.rows.map(row => row.fecha_evento);
+    } catch (error) {
+      console.error('Error en getFechasOcupadas:', error);
+      throw error;
+    }
+  },
+
+  // NUEVO: Obtener reservas de un salón en un mes específico (para calendario del propietario)
+  getReservasSalonMes: async (salonId, año, mes, propietarioId) => {
+    // Primero verificar que el salón pertenece al propietario
+    const verificarQuery = `
+      SELECT id FROM salones WHERE id = $1 AND usuario_id = $2
+    `;
+    
+    const verificarResult = await pool.query(verificarQuery, [salonId, propietarioId]);
+    
+    if (verificarResult.rows.length === 0) {
+      throw new Error('Salón no encontrado o no tienes permisos');
+    }
+
+    const query = `
+      SELECT 
+        r.id,
+        r.fecha_evento,
+        r.hora_inicio,
+        r.hora_fin,
+        r.estado,
+        r.precio_total,
+        u.nombre as cliente_nombre,
+        u.email as cliente_email
+      FROM reservas r
+      INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
+      WHERE r.salon_id = $1 
+        AND EXTRACT(YEAR FROM r.fecha_evento) = $2
+        AND EXTRACT(MONTH FROM r.fecha_evento) = $3
+      ORDER BY r.fecha_evento ASC, r.hora_inicio ASC
+    `;
+    
+    try {
+      const result = await pool.query(query, [salonId, año, mes]);
+      return result.rows;
+    } catch (error) {
+      console.error('Error en getReservasSalonMes:', error);
       throw error;
     }
   }

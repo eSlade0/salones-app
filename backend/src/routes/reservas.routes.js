@@ -1,5 +1,5 @@
 import express from 'express';
-import { 
+import {
   // Endpoints para propietarios
   getReservasByPropietario,
   getReservaById,
@@ -7,11 +7,13 @@ import {
   getEstadisticasReservas,
   getReservasProximas,
   verificarDisponibilidad,
-  
-  // Nuevos endpoints para clientes
+  getReservasSalonMes,
+ 
+  // Endpoints para clientes
   createReserva,
   getReservasCliente,
-  getDisponibilidadSalon
+  getDisponibilidadSalon,
+  getFechasOcupadas
 } from '../controllers/reservas.controller.js';
 import { verifyToken } from '../middlewares/authMiddleware.js';
 
@@ -34,6 +36,9 @@ router.get('/propietario/mis-reservas', getReservasByPropietario);
 // Verificar disponibilidad (para propietarios)
 router.get('/verificar-disponibilidad', verificarDisponibilidad);
 
+// Obtener reservas de un salón en un mes específico (para calendario)
+router.get('/salon/:salonId/mes/:año/:mes', getReservasSalonMes);
+
 // ===== RUTAS PARA CLIENTES =====
 
 // Obtener mis reservas (como cliente)
@@ -41,6 +46,9 @@ router.get('/cliente/mis-reservas', getReservasCliente);
 
 // Obtener disponibilidad de un salón en una fecha específica
 router.get('/disponibilidad/:salonId/:fecha', getDisponibilidadSalon);
+
+// Obtener fechas ocupadas de un salón (para calendario público)
+router.get('/fechas-ocupadas/:salonId', getFechasOcupadas);
 
 // Crear nueva reserva
 router.post('/', createReserva);

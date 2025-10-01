@@ -210,7 +210,11 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
               {step === 1 && (
                 <div>
                   <h3 className="text-lg font-medium mb-4">Selecciona una fecha</h3>
-                  <CalendarioReserva onDateSelect={handleDateSelect} selectedDate={selectedDate} />
+                  <CalendarioReserva 
+                    onDateSelect={handleDateSelect} 
+                    selectedDate={selectedDate}
+                    salonId={salon?.id}
+                  />
                 </div>
               )}
 

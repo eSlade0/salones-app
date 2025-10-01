@@ -1,54 +1,13 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Eye, Clock } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
+import { useReservasPropietario } from '../../hooks/useReservasPropietario';
 
 const Calendario = ({ user }) => {
   const [fechaActual, setFechaActual] = useState(new Date());
   const [eventoSeleccionado, setEventoSeleccionado] = useState(null);
   const [mostrarModal, setMostrarModal] = useState(false);
-
-  // Datos simulados de eventos/reservas
-  const eventos = [
-    {
-      id: 1,
-      fecha: '2024-12-15',
-      titulo: 'Cumpleaños',
-      cliente: 'María González',
-      horaInicio: '19:00',
-      horaFin: '23:00',
-      estado: 'confirmado',
-      tipo: 'cumpleanos'
-    },
-    {
-      id: 2,
-      fecha: '2024-12-20',
-      titulo: 'Reunión Empresarial',
-      cliente: 'Carlos Ruiz',
-      horaInicio: '14:00',
-      horaFin: '18:00',
-      estado: 'pendiente',
-      tipo: 'empresarial'
-    },
-    {
-      id: 3,
-      fecha: '2024-12-22',
-      titulo: 'Boda',
-      cliente: 'Ana Martín',
-      horaInicio: '16:00',
-      horaFin: '02:00',
-      estado: 'confirmado',
-      tipo: 'boda'
-    },
-    {
-      id: 4,
-      fecha: '2024-12-25',
-      titulo: 'Navidad',
-      cliente: 'Familia Pérez',
-      horaInicio: '20:00',
-      horaFin: '01:00',
-      estado: 'confirmado',
-      tipo: 'familiar'
-    }
-  ];
+  
+  const { reservas, loading } = useReservasPropietario();
 
   const meses = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -57,18 +16,33 @@ const Calendario = ({ user }) => {
 
   const diasSemana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-  // Colores por tipo de evento
-  const coloresEvento = {
-    cumpleanos: 'bg-pink-100 border-pink-300 text-pink-800',
-    empresarial: 'bg-blue-100 border-blue-300 text-blue-800',
-    boda: 'bg-purple-100 border-purple-300 text-purple-800',
-    familiar: 'bg-green-100 border-green-300 text-green-800'
+  // Colores por estado
+  const estadoColores = {
+    confirmada: 'bg-green-500',
+    pendiente: 'bg-yellow-500',
+    cancelada: 'bg-red-500',
+    completada: 'bg-blue-500'
   };
 
-  const estadoColores = {
-    confirmado: 'bg-green-500',
-    pendiente: 'bg-yellow-500',
-    cancelado: 'bg-red-500'
+  const estadoBorderColores = {
+    confirmada: 'border-green-300',
+    pendiente: 'border-yellow-300',
+    cancelada: 'border-red-300',
+    completada: 'border-blue-300'
+  };
+
+  const estadoBgColores = {
+    confirmada: 'bg-green-100',
+    pendiente: 'bg-yellow-100',
+    cancelada: 'bg-red-100',
+    completada: 'bg-blue-100'
+  };
+
+  const estadoTextColores = {
+    confirmada: 'text-green-800',
+    pendiente: 'text-yellow-800',
+    cancelada: 'text-red-800',
+    completada: 'text-blue-800'
   };
 
   // Navegación del calendario
@@ -85,15 +59,13 @@ const Calendario = ({ user }) => {
   };
 
   // Obtener días del mes
-  const obtenerDiasDelMes = () => {
+  const obtenerDiasDelMes = useMemo(() => {
     const año = fechaActual.getFullYear();
     const mes = fechaActual.getMonth();
     
-    // Primer día del mes
     const primerDia = new Date(año, mes, 1);
     const ultimoDia = new Date(año, mes + 1, 0);
     
-    // Días anteriores para completar la semana
     const diasAnteriores = [];
     for (let i = primerDia.getDay() - 1; i >= 0; i--) {
       const fecha = new Date(año, mes, -i);
@@ -104,7 +76,6 @@ const Calendario = ({ user }) => {
       });
     }
     
-    // Días del mes actual
     const diasDelMes = [];
     for (let dia = 1; dia <= ultimoDia.getDate(); dia++) {
       const fecha = new Date(año, mes, dia);
@@ -115,7 +86,6 @@ const Calendario = ({ user }) => {
       });
     }
     
-    // Días siguientes para completar la semana
     const totalCeldas = Math.ceil((diasAnteriores.length + diasDelMes.length) / 7) * 7;
     const diasSiguientes = [];
     const diasRestantes = totalCeldas - diasAnteriores.length - diasDelMes.length;
@@ -130,12 +100,15 @@ const Calendario = ({ user }) => {
     }
     
     return [...diasAnteriores, ...diasDelMes, ...diasSiguientes];
-  };
+  }, [fechaActual]);
 
   // Obtener eventos de un día específico
   const obtenerEventosDelDia = (fecha) => {
     const fechaStr = fecha.toISOString().split('T')[0];
-    return eventos.filter(evento => evento.fecha === fechaStr);
+    return reservas.filter(reserva => {
+      const reservaFecha = new Date(reserva.fecha_evento).toISOString().split('T')[0];
+      return reservaFecha === fechaStr;
+    });
   };
 
   // Verificar si es hoy
@@ -149,7 +122,45 @@ const Calendario = ({ user }) => {
     setMostrarModal(true);
   };
 
-  const dias = obtenerDiasDelMes();
+  // Calcular estadísticas del mes
+  const estadisticasMes = useMemo(() => {
+    const año = fechaActual.getFullYear();
+    const mes = fechaActual.getMonth();
+    
+    const reservasMes = reservas.filter(r => {
+      const fecha = new Date(r.fecha_evento);
+      return fecha.getFullYear() === año && fecha.getMonth() === mes;
+    });
+
+    const diasOcupados = new Set(reservasMes.map(r => 
+      new Date(r.fecha_evento).toISOString().split('T')[0]
+    )).size;
+
+    const ultimoDia = new Date(año, mes + 1, 0).getDate();
+    const diasDisponibles = ultimoDia - diasOcupados;
+
+    const pendientes = reservasMes.filter(r => r.estado === 'pendiente').length;
+    const confirmadas = reservasMes.filter(r => r.estado === 'confirmada').length;
+
+    const tasaOcupacion = ultimoDia > 0 ? Math.round((diasOcupados / ultimoDia) * 100) : 0;
+
+    return {
+      diasOcupados,
+      diasDisponibles,
+      pendientes,
+      tasaOcupacion
+    };
+  }, [reservas, fechaActual]);
+
+  const dias = obtenerDiasDelMes;
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -157,7 +168,7 @@ const Calendario = ({ user }) => {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Calendario de Ocupación</h1>
-          <p className="text-gray-600">Vista general de la disponibilidad de tu salón</p>
+          <p className="text-gray-600">Vista general de la disponibilidad de tus salones</p>
         </div>
         <button
           onClick={irAHoy}
@@ -192,15 +203,15 @@ const Calendario = ({ user }) => {
           <div className="flex items-center space-x-4 text-sm">
             <div className="flex items-center space-x-1">
               <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-              <span>Confirmado</span>
+              <span>Confirmada</span>
             </div>
             <div className="flex items-center space-x-1">
               <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
               <span>Pendiente</span>
             </div>
             <div className="flex items-center space-x-1">
-              <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
-              <span>Disponible</span>
+              <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+              <span>Completada</span>
             </div>
           </div>
         </div>
@@ -218,7 +229,6 @@ const Calendario = ({ user }) => {
         <div className="grid grid-cols-7 gap-px bg-gray-200 rounded-lg overflow-hidden">
           {dias.map((dia, index) => {
             const eventosDelDia = obtenerEventosDelDia(dia.fecha);
-            const tieneEventos = eventosDelDia.length > 0;
             
             return (
               <div
@@ -240,16 +250,20 @@ const Calendario = ({ user }) => {
                       key={evento.id}
                       onClick={() => verDetallesEvento(evento)}
                       className={`w-full text-left p-1 rounded text-xs border ${
-                        coloresEvento[evento.tipo] || 'bg-gray-100 border-gray-300 text-gray-800'
+                        estadoBgColores[evento.estado]
+                      } ${
+                        estadoBorderColores[evento.estado]
+                      } ${
+                        estadoTextColores[evento.estado]
                       } hover:opacity-80 transition-opacity`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="truncate flex-1">{evento.titulo}</span>
+                        <span className="truncate flex-1">{evento.salon_nombre}</span>
                         <div className={`w-2 h-2 rounded-full ml-1 ${estadoColores[evento.estado]}`}></div>
                       </div>
-                      <div className="text-xs opacity-75 flex items-center">
+                      <div className="text-xs opacity-75 flex items-center mt-0.5">
                         <Clock className="w-3 h-3 mr-1" />
-                        {evento.horaInicio}
+                        {evento.hora_inicio?.slice(0, 5)}
                       </div>
                     </button>
                   ))}
@@ -272,7 +286,7 @@ const Calendario = ({ user }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Días Ocupados</p>
-              <p className="text-2xl font-bold text-gray-900">8</p>
+              <p className="text-2xl font-bold text-gray-900">{estadisticasMes.diasOcupados}</p>
             </div>
             <div className="p-3 bg-red-100 rounded-full">
               <div className="w-6 h-6 bg-red-500 rounded-full"></div>
@@ -284,7 +298,7 @@ const Calendario = ({ user }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Días Disponibles</p>
-              <p className="text-2xl font-bold text-gray-900">23</p>
+              <p className="text-2xl font-bold text-gray-900">{estadisticasMes.diasDisponibles}</p>
             </div>
             <div className="p-3 bg-green-100 rounded-full">
               <div className="w-6 h-6 bg-green-500 rounded-full"></div>
@@ -296,7 +310,7 @@ const Calendario = ({ user }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Reservas Pendientes</p>
-              <p className="text-2xl font-bold text-gray-900">1</p>
+              <p className="text-2xl font-bold text-gray-900">{estadisticasMes.pendientes}</p>
             </div>
             <div className="p-3 bg-yellow-100 rounded-full">
               <div className="w-6 h-6 bg-yellow-500 rounded-full"></div>
@@ -308,7 +322,7 @@ const Calendario = ({ user }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Tasa de Ocupación</p>
-              <p className="text-2xl font-bold text-gray-900">26%</p>
+              <p className="text-2xl font-bold text-gray-900">{estadisticasMes.tasaOcupacion}%</p>
             </div>
             <div className="p-3 bg-blue-100 rounded-full">
               <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
@@ -323,30 +337,44 @@ const Calendario = ({ user }) => {
           <div className="bg-white rounded-lg max-w-md w-full">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-gray-900">Detalles del Evento</h2>
+                <h2 className="text-xl font-bold text-gray-900">Detalles de la Reserva</h2>
                 <button
                   onClick={() => setMostrarModal(false)}
                   className="text-gray-400 hover:text-gray-600"
                 >
-                  <Plus className="w-6 h-6 rotate-45" />
+                  <X className="w-6 h-6" />
                 </button>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <span className="text-sm text-gray-500">Evento</span>
-                  <p className="font-medium text-gray-900">{eventoSeleccionado.titulo}</p>
+                  <span className="text-sm text-gray-500">Salón</span>
+                  <p className="font-medium text-gray-900">{eventoSeleccionado.salon_nombre}</p>
                 </div>
 
                 <div>
                   <span className="text-sm text-gray-500">Cliente</span>
-                  <p className="font-medium text-gray-900">{eventoSeleccionado.cliente}</p>
+                  <p className="font-medium text-gray-900">{eventoSeleccionado.cliente_nombre}</p>
                 </div>
+
+                {eventoSeleccionado.cliente_email && (
+                  <div>
+                    <span className="text-sm text-gray-500">Email</span>
+                    <p className="font-medium text-gray-900">{eventoSeleccionado.cliente_email}</p>
+                  </div>
+                )}
+
+                {eventoSeleccionado.cliente_telefono && (
+                  <div>
+                    <span className="text-sm text-gray-500">Teléfono</span>
+                    <p className="font-medium text-gray-900">{eventoSeleccionado.cliente_telefono}</p>
+                  </div>
+                )}
 
                 <div>
                   <span className="text-sm text-gray-500">Fecha</span>
                   <p className="font-medium text-gray-900">
-                    {new Date(eventoSeleccionado.fecha).toLocaleDateString('es-AR', {
+                    {new Date(eventoSeleccionado.fecha_evento).toLocaleDateString('es-AR', {
                       weekday: 'long',
                       year: 'numeric',
                       month: 'long',
@@ -359,7 +387,14 @@ const Calendario = ({ user }) => {
                   <span className="text-sm text-gray-500">Horario</span>
                   <p className="font-medium text-gray-900 flex items-center">
                     <Clock className="w-4 h-4 mr-2" />
-                    {eventoSeleccionado.horaInicio} - {eventoSeleccionado.horaFin}
+                    {eventoSeleccionado.hora_inicio?.slice(0, 5)} - {eventoSeleccionado.hora_fin?.slice(0, 5)}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-sm text-gray-500">Precio</span>
+                  <p className="font-medium text-emerald-600 text-lg">
+                    ${parseFloat(eventoSeleccionado.precio_total).toLocaleString('es-AR')}
                   </p>
                 </div>
 
@@ -378,10 +413,6 @@ const Calendario = ({ user }) => {
                   className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                 >
                   Cerrar
-                </button>
-                <button className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 flex items-center space-x-2">
-                  <Eye className="w-4 h-4" />
-                  <span>Ver Reserva</span>
                 </button>
               </div>
             </div>
