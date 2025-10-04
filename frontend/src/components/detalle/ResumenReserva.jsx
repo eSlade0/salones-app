@@ -87,7 +87,7 @@ export default function ResumenReserva({
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-gray-600">
-              Precio base × {calcularDuracion()}:
+              Precio base 
             </span>
             <span>${precioTotal}</span>
           </div>
