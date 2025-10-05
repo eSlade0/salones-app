@@ -3,6 +3,7 @@ import { History, Heart, Star } from 'lucide-react';
 import Header from '../components/Header';
 import { AuthContext } from '../contexts/AuthContext';
 import { useReservas } from '../hooks/useReservas';
+import { useFavoritos } from '../hooks/useFavoritos';
 
 // Componentes del perfil de cliente
 import WelcomeSection from '../components/profile/WelcomeSection';
@@ -10,6 +11,7 @@ import ProfileStatsCards from '../components/profile/ProfileStatsCards';
 import ProfileTabs from '../components/profile/ProfileTabs';
 import EmptyState from '../components/profile/EmptyState';
 import ReservationsTab from '../components/profile/ReservationsTab';
+import FavoritosTab from '../components/profile/FavoritosTab';
 
 // Panel de propietario
 import OwnerDashboard from '../components/owner/OwnerDashboard';
@@ -18,8 +20,9 @@ const ProfilePage = () => {
   const [activeTab, setActiveTab] = useState('reservas');
   const { user } = useContext(AuthContext);
   
-  // Hook para obtener las reservas del cliente
-  const { reservas, loading, getEstadisticas } = useReservas();
+  // Hooks para obtener las reservas y favoritos del cliente
+  const { reservas, loading: loadingReservas, getEstadisticas } = useReservas();
+  const { favoritos, loading: loadingFavoritos } = useFavoritos();
   
   // Si no hay usuario, mostrar mensaje de acceso restringido
   if (!user) {
@@ -54,14 +57,14 @@ const ProfilePage = () => {
   const stats = {
     reservasActivas: estadisticas.pendientes + estadisticas.confirmadas,
     eventosRealizados: estadisticas.completadas,
-    favoritos: 0, // Por implementar
+    favoritos: favoritos.length,
     resenasHechas: 0 // Por implementar
   };
   
   const renderTabContent = () => {
     switch (activeTab) {
       case 'reservas':
-        if (loading) {
+        if (loadingReservas) {
           return (
             <div className="flex justify-center items-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
@@ -86,7 +89,7 @@ const ProfilePage = () => {
           r.estado === 'completada' || r.estado === 'cancelada'
         );
         
-        if (loading) {
+        if (loadingReservas) {
           return (
             <div className="flex justify-center items-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
@@ -107,13 +110,7 @@ const ProfilePage = () => {
         return <ReservationsTab reservas={reservasCompletadas} />;
         
       case 'favoritos':
-        return (
-          <EmptyState
-            icon={Heart}
-            title="Tus Favoritos"
-            description="Los salones que guardes como favoritos aparecerán aquí."
-          />
-        );
+        return <FavoritosTab />;
         
       case 'resenas':
         return (

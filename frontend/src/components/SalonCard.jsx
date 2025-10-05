@@ -8,8 +8,9 @@ import {
   FaGift,
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import FavoritoButton from "./FavoritoButton";
 
-const SalonCard = ({ salon, small }) => {
+const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
   const servicios = ["Catering", "Sonido", "WiFi", "Estacionamiento"];
   
   // Obtener la primera imagen - adaptado para salon.fotos
@@ -49,6 +50,14 @@ const SalonCard = ({ salon, small }) => {
             e.target.src = 'https://picsum.photos/400/250?random=1';
           }}
         />
+        
+        {/* Botón de favoritos */}
+        {showFavoriteButton && !small && (
+          <div className="absolute top-2 left-2 z-10">
+            <FavoritoButton salonId={salon.id} />
+          </div>
+        )}
+        
         <span
           className={`absolute top-2 right-2 px-2 py-0.5 text-xs font-medium rounded-full ${
             salon.disponible
@@ -104,7 +113,7 @@ const SalonCard = ({ salon, small }) => {
         
         {/* Botón Ver más */}
         <Link
-          to={`/salones/${salon.id}`} // Cambiado de /salon/ a /salones/
+          to={`/salones/${salon.id}`}
           className={`mt-3 block text-center w-full bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition
             ${small ? "text-xs py-1" : "py-2 text-sm"}`}
         >
