@@ -83,7 +83,7 @@ export default function SalonDetalle() {
       <Galeria imagenes={imagenes} />
       
       <div className="grid lg:grid-cols-3 gap-8 mt-6">
-        {/* Columna izquierda (Info + Servicios + Paquetes + Reseñas) */}
+        {/* Columna izquierda (Info + Servicios + Reseñas) */}
         <div className="lg:col-span-2">
           <InfoGeneral salon={salon} />
           
@@ -95,7 +95,9 @@ export default function SalonDetalle() {
           )}
           
           <Servicios salon={salon} />
-          <Resenas rating={salon.rating || 4.5} total={salon.total_resenas || 0} />
+          
+          {/* Componente de reseñas actualizado - ahora recibe salonId */}
+          <Resenas salonId={id} />
         </div>
 
         {/* Columna derecha (Contacto + Disponibilidad) */}
