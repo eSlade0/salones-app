@@ -9,6 +9,7 @@ import uploadRoutes from './routes/upload.routes.js';
 import reservasRoutes from './routes/reservas.routes.js';
 import favoritosRoutes from './routes/favoritos.routes.js';
 import resenasRoutes from './routes/resenas.routes.js';
+import estadisticasRoutes from './routes/estadisticas.routes.js';
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.use(cors({
   ],
   credentials: true,
 }));
+
 app.use(morgan('dev'));
 app.use(express.json());
 
@@ -40,5 +42,6 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/reservas', reservasRoutes);
 app.use('/api/favoritos', favoritosRoutes);
 app.use('/api/resenas', resenasRoutes);
+app.use('/api/estadisticas', estadisticasRoutes);
 
 export default app;

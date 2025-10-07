@@ -1,92 +1,34 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { 
   TrendingUp, 
   Eye, 
   Calendar, 
   DollarSign, 
   Star, 
-  Users, 
-  BarChart3,
-  PieChart,
   ArrowUp,
   ArrowDown,
   Filter,
   Download,
   RefreshCw
 } from 'lucide-react';
+import { useEstadisticas } from '../../hooks/useEstadisticas';
 
-const Estadisticas = ({ user }) => {
-  const [periodoSeleccionado, setPeriodoSeleccionado] = useState('mes');
+const Estadisticas = () => {
+  const { estadisticas, loading, error, refetch } = useEstadisticas();
 
-  // Datos de las métricas principales
-  const metricas = {
-    visitasTotales: {
-      valor: 12345,
-      cambio: 15,
-      periodo: 'este mes'
-    },
-    reservasTotales: {
-      valor: 156,
-      cambio: 8,
-      periodo: 'este mes'
-    },
-    tasaConversion: {
-      valor: 12.6,
-      cambio: 2.1,
-      periodo: 'este mes'
-    },
-    ingresosPromedio: {
-      valor: 2450,
-      cambio: 5,
-      periodo: 'este mes'
-    }
+  // Función para formatear fecha relativa
+  const formatearFechaRelativa = (fecha) => {
+    const ahora = new Date();
+    const fechaObj = new Date(fecha);
+    const diffMs = ahora - fechaObj;
+    const diffDias = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    
+    if (diffDias === 0) return 'Hoy';
+    if (diffDias === 1) return 'Ayer';
+    if (diffDias < 7) return `Hace ${diffDias} días`;
+    if (diffDias < 30) return `Hace ${Math.floor(diffDias / 7)} semanas`;
+    return `Hace ${Math.floor(diffDias / 30)} meses`;
   };
-
-  // Datos para el gráfico de reservas por mes
-  const reservasPorMes = [
-    { mes: 'Ene', valor: 18 },
-    { mes: 'Feb', valor: 22 },
-    { mes: 'Mar', valor: 28 },
-    { mes: 'Abr', valor: 25 },
-    { mes: 'May', valor: 32 },
-    { mes: 'Jun', valor: 38 }
-  ];
-
-  // Datos para tipos de eventos
-  const tiposEventos = [
-    { tipo: 'Cumpleaños', porcentaje: 35, color: 'bg-green-500' },
-    { tipo: 'Bodas', porcentaje: 28, color: 'bg-blue-500' },
-    { tipo: 'Empresariales', porcentaje: 22, color: 'bg-purple-500' },
-    { tipo: 'Otros', porcentaje: 15, color: 'bg-yellow-500' }
-  ];
-
-  // Reseñas recientes
-  const resenasRecientes = [
-    {
-      id: 1,
-      cliente: 'María González',
-      calificacion: 5.0,
-      fecha: 'Hace 2 días',
-      comentario: 'Excelente salón, muy bien equipado y el servicio fue impecable. Definitivamente lo recomiendo para eventos especiales.',
-      avatar: 'MG'
-    },
-    {
-      id: 2,
-      cliente: 'Carlos Ruiz',
-      calificacion: 4.0,
-      fecha: 'Hace 1 semana',
-      comentario: 'Muy buen lugar para eventos corporativos. El espacio es amplio y cómodo. Solo mejoraría el sistema de sonido.',
-      avatar: 'CR'
-    },
-    {
-      id: 3,
-      cliente: 'Ana Martín',
-      calificacion: 5.0,
-      fecha: 'Hace 2 semanas',
-      comentario: 'Perfecto para nuestra boda. El staff fue muy atento y la decoración quedó hermosa. Muy recomendable.',
-      avatar: 'AM'
-    }
-  ];
 
   const MetricaCard = ({ titulo, valor, cambio, icono: Icon, periodo, formato = 'numero' }) => {
     const esPositivo = cambio > 0;
@@ -103,14 +45,18 @@ const Estadisticas = ({ user }) => {
             <p className="text-sm text-gray-500 mb-1">{titulo}</p>
             <p className="text-3xl font-bold text-gray-900">{valorFormateado}</p>
             <div className="flex items-center space-x-1 mt-2">
-              {esPositivo ? (
-                <ArrowUp className="w-4 h-4 text-green-500" />
-              ) : (
-                <ArrowDown className="w-4 h-4 text-red-500" />
+              {cambio !== 0 && (
+                <>
+                  {esPositivo ? (
+                    <ArrowUp className="w-4 h-4 text-green-500" />
+                  ) : (
+                    <ArrowDown className="w-4 h-4 text-red-500" />
+                  )}
+                  <span className={`text-sm font-medium ${esPositivo ? 'text-green-600' : 'text-red-600'}`}>
+                    {Math.abs(cambio)}%
+                  </span>
+                </>
               )}
-              <span className={`text-sm font-medium ${esPositivo ? 'text-green-600' : 'text-red-600'}`}>
-                {Math.abs(cambio)}%
-              </span>
               <span className="text-sm text-gray-500">{periodo}</span>
             </div>
           </div>
@@ -133,7 +79,8 @@ const Estadisticas = ({ user }) => {
   };
 
   const GraficoBarras = () => {
-    const maxValor = Math.max(...reservasPorMes.map(item => item.valor));
+    const reservasPorMes = estadisticas.reservasPorMes || [];
+    const maxValor = Math.max(...reservasPorMes.map(item => item.valor), 1);
     
     return (
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
@@ -145,96 +92,117 @@ const Estadisticas = ({ user }) => {
           </select>
         </div>
         
-        <div className="flex items-end space-x-4 h-64">
-          {reservasPorMes.map((item, index) => {
-            const altura = (item.valor / maxValor) * 100;
-            return (
-              <div key={index} className="flex flex-col items-center flex-1">
-                <div 
-                  className="w-full bg-green-500 rounded-t-lg transition-all duration-300 hover:bg-green-600 cursor-pointer relative group"
-                  style={{ height: `${altura}%` }}
-                >
-                  <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                    {item.valor}
+        {reservasPorMes.length > 0 ? (
+          <div className="flex items-end space-x-4 h-64">
+            {reservasPorMes.map((item, index) => {
+              const altura = (item.valor / maxValor) * 100;
+              return (
+                <div key={index} className="flex flex-col items-center flex-1">
+                  <div 
+                    className="w-full bg-green-500 rounded-t-lg transition-all duration-300 hover:bg-green-600 cursor-pointer relative group"
+                    style={{ height: `${altura}%` }}
+                  >
+                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                      {item.valor}
+                    </div>
                   </div>
+                  <div className="mt-2 text-sm text-gray-600 font-medium">{item.mes}</div>
                 </div>
-                <div className="mt-2 text-sm text-gray-600 font-medium">{item.mes}</div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="h-64 flex items-center justify-center text-gray-500">
+            No hay datos de reservas
+          </div>
+        )}
       </div>
     );
   };
 
-  const GraficoTiposEventos = () => (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-6">Tipos de Eventos</h3>
-      
-      <div className="space-y-4">
-        {tiposEventos.map((evento, index) => (
-          <div key={index} className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className={`w-4 h-4 rounded-full ${evento.color}`}></div>
-              <span className="text-gray-700 font-medium">{evento.tipo}</span>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="w-24 bg-gray-200 rounded-full h-2">
-                <div 
-                  className={`h-2 rounded-full ${evento.color}`}
-                  style={{ width: `${evento.porcentaje}%` }}
-                ></div>
-              </div>
-              <span className="text-sm font-semibold text-gray-900 w-8">{evento.porcentaje}%</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const ResenasRecientes = () => {
+    const resenas = estadisticas.resenas?.recientes || [];
+    const promedioTotal = estadisticas.resenas?.promedio || 0;
+    const totalResenas = estadisticas.resenas?.total || 0;
 
-  const ResenasRecientes = () => (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h3 className="text-lg font-semibold text-gray-900">Reseñas Recientes</h3>
-        <div className="flex items-center space-x-2">
-          <Star className="w-5 h-5 text-yellow-500 fill-current" />
-          <span className="font-semibold text-gray-900">4.8</span>
-          <span className="text-sm text-gray-500">(127 reseñas)</span>
+    return (
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-lg font-semibold text-gray-900">Reseñas Recientes</h3>
+          <div className="flex items-center space-x-2">
+            <Star className="w-5 h-5 text-yellow-500 fill-current" />
+            <span className="font-semibold text-gray-900">{promedioTotal}</span>
+            <span className="text-sm text-gray-500">({totalResenas} reseñas)</span>
+          </div>
+        </div>
+
+        {resenas.length > 0 ? (
+          <div className="space-y-4">
+            {resenas.map((resena) => (
+              <div key={resena.id} className="border-b border-gray-100 pb-4 last:border-b-0">
+                <div className="flex items-start space-x-3">
+                  <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                    <span className="text-sm font-medium text-gray-700">{resena.avatar}</span>
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-1">
+                      <h4 className="font-medium text-gray-900">{resena.cliente}</h4>
+                      <span className="text-sm text-gray-500">{formatearFechaRelativa(resena.fecha)}</span>
+                    </div>
+                    <div className="flex items-center space-x-1 mb-2">
+                      {[...Array(5)].map((_, i) => (
+                        <Star 
+                          key={i} 
+                          className={`w-4 h-4 ${
+                            i < resena.calificacion ? 'text-yellow-500 fill-current' : 'text-gray-300'
+                          }`}
+                        />
+                      ))}
+                      <span className="text-sm font-medium text-gray-700 ml-2">{resena.calificacion}</span>
+                    </div>
+                    <p className="text-gray-600 text-sm">{resena.comentario}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-8 text-gray-500">
+            No hay reseñas todavía
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <RefreshCw className="w-8 h-8 animate-spin text-emerald-600 mx-auto mb-2" />
+          <p className="text-gray-600">Cargando estadísticas...</p>
         </div>
       </div>
+    );
+  }
 
-      <div className="space-y-4">
-        {resenasRecientes.map((resena) => (
-          <div key={resena.id} className="border-b border-gray-100 pb-4 last:border-b-0">
-            <div className="flex items-start space-x-3">
-              <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
-                <span className="text-sm font-medium text-gray-700">{resena.avatar}</span>
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center justify-between mb-1">
-                  <h4 className="font-medium text-gray-900">{resena.cliente}</h4>
-                  <span className="text-sm text-gray-500">{resena.fecha}</span>
-                </div>
-                <div className="flex items-center space-x-1 mb-2">
-                  {[...Array(5)].map((_, i) => (
-                    <Star 
-                      key={i} 
-                      className={`w-4 h-4 ${
-                        i < resena.calificacion ? 'text-yellow-500 fill-current' : 'text-gray-300'
-                      }`}
-                    />
-                  ))}
-                  <span className="text-sm font-medium text-gray-700 ml-2">{resena.calificacion}</span>
-                </div>
-                <p className="text-gray-600 text-sm">{resena.comentario}</p>
-              </div>
-            </div>
-          </div>
-        ))}
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">{error}</p>
+          <button 
+            onClick={refetch}
+            className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
+          >
+            Reintentar
+          </button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  const { metricas, rendimiento, clientes, ingresos } = estadisticas;
 
   return (
     <div className="space-y-6">
@@ -254,7 +222,10 @@ const Estadisticas = ({ user }) => {
             <Download className="w-4 h-4" />
             <span>Exportar</span>
           </button>
-          <button className="flex items-center space-x-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors">
+          <button 
+            onClick={refetch}
+            className="flex items-center space-x-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+          >
             <RefreshCw className="w-4 h-4" />
             <span>Actualizar</span>
           </button>
@@ -295,11 +266,8 @@ const Estadisticas = ({ user }) => {
         />
       </div>
 
-      {/* Gráficos principales */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <GraficoBarras />
-        <GraficoTiposEventos />
-      </div>
+      {/* Gráfico de reservas */}
+      <GraficoBarras />
 
       {/* Reseñas recientes */}
       <ResenasRecientes />
@@ -311,15 +279,15 @@ const Estadisticas = ({ user }) => {
           <div className="space-y-3">
             <div className="flex justify-between">
               <span className="text-gray-600">Eventos realizados</span>
-              <span className="font-semibold">24</span>
+              <span className="font-semibold">{rendimiento.eventosRealizados}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Horas ocupadas</span>
-              <span className="font-semibold">192h</span>
+              <span className="font-semibold">{rendimiento.horasOcupadas}h</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Ocupación promedio</span>
-              <span className="font-semibold text-emerald-600">85%</span>
+              <span className="font-semibold text-emerald-600">{rendimiento.ocupacionPromedio}%</span>
             </div>
           </div>
         </div>
@@ -329,15 +297,15 @@ const Estadisticas = ({ user }) => {
           <div className="space-y-3">
             <div className="flex justify-between">
               <span className="text-gray-600">Nuevos clientes</span>
-              <span className="font-semibold">18</span>
+              <span className="font-semibold">{clientes.nuevos}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Clientes recurrentes</span>
-              <span className="font-semibold">6</span>
+              <span className="font-semibold">{clientes.recurrentes}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Satisfacción</span>
-              <span className="font-semibold text-emerald-600">4.8/5</span>
+              <span className="font-semibold text-emerald-600">{estadisticas.resenas?.promedio || 0}/5</span>
             </div>
           </div>
         </div>
@@ -347,15 +315,17 @@ const Estadisticas = ({ user }) => {
           <div className="space-y-3">
             <div className="flex justify-between">
               <span className="text-gray-600">Este mes</span>
-              <span className="font-semibold">$58,800</span>
+              <span className="font-semibold">${ingresos.mesActual.toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Mes anterior</span>
-              <span className="font-semibold">$52,400</span>
+              <span className="font-semibold">${ingresos.mesAnterior.toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Crecimiento</span>
-              <span className="font-semibold text-emerald-600">+12.2%</span>
+              <span className={`font-semibold ${ingresos.crecimiento >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                {ingresos.crecimiento >= 0 ? '+' : ''}{ingresos.crecimiento}%
+              </span>
             </div>
           </div>
         </div>
