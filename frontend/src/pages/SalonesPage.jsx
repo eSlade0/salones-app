@@ -238,8 +238,11 @@ export default function SalonesPage() {
 
               <div className="sticky top-16 h-[65vh] rounded-lg overflow-hidden shadow-lg">
                 <MapaSalones 
-                  salones={salonesFiltrados} 
+                  center={[-28.4696, -65.7852]}
+                  zoom={13}
                   onVerDetalles={handleVerDetalles}
+                  useDynamicLoading={true}
+                  onSalonesChange={(salonesDelMapa) => setSalonesFiltrados(salonesDelMapa)}
                 />
               </div>
             </div>

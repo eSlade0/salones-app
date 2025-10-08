@@ -1,6 +1,7 @@
-import React, { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import React, { useState, useCallback, useEffect } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
+import { salonesApi } from "../api/salonesApi";
 
 // Importar los estilos de Leaflet
 import 'leaflet/dist/leaflet.css';
@@ -13,72 +14,88 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
-function FitBounds({ salones }) {
+// Componente para manejar eventos del mapa y cargar salones dinámicamente
+function MapEventsHandler({ onBoundsChange }) {
   const map = useMap();
-  
+
+  useMapEvents({
+    moveend: () => {
+      const bounds = map.getBounds();
+      onBoundsChange(bounds);
+    },
+    zoomend: () => {
+      const bounds = map.getBounds();
+      onBoundsChange(bounds);
+    },
+  });
+
+  // Cargar salones al montar el componente
   useEffect(() => {
-    if (!map || !salones || salones.length === 0) return;
-    
-    const coords = salones
-      .map((s) => {
-        const position = Array.isArray(s.coordenadas) 
-          ? s.coordenadas 
-          : s.lat && s.lng 
-          ? [parseFloat(s.lat), parseFloat(s.lng)] 
-          : null;
-        
-        console.log(`Coordenadas para ${s.nombre}:`, position);
-        return position;
-      })
-      .filter(Boolean);
-    
-    console.log('Coordenadas válidas para bounds:', coords);
-    
-    if (coords.length <= 1) {
-      console.log('No hay suficientes coordenadas para hacer fitBounds');
-      return;
-    }
-    
-    try {
-      const bounds = L.latLngBounds(coords);
-      map.fitBounds(bounds, { padding: [60, 60] });
-      console.log('FitBounds aplicado correctamente');
-    } catch (error) {
-      console.error('Error en fitBounds:', error);
-    }
-  }, [salones, map]);
-  
+    const bounds = map.getBounds();
+    onBoundsChange(bounds);
+  }, [map, onBoundsChange]);
+
   return null;
 }
 
 export default function MapaSalones({ 
-  salones = [], 
   center = [-28.4696, -65.7852], 
   zoom = 12,
-  onVerDetalles = null // Función callback para manejar "ver detalles"
+  onVerDetalles = null,
+  useDynamicLoading = true, // Prop para activar/desactivar carga dinámica
+  onSalonesChange = null, // Callback para notificar cambios en salones
+  onLoadingChange = null  // Callback para notificar cambios en loading
 }) {
-  // Debug: ver qué coordenadas llegan
-  console.log('=== DEBUG MAPA ===');
-  console.log('Salones recibidos:', salones);
-  console.log('Total de salones:', salones.length);
-  
-  // Verificar cada salón individualmente
-  const salonesConCoordenadas = salones.filter(salon => {
-    const hasCoordinates = (Array.isArray(salon.coordenadas) && salon.coordenadas.length === 2) ||
-                          (salon.lat && salon.lng);
-    
-    console.log(`Salón ${salon.nombre}:`, {
-      coordenadas: salon.coordenadas,
-      lat: salon.lat,
-      lng: salon.lng,
-      hasValidCoordinates: hasCoordinates
-    });
-    
-    return hasCoordinates;
-  });
-  
-  console.log(`Salones con coordenadas válidas: ${salonesConCoordenadas.length}/${salones.length}`);
-  console.log('==================');
+  const [visibleSalones, setVisibleSalones] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Notificar cambios al componente padre
+  useEffect(() => {
+    if (onSalonesChange) {
+      onSalonesChange(visibleSalones);
+    }
+  }, [visibleSalones, onSalonesChange]);
+
+  useEffect(() => {
+    if (onLoadingChange) {
+      onLoadingChange(isLoading);
+    }
+  }, [isLoading, onLoadingChange]);
+
+  // Función para cargar salones según los bounds del mapa
+  const loadSalonesInBounds = useCallback(async (bounds) => {
+    if (!useDynamicLoading) return;
+
+    try {
+      setIsLoading(true);
+      setError(null);
+      
+      // Extraer coordenadas del bounds
+      const northEast = bounds.getNorthEast();
+      const southWest = bounds.getSouthWest();
+      
+      const boundsParams = {
+        minLat: southWest.lat,
+        maxLat: northEast.lat,
+        minLng: southWest.lng,
+        maxLng: northEast.lng,
+      };
+
+      console.log('Cargando salones en área:', boundsParams);
+
+      // Llamar a la API para obtener salones en el área
+      const salones = await salonesApi.getSalonesByBounds(boundsParams);
+      
+      console.log(`Salones cargados: ${salones.length}`);
+      setVisibleSalones(salones);
+    } catch (error) {
+      console.error('Error al cargar salones:', error);
+      setError('Error al cargar los salones del área');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [useDynamicLoading]);
 
   // Componente PopupContent para manejar el contenido del popup
   const PopupContent = ({ salon }) => {
@@ -87,9 +104,7 @@ export default function MapaSalones({
       if (onVerDetalles) {
         onVerDetalles(salon);
       } else {
-        // Fallback: navegar usando window.location o React Router
         console.log('Ver detalles del salón:', salon);
-        // window.location.href = `/salones/${salon.id}`;
       }
     };
 
@@ -99,9 +114,9 @@ export default function MapaSalones({
           {salon.nombre}
         </div>
         
-        {salon.ubicacion && (
+        {(salon.localidad || salon.ubicacion) && (
           <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 2 }}>
-            📍 {salon.ubicacion}
+            📍 {salon.localidad || salon.ubicacion}
           </div>
         )}
         
@@ -111,7 +126,7 @@ export default function MapaSalones({
           </div>
         )}
         
-        {salon.precio != null && (
+        {(salon.precio_base || salon.precio) && (
           <div style={{ 
             marginTop: 6, 
             marginBottom: 8, 
@@ -119,9 +134,7 @@ export default function MapaSalones({
             fontWeight: 700,
             fontSize: 14
           }}>
-            💰 {typeof salon.precio === "number" 
-              ? `$${salon.precio.toLocaleString("es-AR")}` 
-              : salon.precio}
+            💰 ${(salon.precio_base || salon.precio).toLocaleString("es-AR")}
           </div>
         )}
         
@@ -149,7 +162,21 @@ export default function MapaSalones({
   };
   
   return (
-    <div className="w-full h-full rounded-lg overflow-hidden shadow-lg">
+    <div className="w-full h-full rounded-lg overflow-hidden shadow-lg relative">
+      {/* Indicador de carga */}
+      {isLoading && (
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-[1000] bg-white px-4 py-2 rounded-full shadow-lg">
+          <span className="text-sm font-medium">Cargando salones...</span>
+        </div>
+      )}
+
+      {/* Mensaje de error */}
+      {error && (
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-[1000] bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg">
+          <span className="text-sm font-medium">{error}</span>
+        </div>
+      )}
+
       <MapContainer 
         center={center} 
         zoom={zoom} 
@@ -161,18 +188,17 @@ export default function MapaSalones({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         
-        {salones.map((salon, index) => {
+        {/* Componente para manejar eventos y cargar salones dinámicamente */}
+        {useDynamicLoading && (
+          <MapEventsHandler onBoundsChange={loadSalonesInBounds} />
+        )}
+        
+        {/* Renderizar marcadores */}
+        {visibleSalones.map((salon, index) => {
           // Determinar la posición del marcador
           let position = null;
           
-          if (Array.isArray(salon.coordenadas) && salon.coordenadas.length === 2) {
-            // Verificar que sean números válidos
-            const [lat, lng] = salon.coordenadas;
-            if (!isNaN(lat) && !isNaN(lng) && lat !== null && lng !== null) {
-              position = [parseFloat(lat), parseFloat(lng)];
-            }
-          } else if (salon.lat && salon.lng) {
-            // Usar lat/lng directos
+          if (salon.lat && salon.lng) {
             const lat = parseFloat(salon.lat);
             const lng = parseFloat(salon.lng);
             if (!isNaN(lat) && !isNaN(lng)) {
@@ -181,15 +207,14 @@ export default function MapaSalones({
           }
           
           if (!position) {
-            console.log(`Salón ${salon.nombre} no tiene coordenadas válidas, saltando marcador`);
+            console.log(`Salón ${salon.nombre} no tiene coordenadas válidas`);
             return null;
           }
           
-          console.log(`Creando marcador para ${salon.nombre} en posición:`, position);
-          
-          const priceLabel = typeof salon.precio === "number" 
-            ? `$${salon.precio.toLocaleString("es-AR")}` 
-            : salon.precio || "Sin precio";
+          const precio = salon.precio_base || salon.precio;
+          const priceLabel = precio 
+            ? `$${precio.toLocaleString("es-AR")}` 
+            : "Sin precio";
             
           const html = `
             <div style="display:inline-block; transform: translateY(-6px);">
@@ -204,6 +229,7 @@ export default function MapaSalones({
                 border: 1px solid rgba(0,0,0,0.08);
                 white-space: nowrap;
                 cursor: pointer;
+                transition: all 0.2s;
               ">
                 ${priceLabel}
               </div>
@@ -238,9 +264,16 @@ export default function MapaSalones({
             </Marker>
           );
         })}
-        
-        <FitBounds salones={salonesConCoordenadas} />
       </MapContainer>
+
+      {/* Contador de salones */}
+      {useDynamicLoading && visibleSalones.length > 0 && (
+        <div className="absolute bottom-4 left-4 z-[1000] bg-white px-3 py-2 rounded-lg shadow-lg">
+          <span className="text-sm font-medium text-gray-700">
+            {visibleSalones.length} {visibleSalones.length === 1 ? 'salón' : 'salones'}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

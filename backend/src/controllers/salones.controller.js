@@ -22,6 +22,33 @@ export const getSalones = async (req, res) => {
   }
 };
 
+// NUEVA FUNCIÓN: Obtener salones por área geográfica
+export const getSalonesByBounds = async (req, res) => {
+  try {
+    const { minLat, maxLat, minLng, maxLng } = req.query;
+
+    // Validar parámetros
+    if (!minLat || !maxLat || !minLng || !maxLng) {
+      return res.status(400).json({ 
+        error: 'Faltan parámetros de ubicación (minLat, maxLat, minLng, maxLng)' 
+      });
+    }
+
+    const bounds = {
+      minLat: parseFloat(minLat),
+      maxLat: parseFloat(maxLat),
+      minLng: parseFloat(minLng),
+      maxLng: parseFloat(maxLng),
+    };
+
+    const salones = await salonesService.getSalonesByBounds(bounds);
+    res.json(salones);
+  } catch (error) {
+    console.error('Error en getSalonesByBounds:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
 export const getSalonById = async (req, res) => {
   try {
     const salon = await salonesService.getSalonById(req.params.id);
@@ -35,10 +62,9 @@ export const getSalonById = async (req, res) => {
   }
 };
 
-// Nuevos endpoints para el CRUD del propietario
 export const getSalonesByPropietario = async (req, res) => {
   try {
-    const usuarioId = req.user.id; // Viene del middleware de autenticación
+    const usuarioId = req.user.id;
     const salones = await salonesService.getSalonesByPropietario(usuarioId);
     res.json(salones);
   } catch (error) {
@@ -55,7 +81,6 @@ export const createSalon = async (req, res) => {
       usuario_id: usuarioId
     };
 
-    // Validaciones básicas
     const { nombre, provincia, departamento, localidad, capacidad, precio_base } = salonData;
     if (!nombre || !provincia || !departamento || !localidad || !capacidad || !precio_base) {
       return res.status(400).json({ 
@@ -76,7 +101,6 @@ export const updateSalon = async (req, res) => {
     const salonId = req.params.id;
     const usuarioId = req.user.id;
 
-    // Verificar que el salón pertenece al usuario
     const salonExistente = await salonesService.getSalonById(salonId);
     if (!salonExistente) {
       return res.status(404).json({ error: 'Salón no encontrado' });
@@ -99,7 +123,6 @@ export const deleteSalon = async (req, res) => {
     const salonId = req.params.id;
     const usuarioId = req.user.id;
 
-    // Verificar que el salón pertenece al usuario
     const salonExistente = await salonesService.getSalonById(salonId);
     if (!salonExistente) {
       return res.status(404).json({ error: 'Salón no encontrado' });
@@ -117,7 +140,6 @@ export const deleteSalon = async (req, res) => {
   }
 };
 
-// Endpoints para etiquetas
 export const getAllEtiquetas = async (req, res) => {
   try {
     const etiquetas = await salonesService.getAllEtiquetas();
@@ -132,9 +154,8 @@ export const updateSalonEtiquetas = async (req, res) => {
   try {
     const salonId = req.params.id;
     const usuarioId = req.user.id;
-    const { etiquetas } = req.body; // Array de IDs de etiquetas
+    const { etiquetas } = req.body;
 
-    // Verificar que el salón pertenece al usuario
     const salonExistente = await salonesService.getSalonById(salonId);
     if (!salonExistente) {
       return res.status(404).json({ error: 'Salón no encontrado' });
@@ -152,14 +173,12 @@ export const updateSalonEtiquetas = async (req, res) => {
   }
 };
 
-// Endpoints para fotos
 export const addFotoToSalon = async (req, res) => {
   try {
     const salonId = req.params.id;
     const usuarioId = req.user.id;
     const { url, es_principal = false, orden = 0 } = req.body;
 
-    // Verificar que el salón pertenece al usuario
     const salonExistente = await salonesService.getSalonById(salonId);
     if (!salonExistente) {
       return res.status(404).json({ error: 'Salón no encontrado' });
@@ -183,7 +202,6 @@ export const deleteFotoFromSalon = async (req, res) => {
     const salonId = req.params.id;
     const usuarioId = req.user.id;
 
-    // Verificar que el salón pertenece al usuario
     const salonExistente = await salonesService.getSalonById(salonId);
     if (!salonExistente) {
       return res.status(404).json({ error: 'Salón no encontrado' });
@@ -207,7 +225,6 @@ export const updateFotoPrincipal = async (req, res) => {
     const fotoId = req.params.fotoId;
     const usuarioId = req.user.id;
 
-    // Verificar que el salón pertenece al usuario
     const salonExistente = await salonesService.getSalonById(salonId);
     if (!salonExistente) {
       return res.status(404).json({ error: 'Salón no encontrado' });

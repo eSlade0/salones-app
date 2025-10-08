@@ -27,12 +27,22 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
       imagenPrincipal = fotoAUsar.url;
     } else {
       // Es solo el nombre del archivo, construir URL completa
-      imagenPrincipal = `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/uploads/salones/${fotoAUsar.url}`;
+      imagenPrincipal = `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}${fotoAUsar.url}`;
     }
   } else if (salon.imagen) {
     // Usar el campo imagen si existe (desde useSalones)
     imagenPrincipal = salon.imagen;
   }
+
+  // Calcular rating desde calificacion_promedio (si existe)
+  const rating = salon.calificacion_promedio || salon.rating || 0;
+  const totalResenas = salon.total_resenas || 0;
+
+  // Determinar disponibilidad (por defecto true si no existe el campo)
+  const disponible = salon.disponible !== undefined ? salon.disponible : true;
+
+  // Obtener precio desde precio_base
+  const precio = salon.precio_base || salon.precio || 0;
 
   return (
     <div
@@ -60,12 +70,12 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
         
         <span
           className={`absolute top-2 right-2 px-2 py-0.5 text-xs font-medium rounded-full ${
-            salon.disponible
+            disponible
               ? "bg-emerald-100 text-emerald-700"
               : "bg-red-100 text-red-600"
           }`}
         >
-          {salon.disponible ? "Disponible" : "No disponible"}
+          {disponible ? "Disponible" : "No disponible"}
         </span>
       </div>
       
@@ -75,20 +85,20 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
           {salon.nombre}
         </h2>
         <p className={`${small ? "text-xs" : "text-sm"} text-gray-500`}>
-          {salon.ubicacion || salon.direccion}
+          {salon.localidad || salon.ubicacion || salon.direccion}
         </p>
         
         {/* Estrellas */}
-        <div className={`flex items-center gap-1 mt-1 ${small ? "text-sm" : "mt-2 text-yellow-400"}`}>
+        <div className={`flex items-center gap-1 mt-1 ${small ? "text-sm" : "mt-2"}`}>
           {[...Array(5)].map((_, i) =>
-            i < Math.floor(salon.rating || 0) ? (
-              <FaStar key={i} className={small ? "text-yellow-400" : ""} />
+            i < Math.floor(rating) ? (
+              <FaStar key={i} className="text-yellow-400" />
             ) : (
               <FaRegStar key={i} className="text-gray-300" />
             )
           )}
           <span className={`ml-1 text-gray-500 ${small ? "text-xs" : "text-sm"}`}>
-            ({salon.rating || 0})
+            ({totalResenas > 0 ? `${rating.toFixed(1)}` : '0'})
           </span>
         </div>
         
@@ -105,7 +115,7 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
         
         {/* Precio */}
         <p className={`mt-2 font-bold text-emerald-600 ${small ? "text-sm" : "text-lg"}`}>
-          ${(salon.precio || salon.precio_desde || 0).toLocaleString("es-AR")}
+          ${precio.toLocaleString("es-AR")}
         </p>
         <p className={`${small ? "text-xs" : "text-sm"} text-gray-500`}>
           Hasta {salon.capacidad} personas

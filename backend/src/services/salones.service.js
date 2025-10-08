@@ -2,27 +2,30 @@ import { pool } from '../db.js';
 
 export const salonesService = {
   getSalonesConFiltros: async (filtros) => {
-    let query = `
-      SELECT 
-        s.id,
-        s.usuario_id,
-        s.nombre,
-        s.provincia,
-        s.departamento,
-        s.localidad,
-        s.direccion,
-        s.descripcion,
-        s.capacidad,
-        s.precio_base,
-        s.lat,
-        s.lng,
-        s.created_at,
-        s.updated_at,
-        sf.url as foto_principal_url
-      FROM salones s
-      LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
-      WHERE 1=1
-    `;
+  let query = `
+    SELECT 
+      s.id,
+      s.usuario_id,
+      s.nombre,
+      s.provincia,
+      s.departamento,
+      s.localidad,
+      s.direccion,
+      s.descripcion,
+      s.capacidad,
+      s.precio_base,
+      s.lat,
+      s.lng,
+      s.created_at,
+      s.updated_at,
+      sf.url as foto_principal_url,
+      COALESCE(AVG(r.puntuacion), 0) as calificacion_promedio,
+      COUNT(DISTINCT r.id) as total_resenas
+    FROM salones s
+    LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
+    LEFT JOIN resenas r ON s.id = r.salon_id
+    GROUP BY s.id, sf.url
+  `;
     
     const params = [];
     let paramCount = 1;
@@ -68,7 +71,6 @@ export const salonesService = {
     try {
       const result = await pool.query(query, params);
       
-      // Transformar el resultado para incluir las fotos como array
       const salonesConFotos = result.rows.map(salon => ({
         ...salon,
         fotos: salon.foto_principal_url ? [{ 
@@ -77,7 +79,6 @@ export const salonesService = {
         }] : []
       }));
       
-      // Eliminar la columna temporal
       salonesConFotos.forEach(salon => delete salon.foto_principal_url);
       
       return salonesConFotos;
@@ -86,6 +87,89 @@ export const salonesService = {
       throw error;
     }
   },
+
+  // NUEVA FUNCIÓN: Obtener salones dentro de un área geográfica
+  getSalonesByBounds: async (bounds) => {
+  const { minLat, maxLat, minLng, maxLng } = bounds;
+
+  const query = `
+    SELECT 
+      s.id,
+      s.usuario_id,
+      s.nombre,
+      s.provincia,
+      s.departamento,
+      s.localidad,
+      s.direccion,
+      s.descripcion,
+      s.capacidad,
+      s.precio_base,
+      s.lat,
+      s.lng,
+      s.created_at,
+      s.updated_at,
+      sf.url as foto_principal_url,
+      COALESCE(AVG(r.puntuacion), 0) as calificacion_promedio,
+      COUNT(DISTINCT r.id) as total_resenas
+    FROM salones s
+    LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
+    LEFT JOIN resenas r ON s.id = r.salon_id
+    GROUP BY s.id, sf.url
+    ORDER BY s.created_at DESC
+  `;
+
+  try {
+    console.log('=== getSalonesByBounds ===');
+    console.log('Bounds recibidos:', { minLat, maxLat, minLng, maxLng });
+    
+    const result = await pool.query(query);
+    console.log(`Total de salones: ${result.rows.length}`);
+    
+    // Filtrar en JavaScript para evitar problemas con tipos de datos
+    const salonesEnBounds = result.rows.filter(salon => {
+      if (!salon.lat || !salon.lng || salon.lat === '' || salon.lng === '') {
+        return false;
+      }
+      
+      const lat = parseFloat(salon.lat);
+      const lng = parseFloat(salon.lng);
+      
+      if (isNaN(lat) || isNaN(lng)) {
+        console.log(`⚠️ Salón "${salon.nombre}" tiene coordenadas inválidas:`, { lat: salon.lat, lng: salon.lng });
+        return false;
+      }
+      
+      const enBounds = lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng;
+      
+      if (enBounds) {
+        console.log(`✅ Salón "${salon.nombre}" está en bounds:`, { lat, lng });
+      }
+      
+      return enBounds;
+    });
+    
+    console.log(`Salones filtrados en bounds: ${salonesEnBounds.length}`);
+    
+    const salonesConFotos = salonesEnBounds.map(salon => ({
+      ...salon,
+      calificacion_promedio: parseFloat(salon.calificacion_promedio || 0),
+      total_resenas: parseInt(salon.total_resenas || 0),
+      fotos: salon.foto_principal_url ? [{ 
+        url: salon.foto_principal_url, 
+        es_principal: true 
+      }] : []
+    }));
+    
+    salonesConFotos.forEach(salon => delete salon.foto_principal_url);
+    
+    return salonesConFotos;
+  } catch (error) {
+    console.error('❌ Error detallado en getSalonesByBounds:', error);
+    console.error('Stack trace:', error.stack);
+    console.error('Mensaje:', error.message);
+    throw error;
+  }
+},
 
   getSalonById: async (id) => {
     const query = `
@@ -114,7 +198,6 @@ export const salonesService = {
       
       if (!salon) return null;
       
-      // Obtener etiquetas del salón
       const etiquetasQuery = `
         SELECT e.etiqueta_id, e.nombre
         FROM etiquetas e
@@ -124,7 +207,6 @@ export const salonesService = {
       const etiquetasResult = await pool.query(etiquetasQuery, [id]);
       salon.etiquetas = etiquetasResult.rows;
       
-      // Obtener fotos del salón
       const fotosQuery = `
         SELECT id, url, es_principal, orden
         FROM salon_fotos
@@ -141,52 +223,49 @@ export const salonesService = {
     }
   },
 
-  // Nuevos métodos para el CRUD del propietario
   getSalonesByPropietario: async (usuarioId) => {
-  const query = `
-    SELECT 
-      s.id,
-      s.usuario_id,
-      s.nombre,
-      s.provincia,
-      s.departamento,
-      s.localidad,
-      s.direccion,
-      s.descripcion,
-      s.capacidad,
-      s.precio_base,
-      s.lat,
-      s.lng,
-      s.created_at,
-      s.updated_at,
-      sf.url as foto_principal_url
-    FROM salones s
-    LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
-    WHERE s.usuario_id = $1
-    ORDER BY s.created_at DESC
-  `;
-  
-  try {
-    const result = await pool.query(query, [usuarioId]);
+    const query = `
+      SELECT 
+        s.id,
+        s.usuario_id,
+        s.nombre,
+        s.provincia,
+        s.departamento,
+        s.localidad,
+        s.direccion,
+        s.descripcion,
+        s.capacidad,
+        s.precio_base,
+        s.lat,
+        s.lng,
+        s.created_at,
+        s.updated_at,
+        sf.url as foto_principal_url
+      FROM salones s
+      LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
+      WHERE s.usuario_id = $1
+      ORDER BY s.created_at DESC
+    `;
     
-    // Transformar el resultado para incluir las fotos como array
-    const salonesConFotos = result.rows.map(salon => ({
-      ...salon,
-      fotos: salon.foto_principal_url ? [{ 
-        url: salon.foto_principal_url, 
-        es_principal: true 
-      }] : []
-    }));
-    
-    // Eliminar la columna temporal
-    salonesConFotos.forEach(salon => delete salon.foto_principal_url);
-    
-    return salonesConFotos;
-  } catch (error) {
-    console.error('Error en getSalonesByPropietario:', error);
-    throw error;
-  }
-},
+    try {
+      const result = await pool.query(query, [usuarioId]);
+      
+      const salonesConFotos = result.rows.map(salon => ({
+        ...salon,
+        fotos: salon.foto_principal_url ? [{ 
+          url: salon.foto_principal_url, 
+          es_principal: true 
+        }] : []
+      }));
+      
+      salonesConFotos.forEach(salon => delete salon.foto_principal_url);
+      
+      return salonesConFotos;
+    } catch (error) {
+      console.error('Error en getSalonesByPropietario:', error);
+      throw error;
+    }
+  },
 
   createSalon: async (salonData) => {
     const query = `
@@ -257,7 +336,6 @@ export const salonesService = {
   },
 
   updateSalon: async (salonId, salonData) => {
-    // Construir la query dinámicamente solo con los campos que vienen en salonData
     const campos = [];
     const valores = [];
     let paramCount = 1;
@@ -271,7 +349,6 @@ export const salonesService = {
       if (salonData[campo] !== undefined) {
         campos.push(`${campo} = $${paramCount}`);
         
-        // Convertir tipos según el campo
         if (campo === 'capacidad') {
           valores.push(parseInt(salonData[campo]));
         } else if (campo === 'precio_base') {
@@ -284,10 +361,9 @@ export const salonesService = {
       }
     });
 
-    // Agregar updated_at
     campos.push(`updated_at = NOW()`);
 
-    if (campos.length === 1) { // Solo updated_at
+    if (campos.length === 1) {
       throw new Error('No hay campos para actualizar');
     }
 
@@ -334,13 +410,9 @@ export const salonesService = {
     try {
       await client.query('BEGIN');
       
-      // Eliminar etiquetas del salón
       await client.query('DELETE FROM salon_etiquetas WHERE salon_id = $1', [salonId]);
-      
-      // Eliminar fotos del salón
       await client.query('DELETE FROM salon_fotos WHERE salon_id = $1', [salonId]);
       
-      // Eliminar salón
       const result = await client.query('DELETE FROM salones WHERE id = $1', [salonId]);
       
       if (result.rowCount === 0) {
@@ -358,7 +430,6 @@ export const salonesService = {
     }
   },
 
-  // Métodos para manejar etiquetas
   getAllEtiquetas: async () => {
     const query = 'SELECT etiqueta_id, nombre FROM etiquetas ORDER BY nombre';
     try {
@@ -376,10 +447,8 @@ export const salonesService = {
     try {
       await client.query('BEGIN');
       
-      // Eliminar etiquetas existentes
       await client.query('DELETE FROM salon_etiquetas WHERE salon_id = $1', [salonId]);
       
-      // Insertar nuevas etiquetas
       if (etiquetaIds && etiquetaIds.length > 0) {
         const values = etiquetaIds.map(etiquetaId => `(${salonId}, ${etiquetaId})`).join(',');
         await client.query(`INSERT INTO salon_etiquetas (salon_id, etiqueta_id) VALUES ${values}`);
@@ -396,14 +465,12 @@ export const salonesService = {
     }
   },
 
-  // Métodos para manejar fotos
   addFotoToSalon: async (salonId, url, esPrincipal = false, orden = 0) => {
     const client = await pool.connect();
     
     try {
       await client.query('BEGIN');
       
-      // Si es principal, quitar la principal anterior
       if (esPrincipal) {
         await client.query(
           'UPDATE salon_fotos SET es_principal = FALSE WHERE salon_id = $1',
@@ -447,13 +514,11 @@ export const salonesService = {
     try {
       await client.query('BEGIN');
       
-      // Quitar principal a todas las fotos del salón
       await client.query(
         'UPDATE salon_fotos SET es_principal = FALSE WHERE salon_id = $1',
         [salonId]
       );
       
-      // Marcar la nueva como principal
       await client.query(
         'UPDATE salon_fotos SET es_principal = TRUE WHERE id = $1 AND salon_id = $2',
         [fotoId, salonId]

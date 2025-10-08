@@ -1,10 +1,11 @@
 import express from 'express';
-import { 
-  getSalones, 
-  getSalonById, 
-  getSalonesByPropietario, 
-  createSalon, 
-  updateSalon, 
+import {
+  getSalones,
+  getSalonesByBounds, // NUEVA FUNCIÓN
+  getSalonById,
+  getSalonesByPropietario,
+  createSalon,
+  updateSalon,
   deleteSalon,
   getAllEtiquetas,
   updateSalonEtiquetas,
@@ -24,9 +25,11 @@ import { verifyToken } from '../middlewares/authMiddleware.js';
 const router = express.Router();
 
 // Rutas públicas
-router.get('/', getSalones);
+// IMPORTANTE: Las rutas específicas deben ir ANTES de las rutas con parámetros dinámicos (:id)
+router.get('/by-bounds', getSalonesByBounds); // NUEVA RUTA - ANTES de /:id
 router.get('/etiquetas', getAllEtiquetas);
-router.get('/:id', getSalonById);
+router.get('/', getSalones);
+router.get('/:id', getSalonById); // Esta debe ser la ÚLTIMA ruta GET
 
 // Rutas públicas de turnos
 router.get('/:salonId/turnos', getTurnosBySalon);

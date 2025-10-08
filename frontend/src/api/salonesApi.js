@@ -31,6 +31,23 @@ export const salonesApi = {
     return response.json();
   },
 
+  // NUEVA FUNCIÓN: Obtener salones por área geográfica (bounds)
+  getSalonesByBounds: async (bounds) => {
+    const { minLat, maxLat, minLng, maxLng } = bounds;
+    const params = new URLSearchParams({
+      minLat: minLat.toString(),
+      maxLat: maxLat.toString(),
+      minLng: minLng.toString(),
+      maxLng: maxLng.toString()
+    });
+
+    const response = await fetch(`${API_BASE_URL}/salones/by-bounds?${params}`);
+    if (!response.ok) {
+      throw new Error('Error al obtener salones por ubicación');
+    }
+    return response.json();
+  },
+
   // Obtener un salón específico (público)
   getSalonById: async (id) => {
     const response = await fetch(`${API_BASE_URL}/salones/${id}`);
@@ -153,7 +170,6 @@ export const salonesApi = {
       method: 'POST',
       headers: {
         ...(token && { 'Authorization': `Bearer ${token}` })
-        // No incluir Content-Type para FormData
       },
       body: formData
     });
