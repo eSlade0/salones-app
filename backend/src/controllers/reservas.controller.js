@@ -11,10 +11,11 @@ export const createReserva = async (req, res) => {
       turno_id,
       fecha_evento, 
       hora_inicio, 
-      hora_fin, 
+      hora_fin,
       precio_total,
       horas_extension,
-      precio_extension
+      precio_extension,
+      mensaje // 🔹 Campo para el email
     } = req.body;
 
     // Validaciones básicas
@@ -74,7 +75,7 @@ export const createReserva = async (req, res) => {
       });
     }
 
-    // Crear la reserva
+    // Crear la reserva (con mensaje incluido)
     const nuevaReserva = await reservasService.createReserva({
       salon_id,
       usuario_id: clienteId,
@@ -85,11 +86,12 @@ export const createReserva = async (req, res) => {
       precio_total,
       horas_extension: horas_extension || 0,
       precio_extension: precio_extension || 0,
-      estado: 'pendiente'
+      estado: 'pendiente',
+      mensaje: mensaje || '' // 🔹 Pasar mensaje al servicio
     });
 
     res.status(201).json({
-      message: 'Reserva creada exitosamente',
+      message: 'Reserva creada exitosamente. Se han enviado emails de confirmación.',
       reserva: nuevaReserva
     });
 
@@ -133,7 +135,7 @@ export const getDisponibilidadSalon = async (req, res) => {
   }
 };
 
-// NUEVO: Obtener fechas ocupadas de un salón (para calendario público)
+// Obtener fechas ocupadas de un salón (para calendario público)
 export const getFechasOcupadas = async (req, res) => {
   try {
     const { salonId } = req.params;
@@ -297,7 +299,7 @@ export const verificarDisponibilidad = async (req, res) => {
   }
 };
 
-// NUEVO: Obtener reservas de un salón en un mes específico (para calendario propietario)
+// Obtener reservas de un salón en un mes específico (para calendario propietario)
 export const getReservasSalonMes = async (req, res) => {
   try {
     const { salonId, año, mes } = req.params;

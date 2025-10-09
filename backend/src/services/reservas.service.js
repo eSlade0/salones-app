@@ -1,4 +1,5 @@
 import { pool } from '../db.js';
+import { enviarEmailNuevaReserva, enviarEmailConfirmacionCliente } from './email.service.js';
 
 export const reservasService = {
   // Obtener reservas del propietario (por sus salones)
@@ -72,7 +73,6 @@ export const reservasService = {
 
   // Actualizar estado de reserva
   updateEstadoReserva: async (reservaId, nuevoEstado, propietarioId) => {
-    // Primero verificar que la reserva pertenece al propietario
     const verificarQuery = `
       SELECT r.id 
       FROM reservas r
@@ -86,7 +86,6 @@ export const reservasService = {
       throw new Error('Reserva no encontrada o no tienes permisos');
     }
 
-    // Actualizar el estado
     const updateQuery = `
       UPDATE reservas 
       SET estado = $1, updated_at = NOW()
@@ -175,13 +174,11 @@ export const reservasService = {
     const params = [salonId, fechaEvento];
     let paramCount = 3;
     
-    // Si hay turno_id, verificar que no haya otra reserva para ese turno
     if (turnoId) {
       query += ` AND turno_id = $${paramCount}`;
       params.push(turnoId);
       paramCount++;
     } else {
-      // Si no hay turno, verificar solapamiento de horarios
       query += ` AND (
         (hora_inicio < $${paramCount + 1} AND hora_fin > $${paramCount}) OR
         (hora_inicio < $${paramCount} AND hora_fin > $${paramCount}) OR
@@ -206,7 +203,7 @@ export const reservasService = {
     }
   },
 
-  // Crear nueva reserva (para clientes)
+  // 🔹 CREAR NUEVA RESERVA CON ENVÍO DE EMAILS
   createReserva: async (reservaData) => {
     const query = `
       INSERT INTO reservas (
@@ -247,10 +244,12 @@ export const reservasService = {
       precio_total,
       horas_extension,
       precio_extension,
-      estado
+      estado,
+      mensaje
     } = reservaData;
 
     try {
+      // Crear la reserva
       const result = await pool.query(query, [
         salon_id,
         usuario_id,
@@ -264,7 +263,64 @@ export const reservasService = {
         estado || 'pendiente'
       ]);
       
-      return result.rows[0];
+      const nuevaReserva = result.rows[0];
+
+      // 🔹 Obtener información para los emails
+      const infoQuery = `
+        SELECT 
+          s.nombre as salon_nombre,
+          s.usuario_id as propietario_id,
+          u_prop.nombre as propietario_nombre,
+          u_prop.email as propietario_email,
+          u_cliente.nombre as cliente_nombre,
+          u_cliente.email as cliente_email,
+          u_cliente.telefono as cliente_telefono
+        FROM salones s
+        INNER JOIN usuarios u_prop ON s.usuario_id = u_prop.usuario_id
+        INNER JOIN usuarios u_cliente ON $1 = u_cliente.usuario_id
+        WHERE s.id = $2
+      `;
+      
+      const infoResult = await pool.query(infoQuery, [usuario_id, salon_id]);
+      
+      if (infoResult.rows.length > 0) {
+        const info = infoResult.rows[0];
+        const horario = `${hora_inicio} - ${hora_fin}`;
+        
+        // 🔹 Enviar email al propietario
+        enviarEmailNuevaReserva({
+          propietarioEmail: info.propietario_email,
+          propietarioNombre: info.propietario_nombre,
+          clienteNombre: info.cliente_nombre,
+          clienteEmail: info.cliente_email,
+          clienteTelefono: info.cliente_telefono || 'No proporcionado',
+          salonNombre: info.salon_nombre,
+          fecha: fecha_evento,
+          horario: horario,
+          cantidadPersonas: 0,
+          precioTotal: parseFloat(precio_total),
+          mensaje: mensaje || '',
+        }).catch(error => {
+          console.error('Error al enviar email al propietario:', error);
+        });
+        
+        // 🔹 Enviar email al cliente
+        enviarEmailConfirmacionCliente({
+          clienteEmail: info.cliente_email,
+          clienteNombre: info.cliente_nombre,
+          salonNombre: info.salon_nombre,
+          fecha: fecha_evento,
+          horario: horario,
+          cantidadPersonas: 0,
+          precioTotal: parseFloat(precio_total),
+        }).catch(error => {
+          console.error('Error al enviar email al cliente:', error);
+        });
+
+        console.log('✅ Reserva creada y emails enviados');
+      }
+      
+      return nuevaReserva;
     } catch (error) {
       console.error('Error en createReserva:', error);
       throw error;
@@ -328,7 +384,6 @@ export const reservasService = {
     try {
       const result = await pool.query(query, [salonId, fecha]);
       
-      // Generar horarios disponibles (ejemplo: de 8:00 a 23:00 en bloques de 1 hora)
       const horariosOcupados = result.rows;
       const horariosDisponibles = [];
       
@@ -336,7 +391,6 @@ export const reservasService = {
         const horaStr = hora.toString().padStart(2, '0') + ':00';
         const horaFinStr = (hora + 1).toString().padStart(2, '0') + ':00';
         
-        // Verificar si este horario está ocupado
         const ocupado = horariosOcupados.some(reserva => {
           const inicioReserva = reserva.hora_inicio;
           const finReserva = reserva.hora_fin;
@@ -364,7 +418,7 @@ export const reservasService = {
     }
   },
 
-  // NUEVO: Obtener fechas ocupadas de un salón en un rango
+  // Obtener fechas ocupadas de un salón en un rango
   getFechasOcupadas: async (salonId, fechaInicio, fechaFin) => {
     const query = `
       SELECT DISTINCT fecha_evento
@@ -384,9 +438,8 @@ export const reservasService = {
     }
   },
 
-  // NUEVO: Obtener reservas de un salón en un mes específico (para calendario del propietario)
+  // Obtener reservas de un salón en un mes específico
   getReservasSalonMes: async (salonId, año, mes, propietarioId) => {
-    // Primero verificar que el salón pertenece al propietario
     const verificarQuery = `
       SELECT id FROM salones WHERE id = $1 AND usuario_id = $2
     `;
