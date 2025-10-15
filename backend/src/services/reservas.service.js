@@ -1,7 +1,10 @@
 import { pool } from '../db.js';
-import { enviarEmailNuevaReserva, enviarEmailConfirmacionCliente } from './email.service.js';
+import { enviarEmailNuevaReserva, enviarEmailConfirmacionCliente, enviarEmailComprobanteReserva } from './email.service.js';
+import { generarComprobantePDF } from './pdf.service.js';
 
 export const reservasService = {
+  // ... (mantener todas las funciones anteriores)
+  
   // Obtener reservas del propietario (por sus salones)
   getReservasByPropietario: async (propietarioId) => {
     const query = `
@@ -71,7 +74,7 @@ export const reservasService = {
     }
   },
 
-  // Actualizar estado de reserva
+  // 🔹 ACTUALIZADO: Actualizar estado de reserva con generación de PDF
   updateEstadoReserva: async (reservaId, nuevoEstado, propietarioId) => {
     const verificarQuery = `
       SELECT r.id 
@@ -86,23 +89,97 @@ export const reservasService = {
       throw new Error('Reserva no encontrada o no tienes permisos');
     }
 
-    const updateQuery = `
-      UPDATE reservas 
-      SET estado = $1, updated_at = NOW()
-      WHERE id = $2
-      RETURNING 
-        id, salon_id, usuario_id, fecha_evento, hora_inicio, 
-        hora_fin, estado, precio_total, created_at, updated_at
-    `;
+    // Actualizar fecha de confirmación si el estado es 'confirmada'
+    const updateQuery = nuevoEstado === 'confirmada'
+      ? `UPDATE reservas 
+         SET estado = $1, fecha_confirmacion = NOW(), updated_at = NOW()
+         WHERE id = $2
+         RETURNING *`
+      : `UPDATE reservas 
+         SET estado = $1, updated_at = NOW()
+         WHERE id = $2
+         RETURNING *`;
     
     try {
       const result = await pool.query(updateQuery, [nuevoEstado, reservaId]);
-      return result.rows[0];
+      const reservaActualizada = result.rows[0];
+
+      // 🔹 Si la reserva fue confirmada, generar PDF y enviar email
+      if (nuevoEstado === 'confirmada') {
+        try {
+          // Obtener datos completos de la reserva para el PDF
+          const datosCompletos = await reservasService.getDatosCompletosReserva(reservaId);
+          
+          if (datosCompletos) {
+            // Generar el PDF
+            console.log('📄 Generando comprobante PDF...');
+            const pdfBuffer = await generarComprobantePDF(datosCompletos);
+            
+            // Enviar email con el PDF adjunto
+            console.log('📧 Enviando email con comprobante...');
+            await enviarEmailComprobanteReserva(datosCompletos, pdfBuffer);
+            
+            console.log('✅ Comprobante generado y enviado exitosamente');
+          }
+        } catch (pdfError) {
+          // Log del error pero no fallar la actualización de estado
+          console.error('⚠️ Error al generar/enviar comprobante PDF:', pdfError);
+          console.log('⚠️ La reserva fue confirmada pero hubo un problema con el comprobante');
+        }
+      }
+      
+      return reservaActualizada;
     } catch (error) {
       console.error('Error en updateEstadoReserva:', error);
       throw error;
     }
   },
+
+  // 🔹 NUEVO: Obtener datos completos de una reserva para el PDF
+  getDatosCompletosReserva: async (reservaId) => {
+  const query = `
+    SELECT 
+      r.*,
+      s.nombre as salon_nombre,
+      s.direccion as salon_direccion,
+      s.provincia as salon_provincia,
+      s.localidad as salon_localidad,
+      s.departamento as salon_departamento,
+      u.nombre || ' ' || u.apellido as cliente_nombre,
+      u.email as cliente_email,  -- ✅ Ya está bien
+      u.telefono as cliente_telefono,
+      t.nombre as turno_nombre
+    FROM reservas r
+    INNER JOIN salones s ON r.salon_id = s.id
+    INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
+    LEFT JOIN turnos_salon t ON r.turno_id = t.id
+    WHERE r.id = $1
+  `;
+  
+  try {
+    const result = await pool.query(query, [reservaId]);
+    const datos = result.rows[0];
+    
+    // 🔹 IMPORTANTE: Mapear los campos para que coincidan con lo que espera el email
+    if (datos) {
+      return {
+        ...datos,
+        // Asegurar que estos campos existan con los nombres correctos
+        clienteEmail: datos.cliente_email,
+        clienteNombre: datos.cliente_nombre,
+        clienteTelefono: datos.cliente_telefono,
+        salonNombre: datos.salon_nombre,
+        salonDireccion: datos.salon_direccion,
+        salonProvincia: datos.salon_provincia,
+        salonLocalidad: datos.salon_localidad
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error('Error en getDatosCompletosReserva:', error);
+    throw error;
+  }
+},
 
   // Obtener estadísticas de reservas para el dashboard
   getEstadisticasReservas: async (propietarioId) => {
@@ -203,7 +280,7 @@ export const reservasService = {
     }
   },
 
-  // 🔹 CREAR NUEVA RESERVA CON ENVÍO DE EMAILS
+  // Crear nueva reserva con envío de emails
   createReserva: async (reservaData) => {
     const query = `
       INSERT INTO reservas (
@@ -265,7 +342,7 @@ export const reservasService = {
       
       const nuevaReserva = result.rows[0];
 
-      // 🔹 Obtener información para los emails
+      // Obtener información para los emails
       const infoQuery = `
         SELECT 
           s.nombre as salon_nombre,
@@ -287,7 +364,7 @@ export const reservasService = {
         const info = infoResult.rows[0];
         const horario = `${hora_inicio} - ${hora_fin}`;
         
-        // 🔹 Enviar email al propietario
+        // Enviar email al propietario
         enviarEmailNuevaReserva({
           propietarioEmail: info.propietario_email,
           propietarioNombre: info.propietario_nombre,
@@ -304,7 +381,7 @@ export const reservasService = {
           console.error('Error al enviar email al propietario:', error);
         });
         
-        // 🔹 Enviar email al cliente
+        // Enviar email al cliente
         enviarEmailConfirmacionCliente({
           clienteEmail: info.cliente_email,
           clienteNombre: info.cliente_nombre,
@@ -367,7 +444,8 @@ export const reservasService = {
     }
   },
 
-  // Obtener disponibilidad de un día específico
+  // ... (mantener el resto de las funciones: getDisponibilidadDia, getFechasOcupadas, getReservasSalonMes)
+
   getDisponibilidadDia: async (salonId, fecha) => {
     const query = `
       SELECT 
@@ -418,7 +496,6 @@ export const reservasService = {
     }
   },
 
-  // Obtener fechas ocupadas de un salón en un rango
   getFechasOcupadas: async (salonId, fechaInicio, fechaFin) => {
     const query = `
       SELECT DISTINCT fecha_evento
@@ -438,7 +515,6 @@ export const reservasService = {
     }
   },
 
-  // Obtener reservas de un salón en un mes específico
   getReservasSalonMes: async (salonId, año, mes, propietarioId) => {
     const verificarQuery = `
       SELECT id FROM salones WHERE id = $1 AND usuario_id = $2

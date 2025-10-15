@@ -12,7 +12,7 @@ const getAuthHeaders = () => {
 export const reservasApi = {
   // ===== FUNCIONES PARA CLIENTES =====
   
-  // Crear nueva reserva
+  // Crear nueva reserva - ✅ CORRECTA
   createReserva: async (reservaData) => {
     const response = await fetch(`${API_BASE_URL}/reservas`, {
       method: 'POST',
@@ -40,9 +40,9 @@ export const reservasApi = {
     return response.json();
   },
 
-  // Obtener mis reservas como cliente
+  // Obtener mis reservas como cliente - ✅ CORREGIDA
   getReservasCliente: async () => {
-    const response = await fetch(`${API_BASE_URL}/reservas/cliente/mis-reservas`, {
+    const response = await fetch(`${API_BASE_URL}/reservas/mis-reservas`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -57,10 +57,10 @@ export const reservasApi = {
     return response.json();
   },
 
-  // Obtener disponibilidad de un salón en una fecha específica
+  // Obtener disponibilidad de un salón en una fecha específica - ✅ CORREGIDA
   getDisponibilidadSalon: async (salonId, fecha) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/reservas/disponibilidad/${salonId}/${fecha}`, {
+      const response = await fetch(`${API_BASE_URL}/reservas/salon/${salonId}/disponibilidad/${fecha}`, {
         method: 'GET',
         headers: getAuthHeaders()
       });
@@ -91,14 +91,14 @@ export const reservasApi = {
     }
   },
 
-  // NUEVO: Obtener fechas ocupadas de un salón
+  // NUEVO: Obtener fechas ocupadas de un salón - ✅ CORREGIDA
   getFechasOcupadas: async (salonId, fechaInicio, fechaFin) => {
     const params = new URLSearchParams({
       fechaInicio,
       fechaFin
     });
 
-    const response = await fetch(`${API_BASE_URL}/reservas/fechas-ocupadas/${salonId}?${params}`, {
+    const response = await fetch(`${API_BASE_URL}/reservas/salon/${salonId}/fechas-ocupadas?${params}`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -113,9 +113,9 @@ export const reservasApi = {
 
   // ===== FUNCIONES PARA PROPIETARIOS =====
 
-  // Obtener todas las reservas del propietario
+  // Obtener todas las reservas del propietario - ✅ CORREGIDA
   getReservasPropietario: async () => {
-    const response = await fetch(`${API_BASE_URL}/reservas/propietario/mis-reservas`, {
+    const response = await fetch(`${API_BASE_URL}/reservas/propietario/reservas`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -130,7 +130,7 @@ export const reservasApi = {
     return response.json();
   },
 
-  // Obtener una reserva específica por ID
+  // Obtener una reserva específica por ID - ✅ CORRECTA
   getReservaById: async (id) => {
     const response = await fetch(`${API_BASE_URL}/reservas/${id}`, {
       method: 'GET',
@@ -150,10 +150,10 @@ export const reservasApi = {
     return response.json();
   },
 
-  // Actualizar estado de una reserva
+  // Actualizar estado de una reserva - ✅ CORREGIDA
   updateEstadoReserva: async (id, estado) => {
-    const response = await fetch(`${API_BASE_URL}/reservas/${id}/estado`, {
-      method: 'PUT',
+    const response = await fetch(`${API_BASE_URL}/reservas/propietario/reservas/${id}/estado`, {
+      method: 'PATCH', // Cambiado a PATCH para coincidir con el backend
       headers: getAuthHeaders(),
       body: JSON.stringify({ estado })
     });
@@ -175,7 +175,7 @@ export const reservasApi = {
     return response.json();
   },
 
-  // Obtener estadísticas de reservas
+  // Obtener estadísticas de reservas - ✅ CORRECTA
   getEstadisticasReservas: async () => {
     const response = await fetch(`${API_BASE_URL}/reservas/propietario/estadisticas`, {
       method: 'GET',
@@ -189,9 +189,9 @@ export const reservasApi = {
     return response.json();
   },
 
-  // Obtener reservas próximas
+  // Obtener reservas próximas - ✅ CORRECTA
   getReservasProximas: async (limite = 5) => {
-    const response = await fetch(`${API_BASE_URL}/reservas/propietario/proximas?limite=${limite}`, {
+    const response = await fetch(`${API_BASE_URL}/reservas/propietario/reservas-proximas?limite=${limite}`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -203,7 +203,7 @@ export const reservasApi = {
     return response.json();
   },
 
-  // Verificar disponibilidad de un salón (para propietarios)
+  // Verificar disponibilidad de un salón (para propietarios) - ✅ CORRECTA
   verificarDisponibilidad: async (salonId, fechaEvento, horaInicio, horaFin) => {
     const params = new URLSearchParams({
       salonId: salonId.toString(),
@@ -212,7 +212,7 @@ export const reservasApi = {
       horaFin
     });
 
-    const response = await fetch(`${API_BASE_URL}/reservas/verificar-disponibilidad?${params}`, {
+    const response = await fetch(`${API_BASE_URL}/reservas/propietario/verificar-disponibilidad?${params}`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -228,9 +228,9 @@ export const reservasApi = {
     return response.json();
   },
 
-  // NUEVO: Obtener reservas de un salón en un mes específico
+  // NUEVO: Obtener reservas de un salón en un mes específico - ✅ CORREGIDA
   getReservasSalonMes: async (salonId, año, mes) => {
-    const response = await fetch(`${API_BASE_URL}/reservas/salon/${salonId}/mes/${año}/${mes}`, {
+    const response = await fetch(`${API_BASE_URL}/reservas/propietario/salon/${salonId}/reservas/${año}/${mes}`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -244,5 +244,72 @@ export const reservasApi = {
     }
 
     return response.json();
+  }, 
+
+  // NUEVO: Descargar comprobante PDF - ✅ CORRECTA
+  descargarComprobantePDF: async (reservaId) => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_BASE_URL}/reservas/${reservaId}/comprobante/descargar`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Error al descargar el comprobante');
+      }
+
+      // Obtener el blob del PDF
+      const blob = await response.blob();
+      
+      // Crear URL temporal y descargar
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Comprobante_Reserva_${reservaId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      return { success: true };
+    } catch (error) {
+      console.error('Error al descargar comprobante:', error);
+      throw error;
+    }
+  },
+
+  // NUEVO: Re-enviar comprobante por email - ✅ CORRECTA
+  reenviarComprobante: async (reservaId) => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_BASE_URL}/reservas/${reservaId}/comprobante/reenviar`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Error al re-enviar el comprobante');
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error al re-enviar comprobante:', error);
+      throw error;
+    }
   }
-};
+
+}; 
+
+export const descargarComprobantePDF = reservasApi.descargarComprobantePDF;
+export const reenviarComprobante = reservasApi.reenviarComprobante;

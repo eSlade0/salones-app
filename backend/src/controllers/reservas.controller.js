@@ -86,7 +86,7 @@ export const createReserva = async (req, res) => {
       precio_total,
       horas_extension: horas_extension || 0,
       precio_extension: precio_extension || 0,
-      estado: 'pendiente',
+      estado: 'pendiente_pago',
       mensaje: mensaje || '' // 🔹 Pasar mensaje al servicio
     });
 
@@ -319,7 +319,160 @@ export const getReservasSalonMes = async (req, res) => {
     if (error.message === 'Salón no encontrado o no tienes permisos') {
       return res.status(403).json({ error: error.message });
     }
+
+
     
     res.status(500).json({ error: error.message });
+  }
+};
+
+export const descargarComprobantePDF = async (req, res) => {
+  try {
+    const reservaId = req.params.id;
+    const usuarioId = req.user.id;
+    
+    // Verificar que la reserva existe y pertenece al usuario o es el propietario
+    const verificarQuery = `
+      SELECT 
+        r.id,
+        r.estado,
+        r.usuario_id,
+        s.usuario_id as propietario_id
+      FROM reservas r
+      INNER JOIN salones s ON r.salon_id = s.id
+      WHERE r.id = $1
+    `;
+    
+    const { pool } = await import('../db.js');
+    const verificarResult = await pool.query(verificarQuery, [reservaId]);
+    
+    if (verificarResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Reserva no encontrada' });
+    }
+    
+    const reserva = verificarResult.rows[0];
+    
+    // Verificar permisos: debe ser el cliente o el propietario
+    if (reserva.usuario_id !== usuarioId && reserva.propietario_id !== usuarioId) {
+      return res.status(403).json({ 
+        error: 'No tienes permisos para descargar este comprobante' 
+      });
+    }
+    
+    // Solo se puede descargar si está confirmada, pagada o completada
+    const estadosPermitidos = ['confirmada', 'pagada', 'completada'];
+    if (!estadosPermitidos.includes(reserva.estado)) {
+      return res.status(400).json({ 
+        error: 'El comprobante solo está disponible para reservas confirmadas' 
+      });
+    }
+    
+    // Obtener datos completos de la reserva
+    const { reservasService } = await import('../services/reservas.service.js');
+    const datosCompletos = await reservasService.getDatosCompletosReserva(reservaId);
+    
+    if (!datosCompletos) {
+      return res.status(404).json({ error: 'No se pudieron obtener los datos de la reserva' });
+    }
+    
+    // Generar el PDF
+    const { generarComprobantePDF } = await import('../services/pdf.service.js');
+    const pdfBuffer = await generarComprobantePDF(datosCompletos);
+    
+    // Configurar headers para descarga
+    const nombreArchivo = `Comprobante_${datosCompletos.codigo_reserva || 'Reserva_' + reservaId}.pdf`;
+    
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    
+    // Enviar el PDF
+    res.send(pdfBuffer);
+    
+    console.log(`✅ Comprobante descargado: ${nombreArchivo}`);
+    
+  } catch (error) {
+    console.error('Error en descargarComprobantePDF:', error);
+    res.status(500).json({ 
+      error: 'Error al generar el comprobante',
+      details: error.message 
+    });
+  }
+};
+
+/**
+ * 🆕 Re-enviar comprobante por email
+ * Permite al cliente solicitar el envío nuevamente del PDF
+ */
+export const reenviarComprobante = async (req, res) => {
+  try {
+    const reservaId = req.params.id;
+    const usuarioId = req.user.id;
+    
+    // Verificar que la reserva existe y pertenece al usuario
+    const verificarQuery = `
+      SELECT 
+        r.id,
+        r.estado,
+        r.usuario_id
+      FROM reservas r
+      WHERE r.id = $1 AND r.usuario_id = $2
+    `;
+    
+    const { pool } = await import('../db.js');
+    const verificarResult = await pool.query(verificarQuery, [reservaId, usuarioId]);
+    
+    if (verificarResult.rows.length === 0) {
+      return res.status(404).json({ 
+        error: 'Reserva no encontrada o no tienes permisos' 
+      });
+    }
+    
+    const reserva = verificarResult.rows[0];
+    
+    // Solo se puede re-enviar si está confirmada, pagada o completada
+    const estadosPermitidos = ['confirmada', 'pagada', 'completada'];
+    if (!estadosPermitidos.includes(reserva.estado)) {
+      return res.status(400).json({ 
+        error: 'El comprobante solo está disponible para reservas confirmadas' 
+      });
+    }
+    
+    // Obtener datos completos de la reserva
+    const { reservasService } = await import('../services/reservas.service.js');
+    const datosCompletos = await reservasService.getDatosCompletosReserva(reservaId);
+    
+    if (!datosCompletos) {
+      return res.status(404).json({ error: 'No se pudieron obtener los datos de la reserva' });
+    }
+    
+    // Generar el PDF
+    const { generarComprobantePDF } = await import('../services/pdf.service.js');
+    const pdfBuffer = await generarComprobantePDF(datosCompletos);
+    
+    // Enviar por email
+    const { enviarEmailComprobanteReserva } = await import('../services/email.service.js');
+    const resultado = await enviarEmailComprobanteReserva(datosCompletos, pdfBuffer);
+    
+    if (resultado.success) {
+      res.json({ 
+        message: 'Comprobante enviado exitosamente a tu email',
+        email: datosCompletos.cliente_email
+      });
+    } else {
+      res.status(500).json({ 
+        error: 'Error al enviar el comprobante',
+        details: resultado.error
+      });
+    }
+    
+    console.log(`✅ Comprobante re-enviado para reserva ${reservaId}`);
+    
+  } catch (error) {
+    console.error('Error en reenviarComprobante:', error);
+    res.status(500).json({ 
+      error: 'Error al re-enviar el comprobante',
+      details: error.message 
+    });
   }
 };

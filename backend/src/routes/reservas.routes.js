@@ -1,6 +1,10 @@
-import express from 'express';
+import { Router } from 'express';
+import { verifyToken } from '../middlewares/authMiddleware.js';
 import {
-  // Endpoints para propietarios
+  createReserva,
+  getReservasCliente,
+  getDisponibilidadSalon,
+  getFechasOcupadas,
   getReservasByPropietario,
   getReservaById,
   updateEstadoReserva,
@@ -8,57 +12,32 @@ import {
   getReservasProximas,
   verificarDisponibilidad,
   getReservasSalonMes,
- 
-  // Endpoints para clientes
-  createReserva,
-  getReservasCliente,
-  getDisponibilidadSalon,
-  getFechasOcupadas
+  // 🆕 Nuevas funciones para comprobantes
+  descargarComprobantePDF,
+  reenviarComprobante
 } from '../controllers/reservas.controller.js';
-import { verifyToken } from '../middlewares/authMiddleware.js';
 
-const router = express.Router();
+const router = Router();
 
-// Todas las rutas requieren autenticación
-router.use(verifyToken);
+// ===== RUTAS PÚBLICAS =====
+router.get('/salon/:salonId/disponibilidad/:fecha', getDisponibilidadSalon);
+router.get('/salon/:salonId/fechas-ocupadas', getFechasOcupadas);
 
-// ===== RUTAS PARA PROPIETARIOS (PRIMERO - MÁS ESPECÍFICAS) =====
+// ===== RUTAS PROTEGIDAS (CLIENTES) =====
+router.post('/', verifyToken, createReserva);
+router.get('/mis-reservas', verifyToken, getReservasCliente);
 
-// Obtener estadísticas de reservas
-router.get('/propietario/estadisticas', getEstadisticasReservas);
+// 🆕 RUTAS PARA COMPROBANTES (tanto cliente como propietario pueden descargar)
+router.get('/:id/comprobante/descargar', verifyToken, descargarComprobantePDF);
+router.post('/:id/comprobante/reenviar', verifyToken, reenviarComprobante);
 
-// Obtener reservas próximas
-router.get('/propietario/proximas', getReservasProximas);
-
-// Obtener todas las reservas del propietario
-router.get('/propietario/mis-reservas', getReservasByPropietario);
-
-// Verificar disponibilidad (para propietarios)
-router.get('/verificar-disponibilidad', verificarDisponibilidad);
-
-// Obtener reservas de un salón en un mes específico (para calendario)
-router.get('/salon/:salonId/mes/:año/:mes', getReservasSalonMes);
-
-// ===== RUTAS PARA CLIENTES =====
-
-// Obtener mis reservas (como cliente)
-router.get('/cliente/mis-reservas', getReservasCliente);
-
-// Obtener disponibilidad de un salón en una fecha específica
-router.get('/disponibilidad/:salonId/:fecha', getDisponibilidadSalon);
-
-// Obtener fechas ocupadas de un salón (para calendario público)
-router.get('/fechas-ocupadas/:salonId', getFechasOcupadas);
-
-// Crear nueva reserva
-router.post('/', createReserva);
-
-// ===== RUTAS COMUNES (AL FINAL - MÁS GENÉRICAS) =====
-
-// Actualizar estado de una reserva (solo propietarios)
-router.put('/:id/estado', updateEstadoReserva);
-
-// Obtener una reserva específica
-router.get('/:id', getReservaById);
+// ===== RUTAS PROTEGIDAS (PROPIETARIOS) =====
+router.get('/propietario/reservas', verifyToken, getReservasByPropietario);
+router.get('/propietario/reservas/:id', verifyToken, getReservaById);
+router.patch('/propietario/reservas/:id/estado', verifyToken, updateEstadoReserva);
+router.get('/propietario/estadisticas', verifyToken, getEstadisticasReservas);
+router.get('/propietario/reservas-proximas', verifyToken, getReservasProximas);
+router.get('/propietario/verificar-disponibilidad', verifyToken, verificarDisponibilidad);
+router.get('/propietario/salon/:salonId/reservas/:año/:mes', verifyToken, getReservasSalonMes);
 
 export default router;
