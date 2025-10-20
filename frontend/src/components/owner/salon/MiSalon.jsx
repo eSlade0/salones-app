@@ -5,6 +5,7 @@ import SalonList from '../salon/SalonList';
 import SalonForm from '../salon/SalonForm';
 import SalonDetail from '../salon/SalonDetail';
 import ErrorAlert from '../salon/ErrorAlert';
+import { useServicios } from '../../../hooks/useServicios';
 
 const MiSalon = ({ user }) => {
   const [view, setView] = useState('list'); // 'list', 'create', 'detail', 'edit'
@@ -27,6 +28,10 @@ const MiSalon = ({ user }) => {
     marcarFotoPrincipal,
     cargarSalones
   } = useSalonesPropietario();
+  const { 
+    servicios, 
+    loading: loadingServicios 
+  } = useServicios();
 
   // Navegación entre vistas
 const handleViewChange = async (newView, salon = null) => {
@@ -117,7 +122,7 @@ const handleViewChange = async (newView, salon = null) => {
   };
 
   // Componente de loading
-  if (loading) {
+  if (loading || loadingServicios) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="text-center">
@@ -148,6 +153,7 @@ const handleViewChange = async (newView, salon = null) => {
         <SalonForm
           salon={isEditing ? salonActual : null}
           etiquetas={etiquetas}
+          serviciosDisponibles={servicios}
           isEditing={isEditing}
           onSubmit={isEditing ? handleUpdateSalon : handleCreateSalon}
           onCancel={() => {

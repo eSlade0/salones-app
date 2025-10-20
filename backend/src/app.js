@@ -11,7 +11,7 @@ import favoritosRoutes from './routes/favoritos.routes.js';
 import resenasRoutes from './routes/resenas.routes.js';
 import estadisticasRoutes from './routes/estadisticas.routes.js';
 import pagosRoutes from './routes/pagos.routes.js';
-
+import serviciosRoutes from './routes/servicios.routes.js';
 
 const app = express();
 
@@ -39,6 +39,7 @@ app.get('/health', async (_req, res) => {
 // Rutas
 app.use('/api/auth', authRouter);
 app.use('/api/salones', salonesRouter);
+app.use('/api/servicios', serviciosRoutes);
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 app.use('/api/upload', uploadRoutes);
 app.use('/api/reservas', reservasRoutes);

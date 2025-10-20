@@ -2,13 +2,19 @@ import { useState, useContext } from 'react';
 import { AuthContext } from '../../contexts/AuthContext';
 import ReservaModal from './ReservaModal';
 
-export default function Disponibilidad({ salonId, salon }) {
+export default function Disponibilidad({ salonId, salon, serviciosAdicionales }) {
   const { user } = useContext(AuthContext);
   const [showReservaModal, setShowReservaModal] = useState(false);
 
   const handleReservarClick = () => {
     setShowReservaModal(true);
   };
+
+  // Calcular total de servicios adicionales
+  const totalServiciosAdicionales = serviciosAdicionales?.reduce(
+    (sum, servicio) => sum + parseFloat(servicio.precio_adicional || 0), 
+    0
+  ) || 0;
 
   return (
     <>
@@ -20,11 +26,34 @@ export default function Disponibilidad({ salonId, salon }) {
         {/* Información de precios */}
         <div className="space-y-3 mb-6">
           <div className="flex justify-between items-center">
-            <span className="text-gray-600">Precio por hora:</span>
+            <span className="text-gray-600">Precio por turno desde:</span>
             <span className="text-xl font-semibold text-emerald-600">
               ${salon?.precio_base || 'Consultar'}
             </span>
           </div>
+          
+          {/* Mostrar servicios adicionales seleccionados */}
+          {serviciosAdicionales && serviciosAdicionales.length > 0 && (
+            <div className="bg-emerald-50 rounded-lg p-3 border border-emerald-200">
+              <p className="text-sm font-medium text-emerald-800 mb-2">
+                Servicios adicionales seleccionados:
+              </p>
+              <div className="space-y-1">
+                {serviciosAdicionales.map(servicio => (
+                  <div key={servicio.id} className="flex justify-between text-xs text-emerald-700">
+                    <span>• {servicio.nombre}</span>
+                    <span className="font-semibold">
+                      ${parseFloat(servicio.precio_adicional).toLocaleString('es-AR')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 pt-2 border-t border-emerald-200 flex justify-between text-sm font-semibold text-emerald-900">
+                <span>Total adicional:</span>
+                <span>${totalServiciosAdicionales.toLocaleString('es-AR')}</span>
+              </div>
+            </div>
+          )}
           
           {salon?.capacidad && (
             <div className="flex justify-between items-center">
@@ -106,6 +135,7 @@ export default function Disponibilidad({ salonId, salon }) {
         salon={salon}
         isOpen={showReservaModal}
         onClose={() => setShowReservaModal(false)}
+        serviciosAdicionales={serviciosAdicionales}
       />
     </>
   );

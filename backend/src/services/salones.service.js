@@ -171,57 +171,83 @@ export const salonesService = {
   }
 },
 
-  getSalonById: async (id) => {
-    const query = `
-      SELECT 
-        id,
-        usuario_id,
-        nombre,
-        provincia,
-        departamento,
-        localidad,
-        direccion,
-        descripcion,
-        capacidad,
-        precio_base,
-        lat,
-        lng,
-        created_at,
-        updated_at
-      FROM salones 
-      WHERE id = $1
-    `;
+ getSalonById: async (id) => {
+  const query = `
+    SELECT 
+      id,
+      usuario_id,
+      nombre,
+      provincia,
+      departamento,
+      localidad,
+      direccion,
+      descripcion,
+      capacidad,
+      precio_base,
+      lat,
+      lng,
+      tiene_estacionamiento,
+      politica_cancelacion,
+      normas_salon,
+      created_at,
+      updated_at
+    FROM salones 
+    WHERE id = $1
+  `;
+  
+  try {
+    const result = await pool.query(query, [id]);
+    const salon = result.rows[0];
     
-    try {
-      const result = await pool.query(query, [id]);
-      const salon = result.rows[0];
-      
-      if (!salon) return null;
-      
-      const etiquetasQuery = `
-        SELECT e.etiqueta_id, e.nombre
-        FROM etiquetas e
-        INNER JOIN salon_etiquetas se ON e.etiqueta_id = se.etiqueta_id
-        WHERE se.salon_id = $1
-      `;
-      const etiquetasResult = await pool.query(etiquetasQuery, [id]);
-      salon.etiquetas = etiquetasResult.rows;
-      
-      const fotosQuery = `
-        SELECT id, url, es_principal, orden
-        FROM salon_fotos
-        WHERE salon_id = $1
-        ORDER BY es_principal DESC, orden ASC
-      `;
-      const fotosResult = await pool.query(fotosQuery, [id]);
-      salon.fotos = fotosResult.rows;
-      
-      return salon;
-    } catch (error) {
-      console.error('Error en getSalonById:', error);
-      throw error;
-    }
-  },
+    if (!salon) return null;
+    
+    // Obtener etiquetas
+    const etiquetasQuery = `
+      SELECT e.etiqueta_id, e.nombre
+      FROM etiquetas e
+      INNER JOIN salon_etiquetas se ON e.etiqueta_id = se.etiqueta_id
+      WHERE se.salon_id = $1
+    `;
+    const etiquetasResult = await pool.query(etiquetasQuery, [id]);
+    salon.etiquetas = etiquetasResult.rows;
+    
+    // Obtener fotos
+    const fotosQuery = `
+      SELECT id, url, es_principal, orden
+      FROM salon_fotos
+      WHERE salon_id = $1
+      ORDER BY es_principal DESC, orden ASC
+    `;
+    const fotosResult = await pool.query(fotosQuery, [id]);
+    salon.fotos = fotosResult.rows;
+    
+    // Obtener servicios
+    const serviciosQuery = `
+      SELECT 
+        s.id,
+        s.nombre,
+        s.descripcion,
+        s.icono,
+        ss.es_incluido,
+        ss.precio_adicional
+      FROM servicios s
+      INNER JOIN salon_servicios ss ON s.id = ss.servicio_id
+      WHERE ss.salon_id = $1
+      ORDER BY ss.es_incluido DESC, s.nombre
+    `;
+    const serviciosResult = await pool.query(serviciosQuery, [id]);
+    
+    salon.servicios = {
+      incluidos: serviciosResult.rows.filter(s => s.es_incluido),
+      adicionales: serviciosResult.rows.filter(s => !s.es_incluido)
+    };
+    
+    return salon;
+  } catch (error) {
+    console.error('Error en getSalonById:', error);
+    throw error;
+  }
+},
 
   getSalonesByPropietario: async (usuarioId) => {
     const query = `
@@ -268,38 +294,8 @@ export const salonesService = {
   },
 
   createSalon: async (salonData) => {
-    const query = `
-      INSERT INTO salones (
-        usuario_id,
-        nombre,
-        provincia,
-        departamento,
-        localidad,
-        direccion,
-        descripcion,
-        capacidad,
-        precio_base,
-        lat,
-        lng
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-      RETURNING 
-        id,
-        usuario_id,
-        nombre,
-        provincia,
-        departamento,
-        localidad,
-        direccion,
-        descripcion,
-        capacidad,
-        precio_base,
-        lat,
-        lng,
-        created_at,
-        updated_at
-    `;
-
-    const {
+  const query = `
+    INSERT INTO salones (
       usuario_id,
       nombre,
       provincia,
@@ -310,30 +306,55 @@ export const salonesService = {
       capacidad,
       precio_base,
       lat,
-      lng
-    } = salonData;
+      lng,
+      tiene_estacionamiento,
+      politica_cancelacion,
+      normas_salon
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+    RETURNING *
+  `;
 
-    try {
-      const result = await pool.query(query, [
-        usuario_id,
-        nombre,
-        provincia,
-        departamento,
-        localidad,
-        direccion || null,
-        descripcion || null,
-        parseInt(capacidad),
-        parseFloat(precio_base),
-        lat || null,
-        lng || null
-      ]);
-      
-      return result.rows[0];
-    } catch (error) {
-      console.error('Error en createSalon:', error);
-      throw error;
-    }
-  },
+  const {
+    usuario_id,
+    nombre,
+    provincia,
+    departamento,
+    localidad,
+    direccion,
+    descripcion,
+    capacidad,
+    precio_base,
+    lat,
+    lng,
+    tiene_estacionamiento,
+    politica_cancelacion,
+    normas_salon
+  } = salonData;
+
+  try {
+    const result = await pool.query(query, [
+      usuario_id,
+      nombre,
+      provincia,
+      departamento,
+      localidad,
+      direccion || null,
+      descripcion || null,
+      parseInt(capacidad),
+      parseFloat(precio_base),
+      lat || null,
+      lng || null,
+      tiene_estacionamiento || false,
+      politica_cancelacion || null,
+      normas_salon || null
+    ]);
+    
+    return result.rows[0];
+  } catch (error) {
+    console.error('Error en createSalon:', error);
+    throw error;
+  }
+},
 
   updateSalon: async (salonId, salonData) => {
     const campos = [];
@@ -341,25 +362,28 @@ export const salonesService = {
     let paramCount = 1;
 
     const camposPermitidos = [
-      'nombre', 'provincia', 'departamento', 'localidad', 
-      'direccion', 'descripcion', 'capacidad', 'precio_base', 'lat', 'lng'
-    ];
+  'nombre', 'provincia', 'departamento', 'localidad', 
+  'direccion', 'descripcion', 'capacidad', 'precio_base', 'lat', 'lng',
+  'tiene_estacionamiento', 'politica_cancelacion', 'normas_salon'
+];
 
     camposPermitidos.forEach(campo => {
-      if (salonData[campo] !== undefined) {
-        campos.push(`${campo} = $${paramCount}`);
-        
-        if (campo === 'capacidad') {
-          valores.push(parseInt(salonData[campo]));
-        } else if (campo === 'precio_base') {
-          valores.push(parseFloat(salonData[campo]));
-        } else {
-          valores.push(salonData[campo]);
-        }
-        
-        paramCount++;
-      }
-    });
+  if (salonData[campo] !== undefined) {
+    campos.push(`${campo} = $${paramCount}`);
+    
+    if (campo === 'capacidad') {
+      valores.push(parseInt(salonData[campo]));
+    } else if (campo === 'precio_base') {
+      valores.push(parseFloat(salonData[campo]));
+    } else if (campo === 'tiene_estacionamiento') {
+      valores.push(Boolean(salonData[campo]));
+    } else {
+      valores.push(salonData[campo]);
+    }
+    
+    paramCount++;
+  }
+});
 
     campos.push(`updated_at = NOW()`);
 

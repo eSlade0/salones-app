@@ -1,4 +1,5 @@
 // src/pages/DetallesSalones.jsx
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSalonDetalle } from "../hooks/useSalonDetalle";
 import Galeria from "../components/detalle/Galeria";
@@ -13,6 +14,9 @@ export default function SalonDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { salon, loading, error } = useSalonDetalle(id);
+  
+  // Estado para servicios adicionales seleccionados
+  const [serviciosSeleccionados, setServiciosSeleccionados] = useState([]);
 
   // Estado de carga
   if (loading) {
@@ -94,7 +98,10 @@ export default function SalonDetalle() {
             </section>
           )}
           
-          <Servicios salon={salon} />
+          <Servicios 
+            salon={salon} 
+            onServiciosChange={setServiciosSeleccionados}
+          />
           
           {/* Componente de reseñas actualizado - ahora recibe salonId */}
           <Resenas salonId={id} />
@@ -103,7 +110,11 @@ export default function SalonDetalle() {
         {/* Columna derecha (Contacto + Disponibilidad) */}
         <div className="lg:col-span-1 space-y-6">
           <ContactoDirecto salon={salon} />
-          <Disponibilidad salonId={salon.id} salon={salon} />
+          <Disponibilidad 
+            salonId={salon.id} 
+            salon={salon}
+            serviciosAdicionales={serviciosSeleccionados}
+          />
         </div>
       </div>
     </div>

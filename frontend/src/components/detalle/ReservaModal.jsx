@@ -7,7 +7,7 @@ import SelectorTurnos from "../owner/salon/SelectorTurnos";
 import ResumenReserva from './ResumenReserva';
 import CheckoutMP from './CheckoutMP';
 
-export default function ReservaModal({ salon, isOpen, onClose }) {
+export default function ReservaModal({ salon, isOpen, onClose, serviciosAdicionales }) {
   const { user } = useContext(AuthContext);
   const { crearReserva, loading: creatingReserva, error: reservaError } = useReservas();
   const { turnosDisponibles, loading: loadingTurnos, error: turnosError, fetchTurnosDisponibles } = useTurnosDisponibles(salon?.id);
@@ -17,9 +17,9 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
   const [selectedTurno, setSelectedTurno] = useState(null);
   const [horasExtension, setHorasExtension] = useState(0);
   const [reservaData, setReservaData] = useState(null);
-  const [reservaCreada, setReservaCreada] = useState(null); // 🆕 Guardar reserva creada
+  const [reservaCreada, setReservaCreada] = useState(null);
   const [success, setSuccess] = useState(false);
-  const [showCheckout, setShowCheckout] = useState(false); // 🆕 Mostrar checkout
+  const [showCheckout, setShowCheckout] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -52,10 +52,18 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
   const handleTurnoSelect = (turno) => {
     setSelectedTurno(turno);
     
+    // Calcular total de servicios adicionales
+    const totalServiciosAdicionales = (serviciosAdicionales || []).reduce(
+      (sum, s) => sum + parseFloat(s.precio_adicional || 0), 
+      0
+    );
+
+    // Calcular precio total
     let precioTotal = parseFloat(turno.precio);
     if (horasExtension > 0 && turno.precio_extension) {
       precioTotal += parseFloat(turno.precio_extension) * horasExtension;
     }
+    precioTotal += totalServiciosAdicionales;
 
     setReservaData({
       salon_id: salon.id,
@@ -66,7 +74,12 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
       precio_total: precioTotal,
       horas_extension: horasExtension,
       precio_extension: horasExtension > 0 ? parseFloat(turno.precio_extension) * horasExtension : 0,
-      estado: 'pendiente_pago' // 🆕 Estado inicial
+      estado: 'pendiente_pago',
+      servicios_adicionales: (serviciosAdicionales || []).map(s => ({
+        servicio_id: s.id,
+        nombre: s.nombre,
+        precio: parseFloat(s.precio_adicional)
+      }))
     });
     
     setStep(3);
@@ -74,10 +87,18 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
 
   useEffect(() => {
     if (selectedTurno && horasExtension >= 0) {
+      // Calcular total de servicios adicionales
+      const totalServiciosAdicionales = (serviciosAdicionales || []).reduce(
+        (sum, s) => sum + parseFloat(s.precio_adicional || 0), 
+        0
+      );
+
+      // Calcular precio total
       let precioTotal = parseFloat(selectedTurno.precio);
       if (horasExtension > 0 && selectedTurno.precio_extension) {
         precioTotal += parseFloat(selectedTurno.precio_extension) * horasExtension;
       }
+      precioTotal += totalServiciosAdicionales;
 
       setReservaData({
         salon_id: salon.id,
@@ -88,18 +109,22 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
         precio_total: precioTotal,
         horas_extension: horasExtension,
         precio_extension: horasExtension > 0 ? parseFloat(selectedTurno.precio_extension) * horasExtension : 0,
-        estado: 'pendiente_pago' // 🆕 Estado inicial
+        estado: 'pendiente_pago',
+        servicios_adicionales: (serviciosAdicionales || []).map(s => ({
+          servicio_id: s.id,
+          nombre: s.nombre,
+          precio: parseFloat(s.precio_adicional)
+        }))
       });
     }
-  }, [horasExtension, selectedTurno, selectedDate, salon?.id]);
+  }, [horasExtension, selectedTurno, selectedDate, salon?.id, serviciosAdicionales]);
 
-  // 🆕 Modificar la función de confirmación para crear reserva y mostrar pago
   const handleConfirmReserva = async () => {
     try {
       const resultado = await crearReserva(reservaData);
       setReservaCreada(resultado.reserva);
-      setShowCheckout(true); // Mostrar checkout en lugar de success
-      setStep(4); // Paso 4: Pago
+      setShowCheckout(true);
+      setStep(4);
     } catch (error) {
       console.error('Error al crear reserva:', error);
     }
@@ -128,22 +153,17 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
     onClose();
   };
 
-  // 🆕 Manejar éxito del pago
   const handlePagoExitoso = () => {
     setSuccess(true);
     setShowCheckout(false);
   };
 
-  // 🆕 Manejar cierre del checkout (sin completar pago)
   const handleCerrarCheckout = () => {
-    // La reserva ya fue creada, solo cerrar modal
     handleClose();
-    // Opcional: Mostrar mensaje de que puede completar el pago desde su perfil
   };
 
   if (!isOpen) return null;
 
-  // 🆕 Si está en checkout, mostrar solo el componente de pago
   if (showCheckout && reservaCreada) {
     return (
       <CheckoutMP
@@ -239,7 +259,6 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
             </div>
           ) : (
             <>
-              {/* 🆕 Stepper actualizado con 4 pasos */}
               <div className="flex items-center justify-center mb-6">
                 <div className="flex items-center space-x-4">
                   {[1, 2, 3].map((num) => (
@@ -298,7 +317,6 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
                     </button>
                   </div>
                   
-                  {/* 🆕 Info sobre el pago */}
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
                     <p className="text-sm text-blue-800">
                       <strong>💳 Siguiente paso:</strong> Después de confirmar, podrás elegir tu forma de pago
@@ -314,6 +332,7 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
                       precio_extension: horasExtension > 0 ? parseFloat(selectedTurno.precio_extension) * horasExtension : 0
                     }}
                     precioTotal={reservaData?.precio_total}
+                    serviciosAdicionales={serviciosAdicionales}
                     onConfirm={handleConfirmReserva}
                     loading={creatingReserva}
                     error={reservaError}

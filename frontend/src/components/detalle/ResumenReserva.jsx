@@ -2,7 +2,8 @@ export default function ResumenReserva({
   salon, 
   fechaEvento, 
   horario, 
-  precioTotal, 
+  precioTotal,
+  serviciosAdicionales,
   onConfirm, 
   loading, 
   error 
@@ -24,6 +25,14 @@ export default function ResumenReserva({
     const diffHoras = (fin - inicio) / (1000 * 60 * 60);
     return `${diffHoras} hora${diffHoras > 1 ? 's' : ''}`;
   };
+
+  // Calcular totales
+  const precioBase = horario?.precio || 0;
+  const precioExtension = horario?.precio_extension || 0;
+  const totalServicios = (serviciosAdicionales || []).reduce(
+    (sum, s) => sum + parseFloat(s.precio_adicional || 0), 
+    0
+  );
 
   return (
     <div className="space-y-6">
@@ -86,16 +95,34 @@ export default function ResumenReserva({
         <h4 className="font-medium text-gray-800 mb-3">Resumen de costos</h4>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-600">
-              Precio base 
-            </span>
-            <span>${precioTotal}</span>
+            <span className="text-gray-600">Precio base del turno</span>
+            <span>${precioBase.toLocaleString('es-AR')}</span>
           </div>
-          {/* Aquí podrías agregar descuentos, impuestos, etc. */}
+          
+          {horario?.horas_extension > 0 && (
+            <div className="flex justify-between text-blue-700">
+              <span>Extensión ({horario.horas_extension}h)</span>
+              <span>+ ${precioExtension.toLocaleString('es-AR')}</span>
+            </div>
+          )}
+          
+          {/* Servicios adicionales */}
+          {serviciosAdicionales && serviciosAdicionales.length > 0 && (
+            <div className="border-t pt-2 mt-2">
+              <p className="font-medium text-gray-700 mb-2">Servicios adicionales:</p>
+              {serviciosAdicionales.map(servicio => (
+                <div key={servicio.id} className="flex justify-between text-emerald-700 pl-2">
+                  <span>• {servicio.nombre}</span>
+                  <span>+ ${parseFloat(servicio.precio_adicional).toLocaleString('es-AR')}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          
           <div className="border-t pt-2 mt-2">
             <div className="flex justify-between font-semibold text-lg">
               <span>Total:</span>
-              <span className="text-emerald-600">${precioTotal}</span>
+              <span className="text-emerald-600">${precioTotal?.toLocaleString('es-AR')}</span>
             </div>
           </div>
         </div>

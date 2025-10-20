@@ -310,7 +310,7 @@ export const generarComprobantePDF = async (reservaData) => {
         doc.fontSize(12)
            .fillColor('#92400e')
            .font('Helvetica-Bold')
-           .text('💵 INFORMACIÓN DE SEÑA', 60, ySena + 12);
+           .text('INFORMACIÓN DE SEÑA', 60, ySena + 12);
 
         doc.font('Helvetica')
            .fontSize(10)
