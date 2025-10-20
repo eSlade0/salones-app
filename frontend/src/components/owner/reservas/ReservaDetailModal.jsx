@@ -45,6 +45,8 @@ const ReservaDetailModal = ({
   const getEstadoColor = (estado) => {
     const colores = {
       pendiente: 'text-yellow-600 bg-yellow-100',
+      pendiente_confirmacion: 'text-orange-600 bg-orange-100',
+      pendiente_pago: 'text-blue-600 bg-blue-100',
       confirmada: 'text-green-600 bg-green-100',
       cancelada: 'text-red-600 bg-red-100',
       completada: 'text-blue-600 bg-blue-100'
@@ -67,10 +69,11 @@ const ReservaDetailModal = ({
   const getAccionesDisponibles = () => {
     switch (reserva.estado) {
       case 'pendiente':
+      case 'pendiente_confirmacion':
         return [
           { 
-            accion: 'confirmada', 
-            texto: 'Confirmar Reserva', 
+            accion: 'pendiente_pago', 
+            texto: 'Confirmar y solicitar pago', 
             color: 'bg-green-600 hover:bg-green-700', 
             icon: Check 
           },
@@ -122,7 +125,7 @@ const ReservaDetailModal = ({
               <span className={`px-3 py-1 text-sm font-medium rounded-full ${getEstadoColor(reserva.estado)}`}>
                 {reserva.estado.charAt(0).toUpperCase() + reserva.estado.slice(1)}
               </span>
-              {reserva.estado === 'pendiente' && (
+              {(reserva.estado === 'pendiente' || reserva.estado === 'pendiente_confirmacion') && (
                 <div className="flex items-center gap-1 text-sm text-yellow-600">
                   <AlertTriangle className="w-4 h-4" />
                   <span>Requiere atención</span>

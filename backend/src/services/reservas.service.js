@@ -89,8 +89,8 @@ export const reservasService = {
       throw new Error('Reserva no encontrada o no tienes permisos');
     }
 
-    // Actualizar fecha de confirmación si el estado es 'confirmada'
-    const updateQuery = nuevoEstado === 'confirmada'
+    // Actualizar fecha de confirmación si el estado es 'pendiente_pago' (aprobar) o 'confirmada'
+    const updateQuery = nuevoEstado === 'pendiente_pago' || nuevoEstado === 'confirmada'
       ? `UPDATE reservas 
          SET estado = $1, fecha_confirmacion = NOW(), updated_at = NOW()
          WHERE id = $2
@@ -104,7 +104,7 @@ export const reservasService = {
       const result = await pool.query(updateQuery, [nuevoEstado, reservaId]);
       const reservaActualizada = result.rows[0];
 
-      // 🔹 Si la reserva fue confirmada, generar PDF y enviar email
+      // 🔹 Si la reserva fue confirmada (después del pago), generar PDF y enviar email
       if (nuevoEstado === 'confirmada') {
         try {
           // Obtener datos completos de la reserva para el PDF
@@ -186,7 +186,7 @@ export const reservasService = {
     const query = `
       SELECT 
         COUNT(*) as total_reservas,
-        COUNT(CASE WHEN estado = 'pendiente' THEN 1 END) as pendientes,
+        COUNT(CASE WHEN estado IN ('pendiente', 'pendiente_confirmacion', 'pendiente_pago') THEN 1 END) as pendientes,
         COUNT(CASE WHEN estado = 'confirmada' THEN 1 END) as confirmadas,
         COUNT(CASE WHEN estado = 'cancelada' THEN 1 END) as canceladas,
         COUNT(CASE WHEN estado = 'completada' THEN 1 END) as completadas,
@@ -225,7 +225,7 @@ export const reservasService = {
       WHERE s.usuario_id = $1 
         AND r.fecha_evento >= CURRENT_DATE 
         AND r.fecha_evento <= CURRENT_DATE + INTERVAL '7 days'
-        AND r.estado IN ('confirmada', 'pendiente')
+        AND r.estado IN ('confirmada', 'pendiente', 'pendiente_confirmacion', 'pendiente_pago')
       ORDER BY r.fecha_evento ASC, r.hora_inicio ASC
       LIMIT $2
     `;
@@ -245,7 +245,7 @@ export const reservasService = {
       SELECT id FROM reservas 
       WHERE salon_id = $1 
         AND fecha_evento = $2 
-        AND estado IN ('confirmada', 'pendiente')
+        AND estado IN ('confirmada', 'pendiente', 'pendiente_confirmacion', 'pendiente_pago')
     `;
     
     const params = [salonId, fechaEvento];
@@ -455,7 +455,7 @@ export const reservasService = {
       FROM reservas
       WHERE salon_id = $1 
         AND fecha_evento = $2 
-        AND estado IN ('confirmada', 'pendiente')
+        AND estado IN ('confirmada', 'pendiente', 'pendiente_confirmacion', 'pendiente_pago')
       ORDER BY hora_inicio ASC
     `;
     
@@ -502,7 +502,7 @@ export const reservasService = {
       FROM reservas
       WHERE salon_id = $1 
         AND fecha_evento BETWEEN $2 AND $3
-        AND estado IN ('confirmada', 'pendiente')
+        AND estado IN ('confirmada', 'pendiente', 'pendiente_confirmacion', 'pendiente_pago')
       ORDER BY fecha_evento ASC
     `;
     
