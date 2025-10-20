@@ -4,12 +4,14 @@ import { pool } from '../db.js';
 /**
  * Crear preferencia de pago para una reserva
  */
+/**
+ * Crear preferencia de pago para una reserva
+ */
 export const crearPreferenciaPago = async (req, res) => {
   try {
-    const { reservaId, tipoPago } = req.body; // tipoPago: 'seña' | 'total' | 'restante'
+    const { reservaId, tipoPago } = req.body;
     const usuarioId = req.user.id;
 
-    // Verificar que la reserva existe y pertenece al usuario
     const reservaQuery = `
       SELECT 
         r.*,
@@ -32,20 +34,24 @@ export const crearPreferenciaPago = async (req, res) => {
 
     const reserva = reservaResult.rows[0];
 
+    // 🔹 CAMBIO: Solo puede pagar si está en 'pendiente_pago' (propietario ya confirmó)
+    const estadosPermitidosPago = ['pendiente_pago', 'sena_pagada'];
+    if (!estadosPermitidosPago.includes(reserva.estado)) {
+      return res.status(400).json({ 
+        error: `No puedes pagar esta reserva. Estado actual: ${reserva.estado}. El propietario debe confirmar primero.`,
+        estadoActual: reserva.estado
+      });
+    }
+
     // Verificar opciones de pago según fecha
     const opcionesPago = mercadopagoService.calcularOpcionesPago(reserva.fecha_evento);
 
-    // Validar tipo de pago según días hasta el evento
+    // Validar tipo de pago
     if (opcionesPago.requierePagoCompleto && tipoPago === 'seña') {
       return res.status(400).json({
         error: 'Para reservas con menos de 10 días de anticipación se requiere pago completo',
         opcionesPago
       });
-    }
-
-    // Validar que no esté ya pagada
-    if (reserva.estado === 'pagada') {
-      return res.status(400).json({ error: 'Esta reserva ya está completamente pagada' });
     }
 
     // Validar pago de restante
@@ -55,7 +61,6 @@ export const crearPreferenciaPago = async (req, res) => {
       });
     }
 
-    // Preparar datos para la preferencia
     const preferenceData = {
       reservaId: reserva.id,
       salonNombre: reserva.salon_nombre,
@@ -68,10 +73,8 @@ export const crearPreferenciaPago = async (req, res) => {
       clienteNombre: reserva.cliente_nombre
     };
 
-    // Crear preferencia en Mercado Pago
     const preference = await mercadopagoService.crearPreferenciaPago(preferenceData);
 
-    // Guardar preferencia en BD
     await pool.query(
       `UPDATE reservas 
        SET external_payment_id = $1, updated_at = NOW() 

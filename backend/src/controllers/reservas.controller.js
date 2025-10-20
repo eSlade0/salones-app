@@ -86,7 +86,7 @@ export const createReserva = async (req, res) => {
       precio_total,
       horas_extension: horas_extension || 0,
       precio_extension: precio_extension || 0,
-      estado: 'pendiente_pago',
+      estado: 'pendiente_confirmacion',
       mensaje: mensaje || '' // 🔹 Pasar mensaje al servicio
     });
 
@@ -196,7 +196,7 @@ export const updateEstadoReserva = async (req, res) => {
     const propietarioId = req.user.id;
 
     // Validar estado
-    const estadosValidos = ['pendiente', 'confirmada', 'cancelada', 'completada'];
+    const estadosValidos = ['pendiente', 'pendiente_confirmacion', 'pendiente_pago', 'confirmada', 'cancelada', 'completada'];
     if (!estadosValidos.includes(estado)) {
       return res.status(400).json({ 
         error: `Estado inválido. Estados válidos: ${estadosValidos.join(', ')}` 

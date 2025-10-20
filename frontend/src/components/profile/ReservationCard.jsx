@@ -60,7 +60,7 @@ const ReservationCard = ({ reserva }) => {
   // Obtener badge de estado
   const getEstadoBadge = (estado) => {
     const styles = {
-      'pendiente_pago': 'bg-orange-100 text-orange-800 border-orange-200',
+      'pendiente_confirmacion': 'bg-orange-100 text-orange-800 border-orange-200',
       'sena_pagada': 'bg-yellow-100 text-yellow-800 border-yellow-200',
       'pagada': 'bg-green-100 text-green-800 border-green-200',
       'confirmada': 'bg-blue-100 text-blue-800 border-blue-200',
@@ -171,7 +171,23 @@ const ReservationCard = ({ reserva }) => {
 
   // Botones de acción según el estado
   const getActionButtons = (estado) => {
-    // Para reservas pendientes de pago
+    
+    if (estado === 'pendiente_confirmacion') {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button 
+        onClick={() => navigate(`/salones/${reserva.salon_id}`)}
+        className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
+      >
+        Ver Salón
+      </button>
+      <span className="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm">
+        ⏳ Esperando confirmación del propietario
+      </span>
+    </div>
+  );
+}
+// Para reservas pendientes de pago
     if (estado === 'pendiente_pago') {
       return (
         <div className="flex flex-wrap gap-2">

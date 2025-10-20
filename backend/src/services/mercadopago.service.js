@@ -10,9 +10,12 @@ const client = new MercadoPagoConfig({
 
 const preference = new Preference(client);
 const payment = new Payment(client);
+const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+const backendUrl = process.env.BACKEND_URL || 'http://localhost:4000';
 
 /**
- * Calcular si una reserva puede pagar con seña o debe pagar total
+ * 🔹 ACTUALIZADO: Calcular si una reserva puede pagar con seña o debe pagar total
+ * Basado en días hasta el evento
  */
 export const calcularOpcionesPago = (fechaEvento) => {
   const hoy = new Date();
@@ -38,7 +41,7 @@ export const crearPreferenciaPago = async (reservaData) => {
       precioTotal,
       montoSeña,
       porcentajeSeña,
-      tipoPago, // 'seña' o 'total'
+      tipoPago,
       clienteEmail,
       clienteNombre
     } = reservaData;
@@ -64,17 +67,12 @@ export const crearPreferenciaPago = async (reservaData) => {
         name: clienteNombre
       },
       back_urls: {
-        success: `${process.env.FRONTEND_URL}/pago-exitoso?reserva=${reservaId}`,
-        failure: `${process.env.FRONTEND_URL}/pago-fallido?reserva=${reservaId}`,
-        pending: `${process.env.FRONTEND_URL}/pago-pendiente?reserva=${reservaId}`
+        success: `${frontendUrl}/pago-exitoso?reserva=${reservaId}`,
+        failure: `${frontendUrl}/pago-fallido?reserva=${reservaId}`,
+        pending: `${frontendUrl}/pago-pendiente?reserva=${reservaId}`
       },
-      auto_return: 'approved',
       external_reference: `reserva_${reservaId}_${tipoPago}`,
-      notification_url: `${process.env.BACKEND_URL || 'http://localhost:4000'}/api/pagos/webhook`,
-      statement_descriptor: 'EVENTUM RESERVA',
-      expires: true,
-      expiration_date_from: new Date().toISOString(),
-      expiration_date_to: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() // 24 horas
+      notification_url: `${backendUrl}/api/pagos/webhook`
     };
 
     const result = await preference.create({ body });
@@ -139,7 +137,8 @@ export const registrarPago = async (pagoData) => {
 };
 
 /**
- * Actualizar estado de reserva según el pago
+ * 🔹 ACTUALIZADO: Actualizar estado de reserva según el pago
+ * Ahora solo puede pagarse si el propietario ya confirmó
  */
 export const actualizarEstadoReservaPorPago = async (reservaId, tipoPago, estadoPago) => {
   let nuevoEstado;
@@ -155,10 +154,12 @@ export const actualizarEstadoReservaPorPago = async (reservaId, tipoPago, estado
       updateFields.push(`fecha_limite_pago_completo = NOW() + INTERVAL '3 days'`);
       updateFields.push(`monto_pagado = monto_sena`);
     } else if (tipoPago === 'total') {
-      nuevoEstado = 'pagada';
+      // 🔹 CAMBIO: Cuando pagan total, la reserva se confirma automáticamente
+      nuevoEstado = 'confirmada';
       updateFields.push(`monto_pagado = precio_total`);
     } else if (tipoPago === 'restante') {
-      nuevoEstado = 'pagada';
+      // 🔹 CAMBIO: Cuando completan el pago de seña, la reserva se confirma
+      nuevoEstado = 'confirmada';
       updateFields.push(`monto_pagado = precio_total`);
     }
   } else if (estadoPago === 'pending') {
@@ -205,12 +206,41 @@ export const obtenerInfoPago = async (paymentId) => {
 };
 
 /**
- * Verificar pagos expirados (seña sin completar en 3 días)
+ * 🔹 NUEVO: Verificar reservas que quedaron pendientes de confirmación más de X días
+ * y devolver al estado anterior o expirar
  */
-export const verificarPagosExpirados = async () => {
+export const verificarReservasPendientesConfirmacion = async (diasLimite = 7) => {
   const query = `
     UPDATE reservas
     SET estado = 'expirada',
+        updated_at = NOW()
+    WHERE estado = 'pendiente_confirmacion'
+      AND created_at < NOW() - INTERVAL '${diasLimite} days'
+    RETURNING id, codigo_reserva
+  `;
+
+  try {
+    const result = await pool.query(query);
+    
+    if (result.rows.length > 0) {
+      console.log(`⚠️ ${result.rows.length} reserva(s) pendiente(s) expirada(s):`, 
+        result.rows.map(r => r.codigo_reserva).join(', '));
+    }
+    
+    return result.rows;
+  } catch (error) {
+    console.error('Error al verificar reservas pendientes:', error);
+    throw error;
+  }
+};
+
+/**
+ * 🔹 ACTUALIZADO: Verificar pagos de seña expirados (3 días sin completar)
+ */
+export const verificarPagosSeñaExpirados = async () => {
+  const query = `
+    UPDATE reservas
+    SET estado = 'pendiente_confirmacion',
         updated_at = NOW()
     WHERE estado = 'sena_pagada'
       AND fecha_limite_pago_completo < NOW()
@@ -221,13 +251,13 @@ export const verificarPagosExpirados = async () => {
     const result = await pool.query(query);
     
     if (result.rows.length > 0) {
-      console.log(`⚠️ ${result.rows.length} reserva(s) expirada(s):`, 
+      console.log(`⚠️ ${result.rows.length} seña(s) expirada(s):`, 
         result.rows.map(r => r.codigo_reserva).join(', '));
     }
     
     return result.rows;
   } catch (error) {
-    console.error('Error al verificar pagos expirados:', error);
+    console.error('Error al verificar seña expirada:', error);
     throw error;
   }
 };
@@ -261,6 +291,7 @@ export default {
   registrarPago,
   actualizarEstadoReservaPorPago,
   obtenerInfoPago,
-  verificarPagosExpirados,
+  verificarReservasPendientesConfirmacion,
+  verificarPagosSeñaExpirados,
   calcularMontoRestante
 };

@@ -49,6 +49,8 @@ const ReservasList = ({
   const getEstadoBadge = (estado) => {
     const badges = {
       pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      pendiente_confirmacion: 'bg-orange-100 text-orange-800 border-orange-200',
+      pendiente_pago: 'bg-blue-100 text-blue-800 border-blue-200',
       confirmada: 'bg-green-100 text-green-800 border-green-200',
       cancelada: 'bg-red-100 text-red-800 border-red-200',
       completada: 'bg-blue-100 text-blue-800 border-blue-200'
@@ -126,6 +128,8 @@ const ReservasList = ({
             >
               <option value="todas">Todas</option>
               <option value="pendiente">Pendientes</option>
+              <option value="pendiente_confirmacion">Pendientes Confirmación</option>
+              <option value="pendiente_pago">Pendientes Pago</option>
               <option value="confirmada">Confirmadas</option>
               <option value="cancelada">Canceladas</option>
               <option value="completada">Completadas</option>
@@ -260,14 +264,14 @@ const ReservaItem = ({
                   Ver detalles
                 </button>
                 
-                {reserva.estado === 'pendiente' && (
+                {(reserva.estado === 'pendiente' || reserva.estado === 'pendiente_confirmacion') && (
                   <>
                     <button
-                      onClick={() => handleCambiarEstado('confirmada')}
+                      onClick={() => handleCambiarEstado('pendiente_pago')}
                       className="flex items-center gap-2 w-full px-4 py-2 text-sm text-green-700 hover:bg-green-50"
                     >
                       <Check className="w-4 h-4" />
-                      Confirmar
+                      Confirmar y solicitar pago
                     </button>
                     <button
                       onClick={() => handleCambiarEstado('cancelada')}
