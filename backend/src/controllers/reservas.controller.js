@@ -86,7 +86,7 @@ export const createReserva = async (req, res) => {
       precio_total,
       horas_extension: horas_extension || 0,
       precio_extension: precio_extension || 0,
-      estado: 'pendiente_pago',
+      estado: 'pendiente_confirmacion',
       mensaje: mensaje || '' // 🔹 Pasar mensaje al servicio
     });
 

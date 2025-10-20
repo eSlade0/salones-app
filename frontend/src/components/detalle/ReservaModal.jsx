@@ -5,7 +5,6 @@ import { useTurnosDisponibles } from '../../hooks/useTurnos';
 import CalendarioReserva from './CalendarioReserva';
 import SelectorTurnos from "../owner/salon/SelectorTurnos";
 import ResumenReserva from './ResumenReserva';
-import CheckoutMP from './CheckoutMP';
 
 export default function ReservaModal({ salon, isOpen, onClose }) {
   const { user } = useContext(AuthContext);
@@ -17,9 +16,7 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
   const [selectedTurno, setSelectedTurno] = useState(null);
   const [horasExtension, setHorasExtension] = useState(0);
   const [reservaData, setReservaData] = useState(null);
-  const [reservaCreada, setReservaCreada] = useState(null); // 🆕 Guardar reserva creada
   const [success, setSuccess] = useState(false);
-  const [showCheckout, setShowCheckout] = useState(false); // 🆕 Mostrar checkout
 
   useEffect(() => {
     if (isOpen) {
@@ -28,9 +25,7 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
       setSelectedTurno(null);
       setHorasExtension(0);
       setReservaData(null);
-      setReservaCreada(null);
       setSuccess(false);
-      setShowCheckout(false);
     }
   }, [isOpen]);
 
@@ -66,7 +61,7 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
       precio_total: precioTotal,
       horas_extension: horasExtension,
       precio_extension: horasExtension > 0 ? parseFloat(turno.precio_extension) * horasExtension : 0,
-      estado: 'pendiente_pago' // 🆕 Estado inicial
+      estado: 'pendiente' // Estado inicial sin pago
     });
     
     setStep(3);
@@ -88,18 +83,16 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
         precio_total: precioTotal,
         horas_extension: horasExtension,
         precio_extension: horasExtension > 0 ? parseFloat(selectedTurno.precio_extension) * horasExtension : 0,
-        estado: 'pendiente_pago' // 🆕 Estado inicial
+        estado: 'pendiente' // Estado inicial sin pago
       });
     }
   }, [horasExtension, selectedTurno, selectedDate, salon?.id]);
 
-  // 🆕 Modificar la función de confirmación para crear reserva y mostrar pago
+  // Función simplificada: solo crear reserva sin pago
   const handleConfirmReserva = async () => {
     try {
-      const resultado = await crearReserva(reservaData);
-      setReservaCreada(resultado.reserva);
-      setShowCheckout(true); // Mostrar checkout en lugar de success
-      setStep(4); // Paso 4: Pago
+      await crearReserva(reservaData);
+      setSuccess(true);
     } catch (error) {
       console.error('Error al crear reserva:', error);
     }
@@ -122,43 +115,11 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
     setSelectedTurno(null);
     setHorasExtension(0);
     setReservaData(null);
-    setReservaCreada(null);
     setSuccess(false);
-    setShowCheckout(false);
     onClose();
   };
 
-  // 🆕 Manejar éxito del pago
-  const handlePagoExitoso = () => {
-    setSuccess(true);
-    setShowCheckout(false);
-  };
-
-  // 🆕 Manejar cierre del checkout (sin completar pago)
-  const handleCerrarCheckout = () => {
-    // La reserva ya fue creada, solo cerrar modal
-    handleClose();
-    // Opcional: Mostrar mensaje de que puede completar el pago desde su perfil
-  };
-
   if (!isOpen) return null;
-
-  // 🆕 Si está en checkout, mostrar solo el componente de pago
-  if (showCheckout && reservaCreada) {
-    return (
-      <CheckoutMP
-        reserva={{
-          ...reservaCreada,
-          salon_nombre: salon.nombre,
-          fecha_evento: selectedDate,
-          hora_inicio: selectedTurno?.hora_inicio,
-          hora_fin: selectedTurno?.hora_fin
-        }}
-        onClose={handleCerrarCheckout}
-        onSuccess={handlePagoExitoso}
-      />
-    );
-  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -166,7 +127,7 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
         <div className="flex items-center justify-between p-6 border-b">
           <div>
             <h2 className="text-2xl font-semibold text-gray-800">
-              {success ? '¡Reserva Exitosa!' : 'Reservar Salón'}
+              {success ? '¡Solicitud Enviada!' : 'Reservar Salón'}
             </h2>
             <p className="text-gray-600 mt-1">{salon?.nombre}</p>
           </div>
@@ -212,10 +173,10 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
                 </svg>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                ¡Pago completado exitosamente!
+                ¡Solicitud de reserva enviada!
               </h3>
               <p className="text-gray-600 mb-6">
-                Tu reserva ha sido pagada. El propietario la revisará pronto.
+                El propietario revisará tu solicitud y te notificará cuando sea confirmada.
               </p>
               <div className="bg-gray-50 rounded-lg p-4 mb-6">
                 <div className="text-sm text-gray-600 space-y-1">
@@ -228,9 +189,9 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
                   <p><strong>Total:</strong> ${reservaData?.precio_total}</p>
                 </div>
               </div>
-              <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mb-6">
-                <p className="text-sm text-emerald-800">
-                  ✅ Recibirás un email de confirmación con el comprobante en PDF
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                <p className="text-sm text-blue-800">
+                  📩 Recibirás un email cuando el propietario confirme tu reserva
                 </p>
               </div>
               <button onClick={handleClose} className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
@@ -239,7 +200,7 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
             </div>
           ) : (
             <>
-              {/* 🆕 Stepper actualizado con 4 pasos */}
+              {/* Stepper con solo 3 pasos */}
               <div className="flex items-center justify-center mb-6">
                 <div className="flex items-center space-x-4">
                   {[1, 2, 3].map((num) => (
@@ -298,10 +259,10 @@ export default function ReservaModal({ salon, isOpen, onClose }) {
                     </button>
                   </div>
                   
-                  {/* 🆕 Info sobre el pago */}
+                  {/* Información sobre el proceso */}
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
                     <p className="text-sm text-blue-800">
-                      <strong>💳 Siguiente paso:</strong> Después de confirmar, podrás elegir tu forma de pago
+                      <strong>📋 Proceso:</strong> El propietario confirmará tu reserva y luego podrás realizar el pago.
                     </p>
                   </div>
 
