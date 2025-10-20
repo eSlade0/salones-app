@@ -12,6 +12,7 @@ import resenasRoutes from './routes/resenas.routes.js';
 import estadisticasRoutes from './routes/estadisticas.routes.js';
 import pagosRoutes from './routes/pagos.routes.js';
 import serviciosRoutes from './routes/servicios.routes.js';
+import diasBloqueadosRoutes from './routes/diasBloqueados.routes.js';
 
 const app = express();
 
@@ -47,5 +48,6 @@ app.use('/api/favoritos', favoritosRoutes);
 app.use('/api/resenas', resenasRoutes);
 app.use('/api/estadisticas', estadisticasRoutes);
 app.use('/api/pagos', pagosRoutes);
+app.use('/api/dias-bloqueados', diasBloqueadosRoutes);
 
 export default app;

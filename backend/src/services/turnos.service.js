@@ -260,6 +260,19 @@ getTurnosDisponiblesPorFecha: async (salonId, fecha) => {
 
   console.log('🔍 getTurnosDisponiblesPorFecha:', { salonId, fecha, diaSemana });
 
+  // Verificar si la fecha está bloqueada
+  const fechaBloqueadaQuery = `
+    SELECT id FROM salon_dias_bloqueados 
+    WHERE salon_id = $1 AND fecha = $2
+  `;
+  
+  const fechaBloqueadaResult = await pool.query(fechaBloqueadaQuery, [salonId, fecha]);
+  
+  if (fechaBloqueadaResult.rows.length > 0) {
+    console.log('🚫 Fecha bloqueada, no hay turnos disponibles');
+    return []; // Si la fecha está bloqueada, no hay turnos disponibles
+  }
+
   // Primero intenta obtener todos los turnos del salón sin filtro de día
   const querySimple = `
     SELECT 

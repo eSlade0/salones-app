@@ -503,6 +503,14 @@ export const reservasService = {
       WHERE salon_id = $1 
         AND fecha_evento BETWEEN $2 AND $3
         AND estado IN ('confirmada', 'pendiente', 'pendiente_confirmacion', 'pendiente_pago')
+      
+      UNION
+      
+      SELECT DISTINCT fecha
+      FROM salon_dias_bloqueados
+      WHERE salon_id = $1 
+        AND fecha BETWEEN $2 AND $3
+      
       ORDER BY fecha_evento ASC
     `;
     
