@@ -5,6 +5,7 @@ import { useSalonDetalle } from "../hooks/useSalonDetalle";
 import Galeria from "../components/detalle/Galeria";
 import InfoGeneral from "../components/detalle/InfoGeneral";
 import Servicios from "../components/detalle/Servicios";
+import PoliticasNormas from "../components/detalle/PoliticasNormas";
 import Resenas from "../components/detalle/Resenas";
 import ContactoDirecto from "../components/detalle/ContactoDirecto";
 import Disponibilidad from "../components/detalle/Disponibilidad";
@@ -102,6 +103,8 @@ export default function SalonDetalle() {
             salon={salon} 
             onServiciosChange={setServiciosSeleccionados}
           />
+          
+          <PoliticasNormas salon={salon} />
           
           {/* Componente de reseñas actualizado - ahora recibe salonId */}
           <Resenas salonId={id} />
