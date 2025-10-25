@@ -15,7 +15,7 @@ export const createReserva = async (req, res) => {
       precio_total,
       horas_extension,
       precio_extension,
-      mensaje // 🔹 Campo para el email
+      mensaje
     } = req.body;
 
     // Validaciones básicas
@@ -75,7 +75,7 @@ export const createReserva = async (req, res) => {
       });
     }
 
-    // Crear la reserva (con mensaje incluido)
+    // Crear la reserva
     const nuevaReserva = await reservasService.createReserva({
       salon_id,
       usuario_id: clienteId,
@@ -87,7 +87,7 @@ export const createReserva = async (req, res) => {
       horas_extension: horas_extension || 0,
       precio_extension: precio_extension || 0,
       estado: 'pendiente_confirmacion',
-      mensaje: mensaje || '' // 🔹 Pasar mensaje al servicio
+      mensaje: mensaje || ''
     });
 
     res.status(201).json({
@@ -320,9 +320,133 @@ export const getReservasSalonMes = async (req, res) => {
       return res.status(403).json({ error: error.message });
     }
 
-
-    
     res.status(500).json({ error: error.message });
+  }
+};
+
+// 🆕 Crear reserva manual (solo para propietarios)
+export const createReservaManual = async (req, res) => {
+  try {
+    const {
+      salon_id,
+      fecha_evento,
+      hora_inicio,
+      hora_fin,
+      precio_total,
+      cliente_nombre,
+      cliente_email,
+      cliente_telefono,
+      notas
+    } = req.body;
+
+    const propietario_id = req.user.id;
+
+    // Validaciones básicas
+    if (!salon_id || !fecha_evento || !hora_inicio || !hora_fin || !precio_total || !cliente_nombre) {
+      return res.status(400).json({ 
+        error: 'Faltan campos obligatorios: salon_id, fecha_evento, hora_inicio, hora_fin, precio_total, cliente_nombre' 
+      });
+    }
+
+    // Validar que el salón pertenezca al propietario
+    const { pool } = await import('../db.js');
+    const salonResult = await pool.query(
+      'SELECT id, usuario_id FROM salones WHERE id = $1 AND usuario_id = $2',
+      [salon_id, propietario_id]
+    );
+
+    if (salonResult.rows.length === 0) {
+      return res.status(403).json({ 
+        error: 'No tienes permiso para crear reservas en este salón' 
+      });
+    }
+
+    // Validar que la fecha sea presente o futura
+    const fechaEvento = new Date(fecha_evento);
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    
+    if (fechaEvento < hoy) {
+      return res.status(400).json({ error: 'La fecha del evento debe ser actual o futura' });
+    }
+
+    // Validar horarios
+    if (hora_inicio >= hora_fin) {
+      return res.status(400).json({ error: 'La hora de inicio debe ser anterior a la hora de fin' });
+    }
+
+    // Verificar si el día está bloqueado
+    const diaBloqueadoResult = await pool.query(
+      'SELECT id FROM dias_bloqueados WHERE salon_id = $1 AND fecha = $2 AND activo = true',
+      [salon_id, fecha_evento]
+    );
+
+    if (diaBloqueadoResult.rows.length > 0) {
+      return res.status(400).json({ error: 'Este día está bloqueado' });
+    }
+
+    // Verificar si ya existe una reserva activa para ese día
+    const reservaExistenteResult = await pool.query(
+      `SELECT id FROM reservas 
+       WHERE salon_id = $1 
+       AND fecha_evento = $2 
+       AND estado IN ('pendiente', 'pendiente_confirmacion', 'confirmada')`,
+      [salon_id, fecha_evento]
+    );
+
+    if (reservaExistenteResult.rows.length > 0) {
+      return res.status(409).json({ 
+        error: 'Ya existe una reserva activa para este día en este salón' 
+      });
+    }
+
+    // Crear la reserva manual con ambos campos: estado y estado_pago
+    const insertQuery = `
+      INSERT INTO reservas 
+      (salon_id, usuario_id, fecha_evento, hora_inicio, hora_fin, precio_total, 
+       estado, estado_pago, cliente_nombre, cliente_email, cliente_telefono, notas, tipo_reserva, created_at) 
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
+      RETURNING *
+    `;
+
+    const result = await pool.query(insertQuery, [
+      salon_id,
+      propietario_id, // El propietario es quien crea la reserva
+      fecha_evento,
+      hora_inicio,
+      hora_fin,
+      precio_total,
+      'confirmada', // Estado de la reserva
+      'pagado', // Estado de pago (asumimos que las reservas manuales están pagadas)
+      cliente_nombre,
+      cliente_email || null,
+      cliente_telefono || null,
+      notas || null,
+      'manual' // Tipo de reserva
+    ]);
+
+    // Obtener la reserva completa con información del salón
+    const reservaCompleta = await pool.query(
+      `SELECT r.*, s.nombre as salon_nombre, s.direccion as salon_direccion
+       FROM reservas r 
+       JOIN salones s ON r.salon_id = s.id 
+       WHERE r.id = $1`,
+      [result.rows[0].id]
+    );
+
+    res.status(201).json({
+      message: 'Reserva manual creada exitosamente',
+      reserva: reservaCompleta.rows[0]
+    });
+
+    console.log(`✅ Reserva manual creada: ID ${result.rows[0].id} para ${cliente_nombre}`);
+
+  } catch (error) {
+    console.error('Error al crear reserva manual:', error);
+    res.status(500).json({ 
+      error: 'Error al crear la reserva manual',
+      details: error.message 
+    });
   }
 };
 
@@ -400,10 +524,6 @@ export const descargarComprobantePDF = async (req, res) => {
   }
 };
 
-/**
- * 🆕 Re-enviar comprobante por email
- * Permite al cliente solicitar el envío nuevamente del PDF
- */
 export const reenviarComprobante = async (req, res) => {
   try {
     const reservaId = req.params.id;

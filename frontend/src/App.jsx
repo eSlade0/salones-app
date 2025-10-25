@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
@@ -7,18 +7,34 @@ import SalonesPage from "./pages/SalonesPage";
 import ProfilePage from "./pages/ProfilePage";
 import DetallesSalones from "./pages/DetallesSalones";
 import FaqPage from "./pages/FaqPage";
-import PagoExitoso from './pages/PagoExitoso';
-import PagoFallido from './pages/PagoFallido';
-import PagoPendiente from './pages/PagoPendiente';
+import PagoExitoso from "./pages/PagoExitoso";
+import PagoFallido from "./pages/PagoFallido";
+import PagoPendiente from "./pages/PagoPendiente";
 
+// Importar el dashboard admin
+import AdminDashboard from "./components/admin/AdminDashboard";
+
+// Importar contexto de autenticación
+import { useAuth } from "./contexts/AuthContext";
 
 function App() {
   const location = useLocation();
-  
+  const { user } = useAuth(); // obtenemos el usuario logueado del contexto
+
   // Ocultar Header y Footer en login y register
   const hideHeaderFooter =
     location.pathname === "/login" || location.pathname === "/register";
-    
+
+  // Componente de ruta protegida
+  const ProtectedRoute = ({ children, roleRequired }) => {
+    // si no hay usuario, redirige a login
+    if (!user) return <Navigate to="/login" replace />;
+    // si el usuario no tiene el rol requerido, redirige a inicio
+    if (roleRequired && user.rol !== roleRequired) return <Navigate to="/" replace />;
+    // si todo bien, muestra el contenido
+    return children;
+  };
+
   return (
     <Layout hideHeaderFooter={hideHeaderFooter}>
       <Routes>
@@ -29,10 +45,24 @@ function App() {
         <Route path="/perfil" element={<ProfilePage />} />
         <Route path="/como-funciona" element={<FaqPage />} />
         <Route path="/pago-exitoso" element={<PagoExitoso />} />
-<Route path="/pago-fallido" element={<PagoFallido />} />
-<Route path="/pago-pendiente" element={<PagoPendiente />} />
-        {/* Ruta corregida: /salones/:id en lugar de /salon/:id */}
+        <Route path="/pago-fallido" element={<PagoFallido />} />
+        <Route path="/pago-pendiente" element={<PagoPendiente />} />
+
+        {/* Ruta para detalles de salón */}
         <Route path="/salones/:id" element={<DetallesSalones />} />
+
+        {/* 🔒 Ruta protegida para el administrador */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute roleRequired={1}>
+              <AdminDashboard user={user} />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Redirección por defecto si no se encuentra la ruta */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
   );

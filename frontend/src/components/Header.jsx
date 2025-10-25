@@ -7,6 +7,10 @@ function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, logout } = useContext(AuthContext);
 
+  // 🔹 Determinar ruta según rol del usuario
+  const userDestination =
+    user?.rol === 1 ? "/admin" : "/perfil";
+
   return (
     <header className="bg-white shadow-lg fixed w-full top-0 z-50 border-b border-emerald-100">
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -59,12 +63,14 @@ function Header() {
           <div className="hidden md:flex items-center space-x-4">
             {user ? (
               <>
+                {/* 🔹 Si es admin, redirige a /admin */}
                 <Link
-                  to="/perfil"
+                  to={userDestination}
                   className="text-gray-700 hover:text-emerald-600 px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200"
                 >
                   {user.nombre}
                 </Link>
+
                 <button
                   onClick={logout}
                   className="bg-emerald-600 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg"
@@ -97,9 +103,7 @@ function Header() {
               className="inline-flex items-center justify-center p-2 rounded-md text-gray-700 hover:text-emerald-600 hover:bg-gray-100 transition-colors duration-200"
             >
               <i
-                className={`fas ${
-                  isMenuOpen ? "fa-times" : "fa-bars"
-                } text-lg`}
+                className={`fas ${isMenuOpen ? "fa-times" : "fa-bars"} text-lg`}
               ></i>
             </button>
           </div>
@@ -146,8 +150,9 @@ function Header() {
               <div className="border-t border-gray-200 pt-4 mt-4">
                 {user ? (
                   <>
+                    {/* 🔹 También aquí redirige según rol */}
                     <Link
-                      to="/perfil"
+                      to={userDestination}
                       className="text-gray-700 hover:text-emerald-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
                       onClick={() => setIsMenuOpen(false)}
                     >

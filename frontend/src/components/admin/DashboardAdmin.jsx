@@ -1,0 +1,305 @@
+import React from 'react';
+import { 
+  Shield,
+  Users,
+  Building2,
+  TrendingUp,
+  DollarSign,
+  UserCheck,
+  AlertCircle,
+  FileCheck,
+  Flag,
+  Activity,
+  Calendar,
+  Eye
+} from 'lucide-react';
+
+const DashboardAdmin = ({ user }) => {
+  // Datos simulados para el dashboard
+  const dashboardStats = {
+    totalUsuarios: 1247,
+    usuariosActivos: 892,
+    totalPropietarios: 156,
+    totalSalones: 243,
+    salonesActivos: 198,
+    reservasMes: 567,
+    ingresosMes: 284500,
+    solicitudesPendientes: 12,
+    reportesSinResolver: 5,
+    tasaConversion: 68,
+    cambioUsuarios: 12,
+    cambioPropietarios: 8,
+    cambioReservas: 15,
+    cambioIngresos: 22
+  };
+
+  const actividadReciente = [
+    { texto: "Nuevo propietario registrado: Carlos Mendoza", tiempo: "Hace 15 min", tipo: "info" },
+    { texto: "Solicitud de salón aprobada: Espacio Elegante", tiempo: "Hace 1 hora", tipo: "success" },
+    { texto: "Reporte de chat atendido y resuelto", tiempo: "Hace 2 horas", tipo: "success" },
+    { texto: "Usuario suspendido por violación de términos", tiempo: "Hace 3 horas", tipo: "warning" },
+    { texto: "Nueva reserva confirmada - Salón Paradise", tiempo: "Hace 4 horas", tipo: "info" }
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900 flex items-center">
+          <Shield className="w-8 h-8 mr-3 text-purple-600" />
+          Panel Administrativo
+        </h1>
+        <p className="text-gray-600 mt-1">Vista general de la plataforma Eventum</p>
+      </div>
+
+      {/* Métricas principales */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-gradient-to-br from-purple-500 to-purple-600 p-6 rounded-xl shadow-lg text-white transform hover:scale-105 transition-transform">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-purple-100 text-sm font-medium">Usuarios Totales</p>
+              <p className="text-3xl font-bold mt-1">{dashboardStats.totalUsuarios}</p>
+              <p className="text-purple-100 text-sm mt-2 flex items-center">
+                <TrendingUp className="w-3 h-3 mr-1" />
+                +{dashboardStats.cambioUsuarios}% este mes
+              </p>
+            </div>
+            <div className="bg-purple-400 bg-opacity-30 p-3 rounded-lg">
+              <Users className="w-8 h-8 text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-xl shadow-lg text-white transform hover:scale-105 transition-transform">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-blue-100 text-sm font-medium">Propietarios</p>
+              <p className="text-3xl font-bold mt-1">{dashboardStats.totalPropietarios}</p>
+              <p className="text-blue-100 text-sm mt-2 flex items-center">
+                <TrendingUp className="w-3 h-3 mr-1" />
+                +{dashboardStats.cambioPropietarios}% este mes
+              </p>
+            </div>
+            <div className="bg-blue-400 bg-opacity-30 p-3 rounded-lg">
+              <UserCheck className="w-8 h-8 text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 p-6 rounded-xl shadow-lg text-white transform hover:scale-105 transition-transform">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-emerald-100 text-sm font-medium">Salones Activos</p>
+              <p className="text-3xl font-bold mt-1">{dashboardStats.salonesActivos}/{dashboardStats.totalSalones}</p>
+              <p className="text-emerald-100 text-sm mt-2">
+                {((dashboardStats.salonesActivos / dashboardStats.totalSalones) * 100).toFixed(0)}% operativos
+              </p>
+            </div>
+            <div className="bg-emerald-400 bg-opacity-30 p-3 rounded-lg">
+              <Building2 className="w-8 h-8 text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-6 rounded-xl shadow-lg text-white transform hover:scale-105 transition-transform">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-orange-100 text-sm font-medium">Ingresos del Mes</p>
+              <p className="text-3xl font-bold mt-1">${(dashboardStats.ingresosMes / 1000).toFixed(0)}k</p>
+              <p className="text-orange-100 text-sm mt-2 flex items-center">
+                <TrendingUp className="w-3 h-3 mr-1" />
+                +{dashboardStats.cambioIngresos}% vs mes anterior
+              </p>
+            </div>
+            <div className="bg-orange-400 bg-opacity-30 p-3 rounded-lg">
+              <DollarSign className="w-8 h-8 text-white" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Alertas y acciones rápidas */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <AlertCircle className="w-5 h-5 mr-2 text-orange-500" />
+            Acciones Pendientes
+          </h3>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between p-4 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors cursor-pointer">
+              <div className="flex items-center space-x-3">
+                <div className="bg-orange-100 p-2 rounded-lg">
+                  <FileCheck className="w-5 h-5 text-orange-600" />
+                </div>
+                <div className="text-left">
+                  <p className="font-semibold text-gray-900">Solicitudes de Salones</p>
+                  <p className="text-sm text-gray-600">{dashboardStats.solicitudesPendientes} pendientes de revisión</p>
+                </div>
+              </div>
+              <div className="bg-orange-500 text-white text-sm font-bold px-3 py-1 rounded-full">
+                {dashboardStats.solicitudesPendientes}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-red-50 hover:bg-red-100 rounded-lg transition-colors cursor-pointer">
+              <div className="flex items-center space-x-3">
+                <div className="bg-red-100 p-2 rounded-lg">
+                  <Flag className="w-5 h-5 text-red-600" />
+                </div>
+                <div className="text-left">
+                  <p className="font-semibold text-gray-900">Reportes de Chat</p>
+                  <p className="text-sm text-gray-600">{dashboardStats.reportesSinResolver} reportes sin resolver</p>
+                </div>
+              </div>
+              <div className="bg-red-500 text-white text-sm font-bold px-3 py-1 rounded-full">
+                {dashboardStats.reportesSinResolver}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer">
+              <div className="flex items-center space-x-3">
+                <div className="bg-blue-100 p-2 rounded-lg">
+                  <Eye className="w-5 h-5 text-blue-600" />
+                </div>
+                <div className="text-left">
+                  <p className="font-semibold text-gray-900">Usuarios Nuevos Hoy</p>
+                  <p className="text-sm text-gray-600">15 registros en las últimas 24h</p>
+                </div>
+              </div>
+              <div className="bg-blue-500 text-white text-sm font-bold px-3 py-1 rounded-full">
+                15
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <Activity className="w-5 h-5 mr-2 text-blue-500" />
+            Actividad Reciente
+          </h3>
+          <div className="space-y-4">
+            {actividadReciente.map((actividad, index) => (
+              <div key={index} className="flex items-start space-x-3 pb-3 border-b border-gray-100 last:border-0">
+                <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
+                  actividad.tipo === 'success' ? 'bg-green-500' :
+                  actividad.tipo === 'warning' ? 'bg-orange-500' :
+                  'bg-blue-500'
+                }`}></div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-gray-900">{actividad.texto}</p>
+                  <p className="text-xs text-gray-500 mt-1">{actividad.tiempo}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Estadísticas detalladas */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h4 className="font-semibold text-gray-900 mb-4 flex items-center">
+            <Calendar className="w-5 h-5 mr-2 text-emerald-600" />
+            Reservas Este Mes
+          </h4>
+          <p className="text-3xl font-bold text-gray-900 mb-4">{dashboardStats.reservasMes}</p>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between items-center">
+              <span className="text-gray-600">Tasa de conversión</span>
+              <span className="font-semibold text-emerald-600">{dashboardStats.tasaConversion}%</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-2">
+              <div 
+                className="bg-gradient-to-r from-emerald-500 to-emerald-600 h-2 rounded-full" 
+                style={{ width: `${dashboardStats.tasaConversion}%` }}
+              ></div>
+            </div>
+            <div className="flex justify-between items-center pt-2">
+              <span className="text-gray-600">Promedio por salón</span>
+              <span className="font-semibold text-gray-900">
+                {(dashboardStats.reservasMes / dashboardStats.salonesActivos).toFixed(1)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h4 className="font-semibold text-gray-900 mb-4 flex items-center">
+            <Users className="w-5 h-5 mr-2 text-blue-600" />
+            Usuarios Activos
+          </h4>
+          <p className="text-3xl font-bold text-gray-900 mb-4">{dashboardStats.usuariosActivos}</p>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between items-center">
+              <span className="text-gray-600">Total registrados</span>
+              <span className="font-semibold text-gray-900">{dashboardStats.totalUsuarios}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-600">Tasa de actividad</span>
+              <span className="font-semibold text-blue-600">
+                {((dashboardStats.usuariosActivos / dashboardStats.totalUsuarios) * 100).toFixed(0)}%
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+              <div 
+                className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full" 
+                style={{ width: `${(dashboardStats.usuariosActivos / dashboardStats.totalUsuarios) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h4 className="font-semibold text-gray-900 mb-4 flex items-center">
+            <TrendingUp className="w-5 h-5 mr-2 text-purple-600" />
+            Crecimiento
+          </h4>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+              <span className="text-sm text-gray-700 font-medium">Usuarios</span>
+              <span className="text-sm font-bold text-green-600 flex items-center">
+                <TrendingUp className="w-4 h-4 mr-1" />
+                +{dashboardStats.cambioUsuarios}%
+              </span>
+            </div>
+            <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+              <span className="text-sm text-gray-700 font-medium">Reservas</span>
+              <span className="text-sm font-bold text-green-600 flex items-center">
+                <TrendingUp className="w-4 h-4 mr-1" />
+                +{dashboardStats.cambioReservas}%
+              </span>
+            </div>
+            <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+              <span className="text-sm text-gray-700 font-medium">Ingresos</span>
+              <span className="text-sm font-bold text-green-600 flex items-center">
+                <TrendingUp className="w-4 h-4 mr-1" />
+                +{dashboardStats.cambioIngresos}%
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Gráfico de tendencias (simulado) */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-6">Tendencia de Reservas (Últimos 6 meses)</h3>
+        <div className="flex items-end justify-between h-64 space-x-4">
+          {[65, 78, 85, 92, 88, 95].map((height, index) => (
+            <div key={index} className="flex-1 flex flex-col items-center">
+              <div className="w-full bg-gradient-to-t from-purple-500 to-purple-400 rounded-t-lg hover:from-purple-600 hover:to-purple-500 transition-all cursor-pointer relative group" style={{ height: `${height}%` }}>
+                <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                  {Math.floor(height * 5.67)} reservas
+                </div>
+              </div>
+              <p className="text-xs text-gray-600 mt-2 font-medium">
+                {['Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'][index]}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DashboardAdmin;

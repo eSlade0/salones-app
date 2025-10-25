@@ -1,5 +1,5 @@
 // src/contexts/AuthContext.jsx
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useContext } from "react";
 
 export const AuthContext = createContext();
 
@@ -29,6 +29,17 @@ export const AuthProvider = ({ children }) => {
       }
 
       // Guardar en estado y localStorage
+      // 🔹 Asegurar que incluya el rol correcto
+      const userData = {
+        id: data.user.id,
+        nombre: data.user.nombre,
+        apellido: data.user.apellido,
+        email: data.user.email,
+        rol: data.user.rol, // 👈 esto es clave
+        estado: data.user.estado,
+        last_login: data.user.last_login,
+      };
+
       setUser(data.user);
       setToken(data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
@@ -65,3 +76,6 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   );
 };
+
+// 👇 Nuevo hook personalizado
+export const useAuth = () => useContext(AuthContext);

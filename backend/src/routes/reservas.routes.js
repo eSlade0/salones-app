@@ -12,9 +12,9 @@ import {
   getReservasProximas,
   verificarDisponibilidad,
   getReservasSalonMes,
-  // 🆕 Nuevas funciones para comprobantes
   descargarComprobantePDF,
-  reenviarComprobante
+  reenviarComprobante,
+  createReservaManual // 🆕 Nueva función
 } from '../controllers/reservas.controller.js';
 
 const router = Router();
@@ -27,7 +27,7 @@ router.get('/salon/:salonId/fechas-ocupadas', getFechasOcupadas);
 router.post('/', verifyToken, createReserva);
 router.get('/mis-reservas', verifyToken, getReservasCliente);
 
-// 🆕 RUTAS PARA COMPROBANTES (tanto cliente como propietario pueden descargar)
+// RUTAS PARA COMPROBANTES (tanto cliente como propietario pueden descargar)
 router.get('/:id/comprobante/descargar', verifyToken, descargarComprobantePDF);
 router.post('/:id/comprobante/reenviar', verifyToken, reenviarComprobante);
 
@@ -39,5 +39,8 @@ router.get('/propietario/estadisticas', verifyToken, getEstadisticasReservas);
 router.get('/propietario/reservas-proximas', verifyToken, getReservasProximas);
 router.get('/propietario/verificar-disponibilidad', verifyToken, verificarDisponibilidad);
 router.get('/propietario/salon/:salonId/reservas/:año/:mes', verifyToken, getReservasSalonMes);
+
+// 🆕 Nueva ruta para crear reservas manuales (solo propietarios)
+router.post('/propietario/manual', verifyToken, createReservaManual);
 
 export default router;

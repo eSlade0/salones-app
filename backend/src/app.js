@@ -14,6 +14,7 @@ import pagosRoutes from './routes/pagos.routes.js';
 import serviciosRoutes from './routes/servicios.routes.js';
 import diasBloqueadosRoutes from './routes/diasBloqueados.routes.js';
 
+
 const app = express();
 
 app.use(cors({

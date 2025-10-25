@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Clock, X, Lock, Unlock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, X, Lock, Unlock, Plus, User, Phone, Mail, DollarSign } from 'lucide-react';
 import { useReservasPropietario } from '../../hooks/useReservasPropietario';
 import { diasBloqueadosApi } from '../../api/diasBloqueadosApi';
+import { reservasApi } from '../../api/reservasApi';
 
 const Calendario = ({ user }) => {
   const [fechaActual, setFechaActual] = useState(new Date());
@@ -11,10 +12,24 @@ const Calendario = ({ user }) => {
   const [loadingBloqueados, setLoadingBloqueados] = useState(false);
   const [salonSeleccionado, setSalonSeleccionado] = useState(null);
   const [showBloquearModal, setShowBloquearModal] = useState(false);
+  const [showCrearReservaModal, setShowCrearReservaModal] = useState(false);
   const [fechaParaBloquear, setFechaParaBloquear] = useState(null);
+  const [fechaParaReserva, setFechaParaReserva] = useState(null);
   const [motivoBloqueo, setMotivoBloqueo] = useState('');
+  const [loadingCrearReserva, setLoadingCrearReserva] = useState(false);
   
-  const { reservas, loading } = useReservasPropietario();
+  // Estado para el formulario de nueva reserva
+  const [nuevaReserva, setNuevaReserva] = useState({
+    cliente_nombre: '',
+    cliente_email: '',
+    cliente_telefono: '',
+    hora_inicio: '',
+    hora_fin: '',
+    precio_total: '',
+    notas: ''
+  });
+  
+  const { reservas, loading, refetch } = useReservasPropietario();
 
   const meses = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -114,7 +129,7 @@ const Calendario = ({ user }) => {
     const fechaStr = fecha.toISOString().split('T')[0];
     return reservas.filter(reserva => {
       const reservaFecha = new Date(reserva.fecha_evento).toISOString().split('T')[0];
-      return reservaFecha === fechaStr;
+      return reservaFecha === fechaStr && reserva.salon_id === salonSeleccionado?.id;
     });
   };
 
@@ -122,6 +137,15 @@ const Calendario = ({ user }) => {
   const esHoy = (fecha) => {
     const hoy = new Date();
     return fecha.toDateString() === hoy.toDateString();
+  };
+
+  // Verificar si una fecha está en el pasado
+  const esPasado = (fecha) => {
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const fechaComparar = new Date(fecha);
+    fechaComparar.setHours(0, 0, 0, 0);
+    return fechaComparar < hoy;
   };
 
   const verDetallesEvento = (evento) => {
@@ -147,7 +171,7 @@ const Calendario = ({ user }) => {
     const fechaStr = fecha.toISOString().split('T')[0];
     return diasBloqueados.some(dia => {
       const diaFecha = new Date(dia.fecha).toISOString().split('T')[0];
-      return diaFecha === fechaStr;
+      return diaFecha === fechaStr && dia.salon_id === salonSeleccionado?.id;
     });
   };
 
@@ -156,12 +180,22 @@ const Calendario = ({ user }) => {
     const fechaStr = fecha.toISOString().split('T')[0];
     return diasBloqueados.find(dia => {
       const diaFecha = new Date(dia.fecha).toISOString().split('T')[0];
-      return diaFecha === fechaStr;
+      return diaFecha === fechaStr && dia.salon_id === salonSeleccionado?.id;
     });
   };
 
+  // Verificar si un día está disponible para crear reserva
+  const diaDisponibleParaReserva = (fecha) => {
+    if (esPasado(fecha)) return false;
+    if (esDiaBloqueado(fecha)) return false;
+    const eventos = obtenerEventosDelDia(fecha);
+    // Si no hay eventos o solo hay eventos cancelados, está disponible
+    return eventos.length === 0 || eventos.every(e => e.estado === 'cancelada');
+  };
+
   // Abrir modal para bloquear día
-  const abrirModalBloquear = (fecha) => {
+  const abrirModalBloquear = (fecha, e) => {
+    e.stopPropagation();
     if (!salonSeleccionado) {
       alert('Por favor selecciona un salón primero');
       return;
@@ -170,14 +204,36 @@ const Calendario = ({ user }) => {
     const diaBloqueado = getDiaBloqueado(fecha);
     
     if (diaBloqueado) {
-      // Si ya está bloqueado, desbloquear directamente
       desbloquearDia(diaBloqueado.id);
     } else {
-      // Si no está bloqueado, abrir modal para bloquear
       setFechaParaBloquear(fecha);
       setMotivoBloqueo('');
       setShowBloquearModal(true);
     }
+  };
+
+  // Abrir modal para crear reserva
+  const abrirModalCrearReserva = (fecha) => {
+    if (!salonSeleccionado) {
+      alert('Por favor selecciona un salón primero');
+      return;
+    }
+
+    if (!diaDisponibleParaReserva(fecha)) {
+      return;
+    }
+
+    setFechaParaReserva(fecha);
+    setNuevaReserva({
+      cliente_nombre: '',
+      cliente_email: '',
+      cliente_telefono: '',
+      hora_inicio: '',
+      hora_fin: '',
+      precio_total: '',
+      notas: ''
+    });
+    setShowCrearReservaModal(true);
   };
 
   // Bloquear día con motivo
@@ -214,11 +270,89 @@ const Calendario = ({ user }) => {
     }
   };
 
-  // Cerrar modal
+  // Crear reserva manual
+  const crearReservaManual = async () => {
+    if (!fechaParaReserva || !salonSeleccionado) return;
+
+    // Validaciones
+    if (!nuevaReserva.cliente_nombre.trim()) {
+      alert('Por favor ingresa el nombre del cliente');
+      return;
+    }
+    if (!nuevaReserva.hora_inicio || !nuevaReserva.hora_fin) {
+      alert('Por favor selecciona el horario');
+      return;
+    }
+    if (!nuevaReserva.precio_total || parseFloat(nuevaReserva.precio_total) <= 0) {
+      alert('Por favor ingresa un precio válido');
+      return;
+    }
+
+    setLoadingCrearReserva(true);
+
+    try {
+      const fechaStr = fechaParaReserva.toISOString().split('T')[0];
+      
+      const reservaData = {
+        salon_id: salonSeleccionado.id,
+        fecha_evento: fechaStr,
+        hora_inicio: nuevaReserva.hora_inicio,
+        hora_fin: nuevaReserva.hora_fin,
+        precio_total: parseFloat(nuevaReserva.precio_total),
+        estado: 'confirmada', // Las reservas manuales se confirman automáticamente
+        cliente_nombre: nuevaReserva.cliente_nombre.trim(),
+        cliente_email: nuevaReserva.cliente_email.trim() || null,
+        cliente_telefono: nuevaReserva.cliente_telefono.trim() || null,
+        notas: nuevaReserva.notas.trim() || null,
+        tipo_reserva: 'manual' // Para diferenciarlas de las reservas online
+      };
+
+      await reservasApi.createReservaManual(reservaData);
+      
+      // Recargar reservas
+      await refetch();
+      
+      // Cerrar modal y limpiar
+      setShowCrearReservaModal(false);
+      setFechaParaReserva(null);
+      setNuevaReserva({
+        cliente_nombre: '',
+        cliente_email: '',
+        cliente_telefono: '',
+        hora_inicio: '',
+        hora_fin: '',
+        precio_total: '',
+        notas: ''
+      });
+
+      alert('Reserva creada exitosamente');
+    } catch (error) {
+      console.error('Error al crear la reserva:', error);
+      alert('Error al crear la reserva: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setLoadingCrearReserva(false);
+    }
+  };
+
+  // Cerrar modales
   const cerrarModalBloquear = () => {
     setShowBloquearModal(false);
     setFechaParaBloquear(null);
     setMotivoBloqueo('');
+  };
+
+  const cerrarModalCrearReserva = () => {
+    setShowCrearReservaModal(false);
+    setFechaParaReserva(null);
+    setNuevaReserva({
+      cliente_nombre: '',
+      cliente_email: '',
+      cliente_telefono: '',
+      hora_inicio: '',
+      hora_fin: '',
+      precio_total: '',
+      notas: ''
+    });
   };
 
   // Cargar días bloqueados al montar el componente
@@ -254,12 +388,15 @@ const Calendario = ({ user }) => {
     
     const reservasMes = reservas.filter(r => {
       const fecha = new Date(r.fecha_evento);
-      return fecha.getFullYear() === año && fecha.getMonth() === mes;
+      return fecha.getFullYear() === año && 
+             fecha.getMonth() === mes &&
+             r.salon_id === salonSeleccionado?.id;
     });
 
-    const diasOcupados = new Set(reservasMes.map(r => 
-      new Date(r.fecha_evento).toISOString().split('T')[0]
-    )).size;
+    const diasOcupados = new Set(reservasMes
+      .filter(r => r.estado !== 'cancelada')
+      .map(r => new Date(r.fecha_evento).toISOString().split('T')[0])
+    ).size;
 
     const ultimoDia = new Date(año, mes + 1, 0).getDate();
     const diasDisponibles = ultimoDia - diasOcupados;
@@ -275,7 +412,7 @@ const Calendario = ({ user }) => {
       pendientes,
       tasaOcupacion
     };
-  }, [reservas, fechaActual]);
+  }, [reservas, fechaActual, salonSeleccionado]);
 
   const dias = obtenerDiasDelMes;
 
@@ -378,31 +515,49 @@ const Calendario = ({ user }) => {
             const eventosDelDia = obtenerEventosDelDia(dia.fecha);
             const diaBloqueado = esDiaBloqueado(dia.fecha);
             const infoDiaBloqueado = getDiaBloqueado(dia.fecha);
+            const disponibleParaReserva = diaDisponibleParaReserva(dia.fecha);
             
             return (
               <div
                 key={index}
+                onClick={() => dia.esDelMes && disponibleParaReserva && abrirModalCrearReserva(dia.fecha)}
                 className={`bg-white p-2 min-h-[120px] relative ${
                   dia.esDelMes ? '' : 'bg-gray-50 text-gray-400'
                 } ${esHoy(dia.fecha) ? 'ring-2 ring-emerald-500' : ''} ${
                   diaBloqueado ? 'bg-red-50' : ''
-                }`}
+                } ${
+                  dia.esDelMes && disponibleParaReserva ? 'cursor-pointer hover:bg-emerald-50' : ''
+                } transition-colors`}
               >
                 <div className={`text-sm font-medium mb-1 flex items-center justify-between ${
                   esHoy(dia.fecha) ? 'text-emerald-600' : ''
                 }`}>
                   <span>{dia.numero}</span>
-                  {dia.esDelMes && salonSeleccionado && (
-                    <button
-                      onClick={() => abrirModalBloquear(dia.fecha)}
-                      className={`p-1 rounded-full hover:bg-gray-200 transition-colors ${
-                        diaBloqueado ? 'text-red-600' : 'text-gray-400'
-                      }`}
-                      title={diaBloqueado ? 'Desbloquear día' : 'Bloquear día'}
-                    >
-                      {diaBloqueado ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {dia.esDelMes && disponibleParaReserva && salonSeleccionado && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          abrirModalCrearReserva(dia.fecha);
+                        }}
+                        className="p-1 rounded-full bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition-colors"
+                        title="Crear reserva"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    )}
+                    {dia.esDelMes && salonSeleccionado && (
+                      <button
+                        onClick={(e) => abrirModalBloquear(dia.fecha, e)}
+                        className={`p-1 rounded-full hover:bg-gray-200 transition-colors ${
+                          diaBloqueado ? 'text-red-600' : 'text-gray-400'
+                        }`}
+                        title={diaBloqueado ? 'Desbloquear día' : 'Bloquear día'}
+                      >
+                        {diaBloqueado ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 
                 {/* Indicador de día bloqueado */}
@@ -422,7 +577,10 @@ const Calendario = ({ user }) => {
                   {eventosDelDia.slice(0, 2).map((evento) => (
                     <button
                       key={evento.id}
-                      onClick={() => verDetallesEvento(evento)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        verDetallesEvento(evento);
+                      }}
                       className={`w-full text-left p-1 rounded text-xs border ${
                         estadoBgColores[evento.estado]
                       } ${
@@ -432,7 +590,7 @@ const Calendario = ({ user }) => {
                       } hover:opacity-80 transition-opacity`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="truncate flex-1">{evento.salon_nombre}</span>
+                        <span className="truncate flex-1">{evento.cliente_nombre}</span>
                         <div className={`w-2 h-2 rounded-full ml-1 ${estadoColores[evento.estado]}`}></div>
                       </div>
                       <div className="text-xs opacity-75 flex items-center mt-0.5">
@@ -612,9 +770,9 @@ const Calendario = ({ user }) => {
               </div>
               <button 
                 onClick={cerrarModalBloquear}
-                className="text-gray-400 hover:text-gray-600 text-xl"
+                className="text-gray-400 hover:text-gray-600"
               >
-                ✕
+                <X className="w-6 h-6" />
               </button>
             </div>
 
@@ -664,6 +822,224 @@ const Calendario = ({ user }) => {
                   Bloquear Día
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal para crear reserva manual */}
+      {showCrearReservaModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white z-10">
+              <div>
+                <h2 className="text-xl font-semibold text-gray-800">Crear Reserva Manual</h2>
+                <p className="text-gray-600 mt-1">
+                  {fechaParaReserva && new Date(fechaParaReserva).toLocaleDateString('es-ES', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                  })}
+                </p>
+                <p className="text-sm text-emerald-600 mt-1">
+                  Salón: {salonSeleccionado?.nombre}
+                </p>
+              </div>
+              <button 
+                onClick={cerrarModalCrearReserva}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {/* Información del cliente */}
+              <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <User className="w-5 h-5 text-emerald-600" />
+                  <h3 className="font-semibold text-emerald-900">Información del Cliente</h3>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Nombre completo <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={nuevaReserva.cliente_nombre}
+                      onChange={(e) => setNuevaReserva({...nuevaReserva, cliente_nombre: e.target.value})}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                      placeholder="Juan Pérez"
+                      maxLength="100"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Email
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <input
+                          type="email"
+                          value={nuevaReserva.cliente_email}
+                          onChange={(e) => setNuevaReserva({...nuevaReserva, cliente_email: e.target.value})}
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                          placeholder="juan@email.com"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Teléfono
+                      </label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <input
+                          type="tel"
+                          value={nuevaReserva.cliente_telefono}
+                          onChange={(e) => setNuevaReserva({...nuevaReserva, cliente_telefono: e.target.value})}
+                          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                          placeholder="3834123456"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Horario */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Clock className="w-5 h-5 text-blue-600" />
+                  <h3 className="font-semibold text-blue-900">Horario del Evento</h3>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Hora de inicio <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="time"
+                      value={nuevaReserva.hora_inicio}
+                      onChange={(e) => setNuevaReserva({...nuevaReserva, hora_inicio: e.target.value})}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Hora de fin <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="time"
+                      value={nuevaReserva.hora_fin}
+                      onChange={(e) => setNuevaReserva({...nuevaReserva, hora_fin: e.target.value})}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Precio */}
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <DollarSign className="w-5 h-5 text-yellow-600" />
+                  <h3 className="font-semibold text-yellow-900">Precio Total</h3>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Monto acordado <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                      $
+                    </span>
+                    <input
+                      type="number"
+                      value={nuevaReserva.precio_total}
+                      onChange={(e) => setNuevaReserva({...nuevaReserva, precio_total: e.target.value})}
+                      className="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                      placeholder="0.00"
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Ingresa el precio acordado con el cliente
+                  </p>
+                </div>
+              </div>
+
+              {/* Notas adicionales */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Notas adicionales
+                </label>
+                <textarea
+                  value={nuevaReserva.notas}
+                  onChange={(e) => setNuevaReserva({...nuevaReserva, notas: e.target.value})}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none"
+                  rows="3"
+                  placeholder="Información adicional sobre la reserva..."
+                  maxLength="500"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  {nuevaReserva.notas.length}/500 caracteres
+                </p>
+              </div>
+
+              {/* Información importante */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-5 h-5 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-white text-xs font-bold">i</span>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-blue-900 mb-1">Información importante</h3>
+                    <ul className="text-sm text-blue-800 space-y-1">
+                      <li>• La reserva se creará con estado <strong className="text-green-600">Confirmada</strong></li>
+                      <li>• Este día quedará bloqueado en el calendario público</li>
+                      <li>• Los clientes no podrán reservar este día para este salón</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer con botones */}
+            <div className="flex justify-end space-x-3 p-6 border-t bg-gray-50 sticky bottom-0">
+              <button
+                onClick={cerrarModalCrearReserva}
+                disabled={loadingCrearReserva}
+                className="px-6 py-3 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={crearReservaManual}
+                disabled={loadingCrearReserva}
+                className="px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loadingCrearReserva ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    Creando...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" />
+                    Crear Reserva
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
