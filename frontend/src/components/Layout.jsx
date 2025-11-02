@@ -1,6 +1,7 @@
 // Layout.jsx
 import Header from "./Header";
 import Footer from "./Footer";
+import ChatBubble from "./ChatBubble";
 
 function Layout({ children, hideHeaderFooter }) { // agregamos la prop
   return (
@@ -15,6 +16,9 @@ function Layout({ children, hideHeaderFooter }) { // agregamos la prop
 
       {/* Footer abajo */}
       {!hideHeaderFooter && <Footer />}
+      
+      {/* Chat Bubble para clientes */}
+      {!hideHeaderFooter && <ChatBubble />}
     </div>
   );
 }

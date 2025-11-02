@@ -310,8 +310,10 @@ const OwnerDashboard = ({ user }) => {
         </div>
 
         {/* Contenido principal */}
-        <div className="flex-1 p-8">
-          {renderContent()}
+        <div className="flex-1 p-8 overflow-hidden flex flex-col">
+          <div className="h-full flex-1 min-h-0">
+            {renderContent()}
+          </div>
         </div>
       </div>
     </div>

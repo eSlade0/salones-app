@@ -72,6 +72,29 @@ const uploadSalonConfig = multer({
   fileFilter: imageFilter
 });
 
+// Configuración de almacenamiento para mensajes
+const mensajesStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadPath = 'uploads/mensajes/';
+    ensureDirectoryExists(uploadPath);
+    cb(null, uploadPath);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const extension = path.extname(file.originalname);
+    cb(null, `mensaje_${uniqueSuffix}${extension}`);
+  }
+});
+
+// Configuración para mensajes
+const uploadMensajesConfig = multer({
+  storage: mensajesStorage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB máximo para imágenes en mensajes
+  },
+  fileFilter: imageFilter
+});
+
 // Middleware específico para el registro
 export const uploadDNI = uploadDNIConfig.fields([
   { name: 'foto_dni_frente', maxCount: 1 },
@@ -83,6 +106,9 @@ export const uploadSalonPhoto = uploadSalonConfig.single('foto');
 
 // Middleware para múltiples fotos de salón
 export const uploadSalonPhotos = uploadSalonConfig.array('fotos', 10); // Máximo 10 fotos
+
+// Middleware para imágenes de mensajes
+export const uploadMensajeImagen = uploadMensajesConfig.single('imagen');
 
 // Middleware para manejar errores de multer
 export const handleUploadError = (error, req, res, next) => {

@@ -46,10 +46,17 @@ import {
   Zap,
   Tag
 } from 'lucide-react';
+import { mensajesApi } from '../../api/mensajesApi.js';
+import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useToast } from '../../hooks/useToast.js';
+import Toast from '../Toast.jsx';
 
-const Mensajes = ({ user }) => {
+const Mensajes = ({ user: propUser }) => {
+  const { user } = useAuth();
+  const { toast, showToast, hideToast } = useToast();
   const [chatSeleccionado, setChatSeleccionado] = useState(null);
   const [mensajeNuevo, setMensajeNuevo] = useState('');
+  const [focusedInput, setFocusedInput] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [filtroActivo, setFiltroActivo] = useState('todos'); // todos, sin-leer, destacados
   const [menuAbierto, setMenuAbierto] = useState(null);
@@ -61,292 +68,131 @@ const Mensajes = ({ user }) => {
   const [modoSeleccion, setModoSeleccion] = useState(false);
   const [mensajesSeleccionados, setMensajesSeleccionados] = useState([]);
   const [responderA, setResponderA] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [cargandoMensajes, setCargandoMensajes] = useState(false);
+  const [enviandoImagen, setEnviandoImagen] = useState(false);
   const mensajesRef = useRef(null);
   const inputFileRef = useRef(null);
+  const mensajeInputRef = useRef(null);
+  const busquedaInputRef = useRef(null);
 
-  // Datos más completos de conversaciones
-  const [conversaciones, setConversaciones] = useState([
-    {
-      id: 1,
-      cliente: {
-        nombre: 'María González',
-        avatar: 'MG',
-        estado: 'online',
-        ultimaVez: 'Hace 5 min',
-        telefono: '+54 383 456-1234',
-        email: 'maria@email.com',
-        direccion: 'Av. Belgrano 1234, Catamarca'
-      },
-      ultimoMensaje: '¡Perfecto! Nos vemos el sábado entonces',
-      fecha: '15:30',
-      noLeidos: 2,
-      fechaCompleta: '2024-12-15T15:30:00',
-      tipoEvento: 'Cumpleaños',
-      fechaEvento: '2024-12-21',
-      invitados: 80,
-      presupuesto: 2500,
-      destacado: false,
-      archivado: false,
-      silenciado: false,
-      etiquetas: ['urgente', 'nuevo-cliente'],
-      notas: 'Cliente muy detallista, le gusta todo perfecto',
-      mensajes: [
-        {
-          id: 1,
-          texto: 'Hola! Quería confirmar algunos detalles para el cumpleaños de mi hija',
-          enviado: false,
-          fecha: '2024-12-15T14:20:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 2,
-          texto: '¡Hola María! Por supuesto, dime qué necesitas saber 😊',
-          enviado: true,
-          fecha: '2024-12-15T14:22:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: '❤️',
-          respondiendo: null
-        },
-        {
-          id: 3,
-          texto: '¿Podemos cambiar la decoración a tema de princesas? Y necesito saber si tienen sillas altas para niños',
-          enviado: false,
-          fecha: '2024-12-15T14:25:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 4,
-          imagen: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=400&h=300&fit=crop',
-          texto: 'Claro que sí! Aquí tienes algunas opciones de decoración de princesas disponibles',
-          enviado: true,
-          fecha: '2024-12-15T14:27:00',
-          estado: 'leido',
-          tipo: 'imagen',
-          reaccion: null,
-          respondiendo: 3
-        },
-        {
-          id: 5,
-          texto: '¡Me encanta la segunda opción! ¿El costo adicional?',
-          enviado: false,
-          fecha: '2024-12-15T15:28:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 6,
-          texto: 'La decoración tiene un costo adicional de $300. Incluye:\n• Globos temáticos\n• Manteles y servilletas\n• Centros de mesa\n• Backdrop para fotos\n• Vajilla de princesas',
-          enviado: true,
-          fecha: '2024-12-15T15:29:00',
-          estado: 'entregado',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 7,
-          texto: '¡Perfecto! Nos vemos el sábado entonces',
-          enviado: false,
-          fecha: '2024-12-15T15:30:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: '👍',
-          respondiendo: null
-        }
-      ]
-    },
-    {
-      id: 2,
-      cliente: {
-        nombre: 'Carlos Ruiz - Empresa TechCorp',
-        avatar: 'CR',
-        estado: 'offline',
-        ultimaVez: 'Hace 2 horas',
-        telefono: '+54 383 456-5678',
-        email: 'carlos@techcorp.com',
-        direccion: 'Zona Industrial, Catamarca'
-      },
-      ultimoMensaje: 'Necesito el presupuesto para 100 personas',
-      fecha: '13:45',
-      noLeidos: 0,
-      fechaCompleta: '2024-12-15T13:45:00',
-      tipoEvento: 'Empresarial',
-      fechaEvento: '2024-12-28',
-      invitados: 100,
-      presupuesto: 5000,
-      destacado: true,
-      archivado: false,
-      silenciado: false,
-      etiquetas: ['empresarial', 'alto-valor'],
-      notas: 'Cliente corporativo, requiere facturación',
-      mensajes: [
-        {
-          id: 1,
-          texto: 'Buenos días! Necesito cotizar un evento empresarial para fin de año',
-          enviado: false,
-          fecha: '2024-12-15T13:30:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 2,
-          texto: '¡Buenos días Carlos! Con gusto te ayudo. ¿Para cuántas personas y qué fecha tienes en mente?',
-          enviado: true,
-          fecha: '2024-12-15T13:32:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 3,
-          texto: 'Necesito el presupuesto para 100 personas, fecha tentativa 28 de diciembre. Incluyen cena y entretenimiento',
-          enviado: false,
-          fecha: '2024-12-15T13:45:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        }
-      ]
-    },
-    {
-      id: 3,
-      cliente: {
-        nombre: 'Ana Martín',
-        avatar: 'AM',
-        estado: 'ausente',
-        ultimaVez: 'Hace 1 día',
-        telefono: '+54 383 456-9012',
-        email: 'ana@email.com',
-        direccion: 'Barrio Norte, Catamarca'
-      },
-      ultimoMensaje: 'Muchas gracias por todo! 📸',
-      fecha: 'Ayer',
-      noLeidos: 0,
-      fechaCompleta: '2024-12-14T20:15:00',
-      tipoEvento: 'Boda',
-      fechaEvento: '2024-12-14',
-      invitados: 120,
-      presupuesto: 8500,
-      destacado: false,
-      archivado: false,
-      silenciado: true,
-      etiquetas: ['completado', 'satisfecho'],
-      notas: 'Evento exitoso, cliente muy contento',
-      mensajes: [
-        {
-          id: 1,
-          texto: '¡Hola! Quería agradecerles por el hermoso evento de ayer',
-          enviado: false,
-          fecha: '2024-12-14T20:10:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 2,
-          texto: '¡Nos alegra mucho saber que todo salió perfecto! Fue un placer trabajar con ustedes ✨',
-          enviado: true,
-          fecha: '2024-12-14T20:12:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: '🥰',
-          respondiendo: null
-        },
-        {
-          id: 3,
-          imagen: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=400&h=300&fit=crop',
-          texto: 'Les comparto algunas fotos del evento. ¡Todo quedó increíble!',
-          enviado: false,
-          fecha: '2024-12-14T20:15:00',
-          estado: 'leido',
-          tipo: 'imagen',
-          reaccion: '😍',
-          respondiendo: null
-        },
-        {
-          id: 4,
-          texto: 'Muchas gracias por todo! 📸',
-          enviado: false,
-          fecha: '2024-12-14T20:16:00',
-          estado: 'leido',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        }
-      ]
-    },
-    {
-      id: 4,
-      cliente: {
-        nombre: 'Pedro López',
-        avatar: 'PL',
-        estado: 'online',
-        ultimaVez: 'Ahora',
-        telefono: '+54 383 456-3456',
-        email: 'pedro@email.com',
-        direccion: 'Centro, Catamarca'
-      },
-      ultimoMensaje: '¿Tienen disponible el 25 de diciembre?',
-      fecha: '12:30',
-      noLeidos: 3,
-      fechaCompleta: '2024-12-15T12:30:00',
-      tipoEvento: 'Graduación',
-      fechaEvento: '2024-12-25',
-      invitados: 60,
-      presupuesto: 3200,
-      destacado: false,
-      archivado: false,
-      silenciado: false,
-      etiquetas: ['nuevo-cliente', 'consulta'],
-      notas: 'Interesado en paquete básico',
-      mensajes: [
-        {
-          id: 1,
-          texto: 'Hola! Me recomendaron su salón para una graduación',
-          enviado: false,
-          fecha: '2024-12-15T12:25:00',
-          estado: 'entregado',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 2,
-          texto: '¿Tienen disponible el 25 de diciembre?',
-          enviado: false,
-          fecha: '2024-12-15T12:30:00',
-          estado: 'entregado',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        },
-        {
-          id: 3,
-          texto: 'Me interesa saber precios y qué incluye el servicio básico',
-          enviado: false,
-          fecha: '2024-12-15T12:32:00',
-          estado: 'entregado',
-          tipo: 'texto',
-          reaccion: null,
-          respondiendo: null
-        }
-      ]
-    }
-  ]);
+  // Conversaciones desde la API
+  const [conversaciones, setConversaciones] = useState([]);
+
+  // Cargar conversaciones desde la API
+  useEffect(() => {
+    const cargarConversaciones = async () => {
+      // Verificar si es propietario (puede venir como string 'propietario' o número 2)
+      const esPropietario = user && (user.rol === 'propietario' || user.rol === 2);
+      if (!esPropietario) {
+        console.log('Usuario no es propietario:', user?.rol);
+        return;
+      }
+      
+      try {
+        setCargando(true);
+        console.log('Cargando conversaciones para propietario:', user.id);
+        const data = await mensajesApi.obtenerConversacionesPropietario();
+        console.log('Conversaciones recibidas:', data);
+        
+        // Transformar datos del backend al formato del componente
+        const conversacionesFormateadas = data.map(conv => {
+          const nombreCompleto = `${conv.cliente_nombre || ''} ${conv.cliente_apellido || ''}`.trim();
+          const iniciales = nombreCompleto.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'CC';
+          
+          return {
+            id: conv.id,
+            salon_id: conv.salon_id,
+            cliente_id: conv.cliente_id,
+            cliente: {
+              nombre: nombreCompleto || 'Cliente',
+              avatar: iniciales,
+              estado: 'offline',
+              ultimaVez: conv.fecha_ultimo_mensaje ? 'Hace un momento' : 'Nunca',
+              telefono: conv.cliente_telefono || '',
+              email: conv.cliente_email || '',
+              direccion: conv.salon_direccion || ''
+            },
+            ultimoMensaje: conv.ultimo_mensaje || 'Sin mensajes',
+            fecha: conv.fecha_ultimo_mensaje 
+              ? new Date(conv.fecha_ultimo_mensaje).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+              : '',
+            noLeidos: parseInt(conv.no_leidos) || 0,
+            fechaCompleta: conv.fecha_ultimo_mensaje || conv.created_at,
+            destacado: conv.destacado_propietario || false,
+            archivado: conv.archivado_propietario || false,
+            silenciado: false,
+            etiquetas: [], // Las etiquetas no están en la BD por ahora
+            salon_nombre: conv.salon_nombre || '',
+            mensajes: [] // Se cargarán cuando se seleccione la conversación
+          };
+        });
+        
+        console.log('Conversaciones formateadas:', conversacionesFormateadas);
+        setConversaciones(conversacionesFormateadas);
+      } catch (error) {
+        console.error('Error al cargar conversaciones:', error);
+        showToast('Error al cargar las conversaciones', 'error');
+      } finally {
+        setCargando(false);
+      }
+    };
+
+    cargarConversaciones();
+    
+    // Recargar cada 30 segundos
+    const interval = setInterval(cargarConversaciones, 30000);
+    return () => clearInterval(interval);
+  }, [user]);
+
+  // Cargar mensajes cuando se selecciona una conversación
+  useEffect(() => {
+    const cargarMensajes = async () => {
+      if (!chatSeleccionado || !chatSeleccionado.id) return;
+      
+      try {
+        setCargandoMensajes(true);
+        const mensajes = await mensajesApi.obtenerMensajes(chatSeleccionado.id);
+        
+        // Transformar mensajes del backend al formato del componente
+        const mensajesFormateados = mensajes.map(msg => {
+          const esPropietario = msg.remitente_id === user?.id;
+          
+          return {
+            id: msg.id,
+            texto: msg.mensaje,
+            enviado: esPropietario,
+            fecha: msg.created_at,
+            estado: msg.leido ? 'leido' : (esPropietario ? 'entregado' : 'leido'),
+            tipo: msg.tipo || 'texto',
+            imagen: msg.archivo_url && msg.tipo === 'imagen' ? msg.archivo_url : null,
+            reaccion: null,
+            respondiendo: msg.respondiendo_a || null,
+            remitente_nombre: `${msg.remitente_nombre || ''} ${msg.remitente_apellido || ''}`.trim()
+          };
+        });
+        
+        // Actualizar la conversación con los mensajes
+        setChatSeleccionado(prev => ({
+          ...prev,
+          mensajes: mensajesFormateados
+        }));
+        
+        // Actualizar también en la lista de conversaciones
+        setConversaciones(prev => prev.map(conv => 
+          conv.id === chatSeleccionado.id
+            ? { ...conv, mensajes: mensajesFormateados }
+            : conv
+        ));
+      } catch (error) {
+        console.error('Error al cargar mensajes:', error);
+      } finally {
+        setCargandoMensajes(false);
+      }
+    };
+
+    cargarMensajes();
+  }, [chatSeleccionado?.id, user]);
 
   // Funciones de utilidad
   const conversacionesFiltradas = conversaciones
@@ -359,7 +205,7 @@ const Mensajes = ({ user }) => {
     .filter(conv =>
       conv.cliente.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
       conv.ultimoMensaje.toLowerCase().includes(busqueda.toLowerCase()) ||
-      conv.tipoEvento.toLowerCase().includes(busqueda.toLowerCase())
+      (conv.salon_nombre && conv.salon_nombre.toLowerCase().includes(busqueda.toLowerCase()))
     )
     .sort((a, b) => {
       if (a.destacado && !b.destacado) return -1;
@@ -367,76 +213,170 @@ const Mensajes = ({ user }) => {
       return new Date(b.fechaCompleta) - new Date(a.fechaCompleta);
     });
 
-  const enviarMensaje = () => {
+  const enviarMensaje = async () => {
     if (!mensajeNuevo.trim() || !chatSeleccionado) return;
 
-    const nuevoMensaje = {
-      id: Date.now(),
-      texto: mensajeNuevo,
-      enviado: true,
-      fecha: new Date().toISOString(),
-      estado: 'enviado',
-      tipo: 'texto',
-      reaccion: null,
-      respondiendo: responderA?.id || null
-    };
-
-    setConversaciones(conversaciones.map(conv => 
-      conv.id === chatSeleccionado.id
-        ? {
-            ...conv,
-            mensajes: [...conv.mensajes, nuevoMensaje],
-            ultimoMensaje: mensajeNuevo,
-            fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-          }
-        : conv
-    ));
-
-    setMensajeNuevo('');
-    setResponderA(null);
+    const textoMensaje = mensajeNuevo;
     
-    // Simular escritura
-    setEscribiendo(true);
-    setTimeout(() => setEscribiendo(false), 2000);
+    // Guardar si el input tenía foco antes de limpiar
+    const hadFocus = document.activeElement === mensajeInputRef.current;
+    
+    // Limpiar el input
+    setMensajeNuevo('');
+
+    try {
+      // Enviar mensaje a la API
+      const nuevoMensaje = await mensajesApi.enviarMensaje(
+        chatSeleccionado.id,
+        textoMensaje,
+        'texto',
+        null
+      );
+
+      // Formatear el mensaje para el componente
+      const mensajeFormateado = {
+        id: nuevoMensaje.id,
+        texto: nuevoMensaje.contenido || nuevoMensaje.mensaje || textoMensaje,
+        enviado: true,
+        fecha: nuevoMensaje.created_at,
+        estado: 'entregado',
+        tipo: nuevoMensaje.tipo || 'texto',
+        imagen: nuevoMensaje.archivo_url || null,
+        reaccion: null,
+        respondiendo: responderA?.id || null
+      };
+
+      // Actualizar estado local usando función de actualización para evitar re-renders innecesarios
+      setChatSeleccionado(prev => ({
+        ...prev,
+        mensajes: [...(prev.mensajes || []), mensajeFormateado],
+        ultimoMensaje: textoMensaje,
+        fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+      }));
+      
+      setConversaciones(prev => prev.map(conv => 
+        conv.id === chatSeleccionado.id
+          ? {
+              ...conv,
+              mensajes: [...(conv.mensajes || []), mensajeFormateado],
+              ultimoMensaje: textoMensaje,
+              fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+            }
+          : conv
+      ));
+
+      setResponderA(null);
+      
+      // Restaurar el foco y resetear altura del textarea
+      if (hadFocus && mensajeInputRef.current) {
+        setTimeout(() => {
+          if (mensajeInputRef.current) {
+            mensajeInputRef.current.focus();
+            mensajeInputRef.current.style.height = 'auto';
+            mensajeInputRef.current.style.height = '48px';
+          }
+        }, 50);
+      }
+      
+      // Simular escritura
+      setEscribiendo(true);
+      setTimeout(() => setEscribiendo(false), 2000);
+    } catch (error) {
+      console.error('Error al enviar mensaje:', error);
+      showToast('Error al enviar el mensaje. Por favor, intenta nuevamente.', 'error');
+      setMensajeNuevo(textoMensaje); // Restaurar el texto si falla
+    }
   };
 
-  const enviarImagen = (event) => {
+  const enviarImagen = async (event) => {
     const file = event.target.files[0];
     if (!file || !chatSeleccionado) return;
 
-    const imageUrl = URL.createObjectURL(file);
-    
-    const nuevoMensaje = {
-      id: Date.now(),
-      imagen: imageUrl,
-      texto: `📎 ${file.name}`,
-      enviado: true,
-      fecha: new Date().toISOString(),
-      estado: 'enviado',
-      tipo: 'imagen',
-      reaccion: null,
-      respondiendo: responderA?.id || null
-    };
+    // Validar que sea una imagen
+    if (!file.type.startsWith('image/')) {
+      showToast('Por favor, selecciona un archivo de imagen', 'error');
+      return;
+    }
 
-    setConversaciones(conversaciones.map(conv => 
-      conv.id === chatSeleccionado.id
-        ? {
-            ...conv,
-            mensajes: [...conv.mensajes, nuevoMensaje],
-            ultimoMensaje: '📸 Imagen',
-            fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-          }
-        : conv
-    ));
-    
-    setResponderA(null);
+    // Validar tamaño (5MB máximo)
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('La imagen es demasiado grande. Máximo 5MB', 'error');
+      return;
+    }
+
+    try {
+      setEnviandoImagen(true);
+      
+      // Enviar imagen a la API
+      const nuevoMensaje = await mensajesApi.enviarMensaje(
+        chatSeleccionado.id,
+        null, // Sin texto
+        'imagen',
+        file // Archivo
+      );
+
+      // Formatear el mensaje para el componente
+      const mensajeFormateado = {
+        id: nuevoMensaje.id,
+        texto: nuevoMensaje.contenido || '📸 Imagen',
+        enviado: true,
+        fecha: nuevoMensaje.created_at,
+        estado: 'entregado',
+        tipo: 'imagen',
+        imagen: nuevoMensaje.archivo_url || null,
+        reaccion: null,
+        respondiendo: responderA?.id || null
+      };
+
+      // Actualizar estado local
+      const conversacionActualizada = {
+        ...chatSeleccionado,
+        mensajes: [...(chatSeleccionado.mensajes || []), mensajeFormateado],
+        ultimoMensaje: '📸 Imagen',
+        fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      setChatSeleccionado(conversacionActualizada);
+      
+      setConversaciones(conversaciones.map(conv => 
+        conv.id === chatSeleccionado.id
+          ? conversacionActualizada
+          : conv
+      ));
+      
+      setResponderA(null);
+      showToast('Imagen enviada exitosamente', 'success');
+      
+      // Limpiar el input de archivo
+      if (inputFileRef.current) {
+        inputFileRef.current.value = '';
+      }
+    } catch (error) {
+      console.error('Error al enviar imagen:', error);
+      showToast('Error al enviar la imagen. Por favor, intenta nuevamente.', 'error');
+    } finally {
+      setEnviandoImagen(false);
+    }
   };
 
-  const toggleDestacar = (conversacionId) => {
-    setConversaciones(conversaciones.map(conv =>
-      conv.id === conversacionId ? { ...conv, destacado: !conv.destacado } : conv
-    ));
-    setMenuAbierto(null);
+  const toggleDestacar = async (conversacionId) => {
+    try {
+      await mensajesApi.toggleDestacar(conversacionId);
+      
+      setConversaciones(conversaciones.map(conv =>
+        conv.id === conversacionId ? { ...conv, destacado: !conv.destacado } : conv
+      ));
+      
+      if (chatSeleccionado?.id === conversacionId) {
+        setChatSeleccionado(prev => ({ ...prev, destacado: !prev.destacado }));
+      }
+      
+      setMenuAbierto(null);
+      showToast('Conversación actualizada', 'success');
+    } catch (error) {
+      console.error('Error al destacar conversación:', error);
+      showToast('Error al destacar la conversación', 'error');
+    }
   };
 
   const toggleSilenciar = (conversacionId) => {
@@ -452,13 +392,23 @@ const Mensajes = ({ user }) => {
     ));
   };
 
-  const archivarConversacion = (conversacionId) => {
-    setConversaciones(conversaciones.map(conv =>
-      conv.id === conversacionId ? { ...conv, archivado: true } : conv
-    ));
-    setMenuAbierto(null);
-    if (chatSeleccionado?.id === conversacionId) {
-      setChatSeleccionado(null);
+  const archivarConversacion = async (conversacionId) => {
+    try {
+      await mensajesApi.archivarConversacion(conversacionId);
+      
+      setConversaciones(conversaciones.map(conv =>
+        conv.id === conversacionId ? { ...conv, archivado: true } : conv
+      ));
+      setMenuAbierto(null);
+      
+      if (chatSeleccionado?.id === conversacionId) {
+        setChatSeleccionado(null);
+      }
+      
+      showToast('Conversación archivada', 'success');
+    } catch (error) {
+      console.error('Error al archivar conversación:', error);
+      showToast('Error al archivar la conversación', 'error');
     }
   };
 
@@ -541,10 +491,21 @@ const Mensajes = ({ user }) => {
       <div className="relative mb-4">
         <Search className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
         <input
+          ref={busquedaInputRef}
           type="text"
           placeholder="Buscar conversaciones, clientes o eventos..."
           value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
+          onChange={(e) => {
+            const value = e.target.value;
+            const cursorPos = e.target.selectionStart;
+            setBusqueda(value);
+            // Restaurar posición del cursor después del update
+            setTimeout(() => {
+              if (busquedaInputRef.current) {
+                busquedaInputRef.current.setSelectionRange(cursorPos, cursorPos);
+              }
+            }, 0);
+          }}
           className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all"
         />
         {busqueda && (
@@ -623,39 +584,37 @@ const Mensajes = ({ user }) => {
           </div>
           
           {/* Etiquetas */}
-          <div className="flex flex-wrap gap-1 mb-2">
-            {conv.etiquetas.slice(0, 2).map(etiqueta => (
-              <span key={etiqueta} className={`px-2 py-1 rounded-full text-xs font-medium ${getEtiquetaColor(etiqueta)}`}>
-                {etiqueta}
-              </span>
-            ))}
-          </div>
+          {conv.etiquetas && conv.etiquetas.length > 0 && (
+            <div className="flex flex-wrap gap-1 mb-2">
+              {conv.etiquetas.slice(0, 2).map(etiqueta => (
+                <span key={etiqueta} className={`px-2 py-1 rounded-full text-xs font-medium ${getEtiquetaColor(etiqueta)}`}>
+                  {etiqueta}
+                </span>
+              ))}
+            </div>
+          )}
           
           <div className="flex items-center justify-between">
             <p className="text-sm text-gray-600 truncate flex items-center">
-              {conv.ultimoMensaje.includes('📸') && <Image className="w-4 h-4 mr-1 text-gray-400" />}
-              {conv.ultimoMensaje}
+              {conv.ultimoMensaje && conv.ultimoMensaje.includes('📸') && <Image className="w-4 h-4 mr-1 text-gray-400" />}
+              {conv.ultimoMensaje || 'Sin mensajes'}
             </p>
-            <div className="flex items-center space-x-2 text-xs text-gray-500 ml-2">
-              <span className="bg-emerald-100 text-emerald-700 px-2 py-1 rounded">{conv.tipoEvento}</span>
-            </div>
+            {conv.salon_nombre && (
+              <div className="flex items-center space-x-2 text-xs text-gray-500 ml-2">
+                <span className="bg-emerald-100 text-emerald-700 px-2 py-1 rounded">{conv.salon_nombre}</span>
+              </div>
+            )}
           </div>
           
-          {/* Info del evento */}
-          <div className="mt-2 text-xs text-gray-500 flex items-center space-x-3">
-            <div className="flex items-center space-x-1">
-              <Calendar className="w-3 h-3" />
-              <span>{new Date(conv.fechaEvento).toLocaleDateString('es-ES')}</span>
+          {/* Info del salón */}
+          {conv.salon_nombre && (
+            <div className="mt-2 text-xs text-gray-500 flex items-center space-x-3">
+              <div className="flex items-center space-x-1">
+                <MapPin className="w-3 h-3" />
+                <span>{conv.salon_nombre}</span>
+              </div>
             </div>
-            <div className="flex items-center space-x-1">
-              <Users className="w-3 h-3" />
-              <span>{conv.invitados}p</span>
-            </div>
-            <div className="flex items-center space-x-1">
-              <DollarSign className="w-3 h-3" />
-              <span>${conv.presupuesto}</span>
-            </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -720,11 +679,16 @@ const Mensajes = ({ user }) => {
   );
 
   const ListaConversaciones = () => (
-    <div className="w-full lg:w-96 bg-white border-r border-gray-200 flex flex-col min-h-0">
+    <div className="w-full lg:w-96 bg-white border-r border-gray-200 flex flex-col h-full">
       <HeaderConversaciones />
       
-      <div className="flex-1 overflow-y-auto min-h-0">
-        {conversacionesFiltradas.length === 0 ? (
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        {cargando ? (
+          <div className="flex flex-col items-center justify-center h-64 text-gray-500 p-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mb-4"></div>
+            <p className="text-center">Cargando conversaciones...</p>
+          </div>
+        ) : conversacionesFiltradas.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-gray-500 p-4">
             <MessageCircle className="w-12 h-12 mb-4" />
             <p className="text-center">No se encontraron conversaciones</p>
@@ -883,7 +847,7 @@ const Mensajes = ({ user }) => {
     if (!chatSeleccionado) return <ChatVacio />;
 
     return (
-      <div className="flex-1 flex flex-col bg-white min-h-0">
+      <div className="flex-1 flex flex-col bg-white h-full overflow-hidden">
         {/* Header del chat mejorado */}
         <div className="flex-shrink-0 p-4 border-b border-gray-200 bg-white shadow-sm">
           <div className="flex items-center justify-between">
@@ -909,18 +873,20 @@ const Mensajes = ({ user }) => {
                   {chatSeleccionado.silenciado && <VolumeX className="w-4 h-4 text-gray-400 flex-shrink-0" />}
                 </div>
                 
-                <div className="flex items-center space-x-2 text-sm text-gray-600">
-                  <span className="truncate">
-                    {escribiendo ? 'Escribiendo...' : 
-                     chatSeleccionado.cliente.estado === 'online' ? 'En línea' : chatSeleccionado.cliente.ultimaVez}
-                  </span>
-                  <Circle className="w-1 h-1 bg-gray-400 rounded-full flex-shrink-0" />
-                  <span className="bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-medium whitespace-nowrap">
-                    {chatSeleccionado.tipoEvento}
-                  </span>
-                  <Circle className="w-1 h-1 bg-gray-400 rounded-full flex-shrink-0" />
-                  <span className="whitespace-nowrap">{chatSeleccionado.invitados} personas</span>
-                </div>
+                  <div className="flex items-center space-x-2 text-sm text-gray-600">
+                    <span className="truncate">
+                      {escribiendo ? 'Escribiendo...' : 
+                       chatSeleccionado.cliente.estado === 'online' ? 'En línea' : chatSeleccionado.cliente.ultimaVez}
+                    </span>
+                    {chatSeleccionado.salon_nombre && (
+                      <>
+                        <Circle className="w-1 h-1 bg-gray-400 rounded-full flex-shrink-0" />
+                        <span className="bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-medium whitespace-nowrap">
+                          {chatSeleccionado.salon_nombre}
+                        </span>
+                      </>
+                    )}
+                  </div>
               </div>
             </div>
             
@@ -953,8 +919,17 @@ const Mensajes = ({ user }) => {
         </div>
 
         {/* Mensajes con scroll mejorado */}
-        <div ref={mensajesRef} className="flex-1 overflow-y-auto p-4 bg-gradient-to-b from-gray-50 to-white min-h-0">
-          {chatSeleccionado.mensajes.map((mensaje, index) => {
+        <div ref={mensajesRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 bg-gradient-to-b from-gray-50 to-white" style={{ minHeight: 0 }}>
+          {cargandoMensajes ? (
+            <div className="flex items-center justify-center h-32">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
+            </div>
+          ) : !chatSeleccionado.mensajes || chatSeleccionado.mensajes.length === 0 ? (
+            <div className="flex items-center justify-center h-32 text-gray-500">
+              <p>No hay mensajes aún. Envía el primero!</p>
+            </div>
+          ) : (
+            chatSeleccionado.mensajes.map((mensaje, index) => {
             const mensajeAnterior = chatSeleccionado.mensajes[index - 1];
             const esConsecutivo = mensajeAnterior && 
               mensajeAnterior.enviado === mensaje.enviado && 
@@ -969,7 +944,8 @@ const Mensajes = ({ user }) => {
                 mostrarAvatar={mostrarAvatar}
               />
             );
-          })}
+            })
+          )}
           
           {escribiendo && (
             <div className="flex justify-start mt-4">
@@ -1016,10 +992,15 @@ const Mensajes = ({ user }) => {
             <div className="flex space-x-2 flex-shrink-0">
               <button 
                 onClick={() => inputFileRef.current?.click()}
-                className="p-3 hover:bg-gray-100 rounded-full text-gray-600 transition-colors"
+                disabled={enviandoImagen}
+                className="p-3 hover:bg-gray-100 rounded-full text-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Enviar imagen"
               >
-                <Image className="w-5 h-5" />
+                {enviandoImagen ? (
+                  <div className="w-5 h-5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <Image className="w-5 h-5" />
+                )}
               </button>
               
               <button 
@@ -1032,14 +1013,34 @@ const Mensajes = ({ user }) => {
             
             <div className="flex-1 relative min-w-0">
               <textarea
+                ref={mensajeInputRef}
                 placeholder="Escribe un mensaje..."
                 value={mensajeNuevo}
-                onChange={(e) => setMensajeNuevo(e.target.value)}
-                onKeyPress={(e) => {
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setMensajeNuevo(value);
+                  // Ajustar altura automáticamente
+                  e.target.style.height = 'auto';
+                  e.target.style.height = e.target.scrollHeight + 'px';
+                }}
+                onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     enviarMensaje();
                   }
+                }}
+                onFocus={(e) => {
+                  setFocusedInput(true);
+                  // Mantener el cursor donde está
+                  const cursorPos = e.target.selectionStart;
+                  setTimeout(() => {
+                    if (mensajeInputRef.current) {
+                      mensajeInputRef.current.setSelectionRange(cursorPos, cursorPos);
+                    }
+                  }, 0);
+                }}
+                onBlur={() => {
+                  setFocusedInput(false);
                 }}
                 className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none transition-all"
                 rows="1"
@@ -1111,46 +1112,16 @@ const Mensajes = ({ user }) => {
             </div>
           </div>
 
-          {/* Evento */}
-          <div className="bg-emerald-50 rounded-xl p-4">
-            <h4 className="font-semibold text-gray-900 mb-3">Evento</h4>
-            <div className="space-y-3">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Tipo:</span>
-                <span className="font-medium">{chatSeleccionado?.tipoEvento}</span>
+          {/* Salón */}
+          {chatSeleccionado?.salon_nombre && (
+            <div className="bg-emerald-50 rounded-xl p-4">
+              <h4 className="font-semibold text-gray-900 mb-3">Salón</h4>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Nombre:</span>
+                  <span className="font-medium">{chatSeleccionado?.salon_nombre}</span>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Fecha:</span>
-                <span className="font-medium">{new Date(chatSeleccionado?.fechaEvento).toLocaleDateString('es-ES')}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Invitados:</span>
-                <span className="font-medium">{chatSeleccionado?.invitados} personas</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Presupuesto:</span>
-                <span className="font-bold text-emerald-600">${chatSeleccionado?.presupuesto}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Etiquetas */}
-          <div>
-            <h4 className="font-semibold text-gray-900 mb-3">Etiquetas</h4>
-            <div className="flex flex-wrap gap-2">
-              {chatSeleccionado?.etiquetas.map(etiqueta => (
-                <span key={etiqueta} className={`px-3 py-1 rounded-full text-sm font-medium ${getEtiquetaColor(etiqueta)}`}>
-                  {etiqueta}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Notas */}
-          {chatSeleccionado?.notas && (
-            <div>
-              <h4 className="font-semibold text-gray-900 mb-3">Notas</h4>
-              <p className="text-gray-600 bg-gray-50 rounded-lg p-3">{chatSeleccionado.notas}</p>
             </div>
           )}
         </div>
@@ -1203,9 +1174,9 @@ const Mensajes = ({ user }) => {
   );
 
   return (
-    <div className="h-full flex bg-gray-100 rounded-xl overflow-hidden shadow-lg">
+    <div className="h-[calc(100vh-180px)] flex bg-gray-100 rounded-xl overflow-hidden shadow-lg">
       {/* Vista móvil */}
-      <div className="lg:hidden w-full">
+      <div className="lg:hidden w-full h-full">
         {chatSeleccionado ? <ChatActivo /> : <ListaConversaciones />}
       </div>
       
@@ -1218,6 +1189,16 @@ const Mensajes = ({ user }) => {
       {/* Modales */}
       {modalImagen && <ModalImagen />}
       {modalInfo && <ModalInfoCliente />}
+      
+      {/* Toast de notificaciones */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={hideToast}
+          duration={toast.duration || 3000}
+        />
+      )}
     </div>
   );
 };
