@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { 
   Search,
   Download,
@@ -15,119 +15,89 @@ import {
   Mail,
   Phone,
   MapPin,
-  AlertCircle,
   CheckCircle,
-  Filter
+  Loader
 } from 'lucide-react';
+import { useUsuarios } from '../../hooks/useUsuarios';
+import Toast from '../Toast';
 
-const UsuariosAdmin = ({ user }) => {
+const UsuariosAdmin = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('todos');
   const [filterTipo, setFilterTipo] = useState('todos');
   const [selectedUser, setSelectedUser] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  // Datos simulados de usuarios
-  const usuarios = [
-    {
-      id: 1,
-      nombre: "María González",
-      email: "maria@email.com",
-      telefono: "+54 383 456-1234",
-      direccion: "Av. Belgrano 1234, Catamarca",
-      tipo: "cliente",
-      estado: "activo",
-      fechaRegistro: "2024-11-15",
-      reservasRealizadas: 8,
-      gastTotal: 12500,
-      ultimaActividad: "Hace 2 horas",
-      ultimaReserva: "2024-12-10"
-    },
-    {
-      id: 2,
-      nombre: "Carlos Ruiz",
-      email: "carlos@email.com",
-      telefono: "+54 383 456-5678",
-      direccion: "Centro, Catamarca",
-      tipo: "propietario",
-      estado: "activo",
-      fechaRegistro: "2024-09-20",
-      salonesPublicados: 3,
-      ingresosTotales: 45800,
-      calificacion: 4.8,
-      totalResenas: 45,
-      ultimaActividad: "Hace 1 día"
-    },
-    {
-      id: 3,
-      nombre: "Ana Martín",
-      email: "ana@email.com",
-      telefono: "+54 383 456-9012",
-      direccion: "Barrio Norte, Catamarca",
-      tipo: "cliente",
-      estado: "suspendido",
-      fechaRegistro: "2024-12-01",
-      reservasRealizadas: 2,
-      gastTotal: 3200,
-      motivoSuspension: "Cancelaciones frecuentes sin previo aviso",
-      fechaSuspension: "2024-12-13",
-      ultimaActividad: "Hace 1 semana"
-    },
-    {
-      id: 4,
-      nombre: "Pedro López",
-      email: "pedro@email.com",
-      telefono: "+54 383 456-3456",
-      direccion: "Zona Sur, Catamarca",
-      tipo: "cliente",
-      estado: "activo",
-      fechaRegistro: "2024-10-05",
-      reservasRealizadas: 5,
-      gastTotal: 8900,
-      ultimaActividad: "Hace 3 días",
-      ultimaReserva: "2024-12-08"
-    },
-    {
-      id: 5,
-      nombre: "Laura Díaz",
-      email: "laura@email.com",
-      telefono: "+54 383 456-7890",
-      direccion: "Centro, Catamarca",
-      tipo: "propietario",
-      estado: "activo",
-      fechaRegistro: "2024-08-15",
-      salonesPublicados: 2,
-      ingresosTotales: 28400,
-      calificacion: 4.5,
-      totalResenas: 28,
-      ultimaActividad: "Hace 5 horas"
+  const filtros = useMemo(() => ({
+    search: searchTerm,
+    estado: filterStatus,
+    tipo: filterTipo
+  }), [searchTerm, filterStatus, filterTipo]);
+
+  const { usuarios, estadisticas, pagination, loading, error, toggleUserStatus, deleteUsuario, goToPage, changeUserRole } = useUsuarios(filtros);
+
+  // Debug pagination
+  useEffect(() => {
+    console.log('Pagination data:', pagination);
+  }, [pagination]);
+
+  const handleShowToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleToggleStatus = useCallback(async (usuarioId, currentStatus) => {
+    try {
+      setActionLoading(true);
+      const newStatus = currentStatus === 'activo' ? 'suspendido' : 'activo';
+      await toggleUserStatus(usuarioId, newStatus);
+      handleShowToast(`Usuario ${newStatus} correctamente`, 'success');
+      setShowModal(false);
+    } catch (err) {
+      handleShowToast(err.message || 'Error al actualizar usuario', 'error');
+    } finally {
+      setActionLoading(false);
     }
-  ];
+  }, [toggleUserStatus]);
 
-  // Filtrado de usuarios
-  const usuariosFiltrados = useMemo(() => {
-    return usuarios.filter(usuario => {
-      const matchSearch = usuario.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         usuario.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         usuario.telefono.includes(searchTerm);
-      const matchFilter = filterStatus === 'todos' || usuario.estado === filterStatus;
-      const matchTipo = filterTipo === 'todos' || usuario.tipo === filterTipo;
-      return matchSearch && matchFilter && matchTipo;
-    });
-  }, [searchTerm, filterStatus, filterTipo]);
+  const handleDeleteUser = useCallback(async (usuarioId) => {
+    if (window.confirm('¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.')) {
+      try {
+        setActionLoading(true);
+        await deleteUsuario(usuarioId);
+        handleShowToast('Usuario eliminado correctamente', 'success');
+        setShowModal(false);
+      } catch (err) {
+        handleShowToast(err.message || 'Error al eliminar usuario', 'error');
+      } finally {
+        setActionLoading(false);
+      }
+    }
+  }, [deleteUsuario]);
 
-  // Estadísticas de usuarios
-  const stats = useMemo(() => ({
-    total: usuarios.length,
-    activos: usuarios.filter(u => u.estado === 'activo').length,
-    suspendidos: usuarios.filter(u => u.estado === 'suspendido').length,
-    clientes: usuarios.filter(u => u.tipo === 'cliente').length,
-    propietarios: usuarios.filter(u => u.tipo === 'propietario').length,
-  }), [usuarios]);
+  const handleChangeRole = useCallback(async (usuarioId, isAdmin) => {
+    try {
+      setActionLoading(true);
+      const newRole = isAdmin ? 3 : 1; // demote to cliente (3) or promote to admin (1)
+      await changeUserRole(usuarioId, newRole);
+      handleShowToast(isAdmin ? 'Usuario despromovido a cliente' : 'Usuario promovido a administrador', 'success');
+      setShowModal(false);
+    } catch (err) {
+      handleShowToast(err.message || 'Error al cambiar rol', 'error');
+    } finally {
+      setActionLoading(false);
+    }
+  }, [changeUserRole]);
 
-  // Modal de detalles
   const ModalDetallesUsuario = () => {
     if (!selectedUser) return null;
+
+    const initials = selectedUser.nombre
+      .split(' ')
+      .map((n) => n[0])
+      .join('');
 
     return (
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -135,7 +105,7 @@ const UsuariosAdmin = ({ user }) => {
           <div className="sticky top-0 bg-white border-b border-gray-200 p-6 rounded-t-2xl">
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold text-gray-900">Detalles del Usuario</h2>
-              <button 
+              <button
                 onClick={() => {
                   setShowModal(false);
                   setSelectedUser(null);
@@ -151,26 +121,35 @@ const UsuariosAdmin = ({ user }) => {
             {/* Avatar y estado */}
             <div className="text-center">
               <div className="w-24 h-24 bg-gradient-to-r from-purple-400 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-3xl font-bold text-white">
-                  {selectedUser.nombre.split(' ').map(n => n[0]).join('')}
-                </span>
+                <span className="text-3xl font-bold text-white">{initials}</span>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900">{selectedUser.nombre}</h3>
+              <h3 className="text-2xl font-bold text-gray-900">
+                {selectedUser.nombre} {selectedUser.apellido || ''}
+              </h3>
               <div className="flex items-center justify-center space-x-3 mt-2">
-                <span className={`px-4 py-1 rounded-full text-sm font-semibold ${
-                  selectedUser.tipo === 'propietario' 
-                    ? 'bg-blue-100 text-blue-800' 
-                    : 'bg-gray-100 text-gray-800'
-                }`}>
+                <span
+                  className={`px-4 py-1 rounded-full text-sm font-semibold ${
+                    selectedUser.tipo === 'propietario'
+                      ? 'bg-blue-100 text-blue-800'
+                      : 'bg-gray-100 text-gray-800'
+                  }`}
+                >
                   {selectedUser.tipo === 'propietario' ? 'Propietario' : 'Cliente'}
                 </span>
-                <span className={`px-4 py-1 rounded-full text-sm font-semibold ${
-                  selectedUser.estado === 'activo' ? 'bg-green-100 text-green-800' :
-                  selectedUser.estado === 'suspendido' ? 'bg-red-100 text-red-800' :
-                  'bg-gray-100 text-gray-800'
-                }`}>
-                  {selectedUser.estado === 'activo' ? 'Activo' : 
-                   selectedUser.estado === 'suspendido' ? 'Suspendido' : 'Inactivo'}
+                <span
+                  className={`px-4 py-1 rounded-full text-sm font-semibold ${
+                    selectedUser.estado === 'activo'
+                      ? 'bg-green-100 text-green-800'
+                      : selectedUser.estado === 'suspendido'
+                      ? 'bg-red-100 text-red-800'
+                      : 'bg-gray-100 text-gray-800'
+                  }`}
+                >
+                  {selectedUser.estado === 'activo'
+                    ? 'Activo'
+                    : selectedUser.estado === 'suspendido'
+                    ? 'Suspendido'
+                    : 'Inactivo'}
                 </span>
               </div>
             </div>
@@ -185,11 +164,11 @@ const UsuariosAdmin = ({ user }) => {
                 </div>
                 <div className="flex items-center space-x-3">
                   <Phone className="w-5 h-5 text-gray-400" />
-                  <span className="text-gray-700">{selectedUser.telefono}</span>
+                  <span className="text-gray-700">{selectedUser.telefono || 'No registrado'}</span>
                 </div>
                 <div className="flex items-center space-x-3">
                   <MapPin className="w-5 h-5 text-gray-400" />
-                  <span className="text-gray-700">{selectedUser.direccion}</span>
+                  <span className="text-gray-700">{selectedUser.direccion || 'No registrado'}</span>
                 </div>
               </div>
             </div>
@@ -204,28 +183,25 @@ const UsuariosAdmin = ({ user }) => {
                       <Building2 className="w-4 h-4 text-blue-600" />
                       <span className="text-sm text-gray-600">Salones</span>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">{selectedUser.salonesPublicados}</p>
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-2 mb-1">
-                      <DollarSign className="w-4 h-4 text-blue-600" />
-                      <span className="text-sm text-gray-600">Ingresos Totales</span>
-                    </div>
-                    <p className="text-2xl font-bold text-gray-900">${selectedUser.ingresosTotales.toLocaleString()}</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      {selectedUser.salones_publicados || 0}
+                    </p>
                   </div>
                   <div>
                     <div className="flex items-center space-x-2 mb-1">
                       <Star className="w-4 h-4 text-yellow-500" />
                       <span className="text-sm text-gray-600">Calificación</span>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">{selectedUser.calificacion}</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      {selectedUser.calificacion ? parseFloat(selectedUser.calificacion).toFixed(1) : '0'}
+                    </p>
                   </div>
                   <div>
                     <div className="flex items-center space-x-2 mb-1">
                       <Users className="w-4 h-4 text-blue-600" />
                       <span className="text-sm text-gray-600">Reseñas</span>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">{selectedUser.totalResenas}</p>
+                    <p className="text-2xl font-bold text-gray-900">{selectedUser.total_resenas || 0}</p>
                   </div>
                 </div>
               </div>
@@ -238,19 +214,23 @@ const UsuariosAdmin = ({ user }) => {
                       <Calendar className="w-4 h-4 text-emerald-600" />
                       <span className="text-sm text-gray-600">Reservas</span>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">{selectedUser.reservasRealizadas}</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      {selectedUser.reservas_realizadas || 0}
+                    </p>
                   </div>
                   <div>
                     <div className="flex items-center space-x-2 mb-1">
                       <DollarSign className="w-4 h-4 text-emerald-600" />
                       <span className="text-sm text-gray-600">Gasto Total</span>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">${selectedUser.gastTotal.toLocaleString()}</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      ${parseFloat(selectedUser.gasto_total || 0).toLocaleString()}
+                    </p>
                   </div>
                 </div>
-                {selectedUser.ultimaReserva && (
+                {selectedUser.ultima_reserva && (
                   <div className="mt-3 text-sm text-gray-600">
-                    Última reserva: {new Date(selectedUser.ultimaReserva).toLocaleDateString()}
+                    Última reserva: {new Date(selectedUser.ultima_reserva).toLocaleDateString()}
                   </div>
                 )}
               </div>
@@ -262,51 +242,63 @@ const UsuariosAdmin = ({ user }) => {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Fecha de registro:</span>
-                  <span className="font-medium text-gray-900">{new Date(selectedUser.fechaRegistro).toLocaleDateString()}</span>
+                  <span className="font-medium text-gray-900">
+                    {new Date(selectedUser.fecha_registro).toLocaleDateString()}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Última actividad:</span>
-                  <span className="font-medium text-gray-900">{selectedUser.ultimaActividad}</span>
+                  <span className="font-medium text-gray-900">
+                    {selectedUser.ultima_actividad
+                      ? new Date(selectedUser.ultima_actividad).toLocaleDateString()
+                      : 'Nunca'}
+                  </span>
                 </div>
               </div>
             </div>
-
-            {/* Motivo de suspensión */}
-            {selectedUser.estado === 'suspendido' && selectedUser.motivoSuspension && (
-              <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-                <div className="flex items-start">
-                  <AlertCircle className="w-5 h-5 text-red-600 mr-2 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h4 className="font-semibold text-red-900 mb-1">Usuario Suspendido</h4>
-                    <p className="text-sm text-red-800">{selectedUser.motivoSuspension}</p>
-                    {selectedUser.fechaSuspension && (
-                      <p className="text-xs text-red-700 mt-2">
-                        Fecha de suspensión: {new Date(selectedUser.fechaSuspension).toLocaleDateString()}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Acciones */}
           <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 rounded-b-2xl">
             <div className="flex space-x-3">
               {selectedUser.estado === 'activo' ? (
-                <button className="flex-1 bg-orange-600 text-white px-4 py-3 rounded-lg hover:bg-orange-700 transition-colors flex items-center justify-center">
-                  <Lock className="w-4 h-4 mr-2" />
-                  Suspender Usuario
+                <button
+                  onClick={() => handleToggleStatus(selectedUser.id, selectedUser.estado)}
+                  disabled={actionLoading}
+                  className="flex-1 bg-orange-600 text-white px-4 py-3 rounded-lg hover:bg-orange-700 transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {actionLoading ? (
+                    <Loader className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Lock className="w-4 h-4 mr-2" />
+                  )}
+                  {actionLoading ? 'Suspendiendo...' : 'Suspender Usuario'}
                 </button>
               ) : (
-                <button className="flex-1 bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center">
-                  <Unlock className="w-4 h-4 mr-2" />
-                  Activar Usuario
+                <button
+                  onClick={() => handleToggleStatus(selectedUser.id, selectedUser.estado)}
+                  disabled={actionLoading}
+                  className="flex-1 bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {actionLoading ? (
+                    <Loader className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Unlock className="w-4 h-4 mr-2" />
+                  )}
+                  {actionLoading ? 'Activando...' : 'Activar Usuario'}
                 </button>
               )}
-              <button className="flex-1 bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center">
-                <Trash2 className="w-4 h-4 mr-2" />
-                Eliminar Usuario
+              <button
+                onClick={() => handleDeleteUser(selectedUser.id)}
+                disabled={actionLoading}
+                className="flex-1 bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {actionLoading ? (
+                  <Loader className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Trash2 className="w-4 h-4 mr-2" />
+                )}
+                {actionLoading ? 'Eliminando...' : 'Eliminar Usuario'}
               </button>
             </div>
           </div>
@@ -325,13 +317,20 @@ const UsuariosAdmin = ({ user }) => {
         </div>
       </div>
 
+      {/* Error Message */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800">
+          {error}
+        </div>
+      )}
+
       {/* Estadísticas rápidas */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Total</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
+              <p className="text-2xl font-bold text-gray-900">{estadisticas.total || 0}</p>
             </div>
             <Users className="w-8 h-8 text-gray-400" />
           </div>
@@ -340,7 +339,7 @@ const UsuariosAdmin = ({ user }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Activos</p>
-              <p className="text-2xl font-bold text-green-600">{stats.activos}</p>
+              <p className="text-2xl font-bold text-green-600">{estadisticas.activos || 0}</p>
             </div>
             <CheckCircle className="w-8 h-8 text-green-500" />
           </div>
@@ -349,7 +348,7 @@ const UsuariosAdmin = ({ user }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Suspendidos</p>
-              <p className="text-2xl font-bold text-red-600">{stats.suspendidos}</p>
+              <p className="text-2xl font-bold text-red-600">{estadisticas.suspendidos || 0}</p>
             </div>
             <Lock className="w-8 h-8 text-red-500" />
           </div>
@@ -358,7 +357,7 @@ const UsuariosAdmin = ({ user }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Clientes</p>
-              <p className="text-2xl font-bold text-purple-600">{stats.clientes}</p>
+              <p className="text-2xl font-bold text-purple-600">{estadisticas.clientes || 0}</p>
             </div>
             <Users className="w-8 h-8 text-purple-500" />
           </div>
@@ -367,7 +366,7 @@ const UsuariosAdmin = ({ user }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Propietarios</p>
-              <p className="text-2xl font-bold text-blue-600">{stats.propietarios}</p>
+              <p className="text-2xl font-bold text-blue-600">{estadisticas.propietarios || 0}</p>
             </div>
             <Building2 className="w-8 h-8 text-blue-500" />
           </div>
@@ -393,8 +392,9 @@ const UsuariosAdmin = ({ user }) => {
             className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
           >
             <option value="todos">Todos los tipos</option>
-            <option value="cliente">Clientes</option>
+            <option value="administrador">Administradores</option>
             <option value="propietario">Propietarios</option>
+            <option value="cliente">Clientes</option>
           </select>
           <select
             value={filterStatus}
@@ -415,129 +415,232 @@ const UsuariosAdmin = ({ user }) => {
 
       {/* Tabla de usuarios */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuario</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actividad</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estadísticas</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {usuariosFiltrados.map((usuario) => (
-                <tr key={usuario.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="w-10 h-10 bg-gradient-to-r from-purple-400 to-blue-500 rounded-full flex items-center justify-center text-white font-semibold flex-shrink-0">
-                        {usuario.nombre.split(' ').map(n => n[0]).join('')}
-                      </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900">{usuario.nombre}</div>
-                        <div className="text-sm text-gray-500">{usuario.email}</div>
-                        <div className="text-xs text-gray-400">{usuario.telefono}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                      usuario.tipo === 'propietario' 
-                        ? 'bg-blue-100 text-blue-800' 
-                        : 'bg-gray-100 text-gray-800'
-                    }`}>
-                      {usuario.tipo === 'propietario' ? 'Propietario' : 'Cliente'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                      usuario.estado === 'activo' ? 'bg-green-100 text-green-800' :
-                      usuario.estado === 'suspendido' ? 'bg-red-100 text-red-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {usuario.estado === 'activo' ? 'Activo' : 
-                       usuario.estado === 'suspendido' ? 'Suspendido' : 'Inactivo'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <div>
-                      <div className="text-gray-900 font-medium">{usuario.ultimaActividad}</div>
-                      <div className="text-xs text-gray-500">Registro: {new Date(usuario.fechaRegistro).toLocaleDateString()}</div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {usuario.tipo === 'propietario' ? (
-                      <div className="space-y-1">
-                        <div className="flex items-center">
-                          <Building2 className="w-4 h-4 mr-1 text-gray-400" />
-                          <span>{usuario.salonesPublicados} salones</span>
-                        </div>
-                        <div className="flex items-center">
-                          <DollarSign className="w-4 h-4 mr-1 text-gray-400" />
-                          <span>${usuario.ingresosTotales.toLocaleString()}</span>
-                        </div>
-                        <div className="flex items-center">
-                          <Star className="w-4 h-4 mr-1 text-yellow-400 fill-current" />
-                          <span>{usuario.calificacion}</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <div className="flex items-center">
-                          <Calendar className="w-4 h-4 mr-1 text-gray-400" />
-                          <span>{usuario.reservasRealizadas} reservas</span>
-                        </div>
-                        <div className="flex items-center">
-                          <DollarSign className="w-4 h-4 mr-1 text-gray-400" />
-                          <span>${usuario.gastTotal.toLocaleString()}</span>
-                        </div>
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex items-center justify-end space-x-2">
-                      <button
-                        onClick={() => {
-                          setSelectedUser(usuario);
-                          setShowModal(true);
-                        }}
-                        className="text-purple-600 hover:text-purple-900 p-2 hover:bg-purple-50 rounded-lg transition-colors"
-                        title="Ver detalles"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                      {usuario.estado === 'activo' ? (
-                        <button className="text-orange-600 hover:text-orange-900 p-2 hover:bg-orange-50 rounded-lg transition-colors" title="Suspender">
-                          <Lock className="w-4 h-4" />
-                        </button>
-                      ) : (
-                        <button className="text-green-600 hover:text-green-900 p-2 hover:bg-green-50 rounded-lg transition-colors" title="Activar">
-                          <Unlock className="w-4 h-4" />
-                        </button>
-                      )}
-                      <button className="text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {usuariosFiltrados.length === 0 && (
-          <div className="text-center py-12">
-            <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-500">No se encontraron usuarios</p>
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader className="w-8 h-8 text-purple-600 animate-spin" />
           </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Usuario
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Tipo
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Estado
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actividad
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Estadísticas
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Acciones
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {usuarios.map((usuario) => {
+                    const initials = usuario.nombre
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('');
+
+                    return (
+                      <tr key={usuario.id} className="hover:bg-gray-50 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <div className="w-10 h-10 bg-gradient-to-r from-purple-400 to-blue-500 rounded-full flex items-center justify-center text-white font-semibold flex-shrink-0">
+                              {initials}
+                            </div>
+                            <div className="ml-4">
+                              <div className="text-sm font-medium text-gray-900">
+                                {usuario.nombre} {usuario.apellido || ''}
+                              </div>
+                              <div className="text-sm text-gray-500">{usuario.email}</div>
+                              <div className="text-xs text-gray-400">{usuario.telefono || 'N/A'}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                              usuario.tipo === 'propietario'
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-gray-100 text-gray-800'
+                            }`}
+                          >
+                            {usuario.tipo === 'propietario' ? 'Propietario' : 'Cliente'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                              usuario.estado === 'activo'
+                                ? 'bg-green-100 text-green-800'
+                                : usuario.estado === 'suspendido'
+                                ? 'bg-red-100 text-red-800'
+                                : 'bg-gray-100 text-gray-800'
+                            }`}
+                          >
+                            {usuario.estado === 'activo'
+                              ? 'Activo'
+                              : usuario.estado === 'suspendido'
+                              ? 'Suspendido'
+                              : 'Inactivo'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <div>
+                            <div className="text-gray-900 font-medium">
+                              {usuario.ultima_actividad
+                                ? new Date(usuario.ultima_actividad).toLocaleDateString()
+                                : 'Nunca'}
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              Registro: {new Date(usuario.fecha_registro).toLocaleDateString()}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {usuario.tipo === 'propietario' ? (
+                            <div className="space-y-1">
+                              <div className="flex items-center">
+                                <Building2 className="w-4 h-4 mr-1 text-gray-400" />
+                                <span>{usuario.salones_publicados || 0} salones</span>
+                              </div>
+                              <div className="flex items-center">
+                                <Star className="w-4 h-4 mr-1 text-yellow-400 fill-current" />
+                                <span>
+                                  {usuario.calificacion ? parseFloat(usuario.calificacion).toFixed(1) : '0'}
+                                </span>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="space-y-1">
+                              <div className="flex items-center">
+                                <Calendar className="w-4 h-4 mr-1 text-gray-400" />
+                                <span>{usuario.reservas_realizadas || 0} reservas</span>
+                              </div>
+                              <div className="flex items-center">
+                                <DollarSign className="w-4 h-4 mr-1 text-gray-400" />
+                                <span>
+                                  ${parseFloat(usuario.gasto_total || 0).toLocaleString()}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex items-center justify-end space-x-2">
+                            <button
+                              onClick={() => {
+                                setSelectedUser(usuario);
+                                setShowModal(true);
+                              }}
+                              className="text-purple-600 hover:text-purple-900 p-2 hover:bg-purple-50 rounded-lg transition-colors"
+                              title="Ver detalles"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleChangeRole(usuario.id, usuario.rol_id === 1)}
+                              disabled={actionLoading}
+                              className="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-50"
+                              title={usuario.rol_id === 1 ? 'Quitar rol de administrador' : 'Promover a administrador'}
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                            </button>
+                            {usuario.estado === 'activo' ? (
+                              <button
+                                onClick={() => handleToggleStatus(usuario.id, usuario.estado)}
+                                disabled={actionLoading}
+                                className="text-orange-600 hover:text-orange-900 p-2 hover:bg-orange-50 rounded-lg transition-colors disabled:opacity-50"
+                                title="Suspender"
+                              >
+                                <Lock className="w-4 h-4" />
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleToggleStatus(usuario.id, usuario.estado)}
+                                disabled={actionLoading}
+                                className="text-green-600 hover:text-green-900 p-2 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"
+                                title="Activar"
+                              >
+                                <Unlock className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleDeleteUser(usuario.id)}
+                              disabled={actionLoading}
+                              className="text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                              title="Eliminar"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+
+              {/* Paginación */}
+              {usuarios.length > 0 && pagination && pagination.pages > 1 && (
+                <div className="flex items-center justify-between p-4 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+                  <div className="text-sm text-gray-600">
+                    Página <span className="font-semibold">{pagination.page}</span> de <span className="font-semibold">{pagination.pages}</span>
+                    {' • '} <span className="font-semibold">{pagination.total}</span> usuarios totales
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => goToPage(pagination.page - 1)}
+                      disabled={pagination.page === 1}
+                      className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      ← Anterior
+                    </button>
+                    <button
+                      onClick={() => goToPage(pagination.page + 1)}
+                      disabled={pagination.page >= pagination.pages}
+                      className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Siguiente →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {usuarios.length === 0 && (
+              <div className="text-center py-12">
+                <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-500">No se encontraron usuarios</p>
+              </div>
+            )}
+          </>
         )}
       </div>
 
       {/* Modal */}
       {showModal && <ModalDetallesUsuario />}
+
+      {/* Toast */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+          duration={3000}
+        />
+      )}
     </div>
   );
 };
