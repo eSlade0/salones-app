@@ -2,11 +2,22 @@
 import { Router } from "express";
 import { verifyAdmin } from "../middlewares/adminMiddleware.js";
 import {
+  // Funciones de usuarios
   getUsuarios,
   getUsuarioById,
   getEstadisticas,
   toggleUserStatus,
-  deleteUsuario
+  deleteUsuario,
+  changeUserRole,
+  
+  // 🆕 Funciones de solicitudes
+  obtenerSolicitudes,
+  obtenerEstadisticasSolicitudes,
+  aprobarSalon,
+  rechazarSalon,
+  solicitarCambios,
+  marcarEnRevision,
+  obtenerHistorialSalon
 } from "../controllers/admin.controller.js";
 
 const router = Router();
@@ -14,26 +25,25 @@ const router = Router();
 // Todas las rutas requieren autenticación de admin
 router.use(verifyAdmin);
 
-// Obtener usuarios con filtros
+// ========================================
+// RUTAS DE GESTIÓN DE USUARIOS
+// ========================================
 router.get("/usuarios", getUsuarios);
-
-// Obtener estadísticas
 router.get("/usuarios/estadisticas", getEstadisticas);
-
-// Obtener usuario específico
 router.get("/usuarios/:id", getUsuarioById);
-
-// Cambiar estado del usuario (suspender/activar)
 router.put("/usuarios/:id/status", toggleUserStatus);
-
-// Cambiar rol del usuario (promover a admin / revocar)
-router.put("/usuarios/:id/role", async (req, res, next) => {
-  // forward to controller - lazily import to avoid circular issues
-  const { changeUserRole } = await import('../controllers/admin.controller.js');
-  return changeUserRole(req, res, next);
-});
-
-// Soft delete - eliminar usuario
+router.put("/usuarios/:id/role", changeUserRole);
 router.delete("/usuarios/:id", deleteUsuario);
+
+// ========================================
+// 🆕 RUTAS DE GESTIÓN DE SOLICITUDES
+// ========================================
+router.get('/solicitudes', obtenerSolicitudes);
+router.get('/solicitudes/estadisticas', obtenerEstadisticasSolicitudes);
+router.get('/solicitudes/:id/historial', obtenerHistorialSalon);
+router.post('/solicitudes/:id/aprobar', aprobarSalon);
+router.post('/solicitudes/:id/rechazar', rechazarSalon);
+router.post('/solicitudes/:id/solicitar-cambios', solicitarCambios);
+router.post('/solicitudes/:id/en-revision', marcarEnRevision);
 
 export default router;

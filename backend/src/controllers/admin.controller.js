@@ -157,3 +157,183 @@ export const changeUserRole = async (req, res) => {
     res.status(500).json({ success: false, error: 'Error al cambiar rol del usuario' });
   }
 };
+
+export const obtenerSolicitudes = async (req, res) => {
+  try {
+    const { estado } = req.query;
+    
+    const filtros = {
+      estado: estado || 'todas'
+    };
+
+    const solicitudes = await AdminService.obtenerSolicitudes(filtros);
+    
+    res.json({
+      success: true,
+      data: solicitudes
+    });
+  } catch (error) {
+    console.error('Error al obtener solicitudes:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener las solicitudes',
+      error: error.message
+    });
+  }
+};
+
+export const obtenerEstadisticasSolicitudes = async (req, res) => {
+  try {
+    const estadisticas = await AdminService.obtenerEstadisticasSolicitudes();
+    
+    res.json({
+      success: true,
+      data: estadisticas
+    });
+  } catch (error) {
+    console.error('Error al obtener estadísticas:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener estadísticas',
+      error: error.message
+    });
+  }
+};
+
+export const aprobarSalon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const adminId = req.user.id;
+
+    const salonAprobado = await AdminService.aprobarSalon(
+      parseInt(id),
+      adminId
+    );
+
+    res.json({
+      success: true,
+      message: 'Salón aprobado exitosamente',
+      data: salonAprobado
+    });
+  } catch (error) {
+    console.error('Error al aprobar salón:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error al aprobar el salón',
+      error: error.message
+    });
+  }
+};
+
+export const rechazarSalon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { motivo } = req.body;
+    const adminId = req.user.id;
+
+    if (!motivo || motivo.trim() === '') {
+      return res.status(400).json({
+        success: false,
+        message: 'Debe especificar un motivo de rechazo'
+      });
+    }
+
+    const salonRechazado = await AdminService.rechazarSalon(
+      parseInt(id),
+      adminId,
+      motivo
+    );
+
+    res.json({
+      success: true,
+      message: 'Salón rechazado',
+      data: salonRechazado
+    });
+  } catch (error) {
+    console.error('Error al rechazar salón:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error al rechazar el salón',
+      error: error.message
+    });
+  }
+};
+
+export const solicitarCambios = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { cambiosRequeridos } = req.body;
+    const adminId = req.user.id;
+
+    if (!cambiosRequeridos || cambiosRequeridos.trim() === '') {
+      return res.status(400).json({
+        success: false,
+        message: 'Debe especificar los cambios requeridos'
+      });
+    }
+
+    const salon = await AdminService.solicitarCambios(
+      parseInt(id),
+      adminId,
+      cambiosRequeridos
+    );
+
+    res.json({
+      success: true,
+      message: 'Notificación enviada al propietario',
+      data: salon
+    });
+  } catch (error) {
+    console.error('Error al solicitar cambios:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error al solicitar cambios',
+      error: error.message
+    });
+  }
+};
+
+export const marcarEnRevision = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const adminId = req.user.id;
+
+    const salon = await AdminService.marcarEnRevision(
+      parseInt(id),
+      adminId
+    );
+
+    res.json({
+      success: true,
+      message: 'Salón marcado como en revisión',
+      data: salon
+    });
+  } catch (error) {
+    console.error('Error al marcar en revisión:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Error al actualizar estado',
+      error: error.message
+    });
+  }
+};
+
+export const obtenerHistorialSalon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const historial = await AdminService.obtenerHistorialSalon(parseInt(id));
+    
+    res.json({
+      success: true,
+      data: historial
+    });
+  } catch (error) {
+    console.error('Error al obtener historial:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener el historial',
+      error: error.message
+    });
+  }
+};
