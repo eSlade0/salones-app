@@ -60,28 +60,6 @@ export default function ContactoDirecto({ salon }) {
             <MessageCircle className="w-5 h-5" /> Enviar mensaje
           </button>
 
-          <a
-            href="tel:+541123456789"
-            className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition"
-          >
-            <FaPhoneAlt /> Llamar
-          </a>
-
-          <a
-            href="mailto:info@salonelegance.com"
-            className="flex items-center gap-2 bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-900 transition"
-          >
-            <FaEnvelope /> Enviar Email
-          </a>
-
-          <a
-            href="https://wa.me/541123456789"
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-2 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition"
-          >
-            <FaWhatsapp /> WhatsApp
-          </a>
         </div>
       </div>
 
