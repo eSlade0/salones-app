@@ -1,13 +1,14 @@
 import nodemailer from 'nodemailer';
+import { EMAIL_CONFIG, FRONTEND_URL } from '../config.js';
 
 // Configurar el transporter de nodemailer
 const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-  port: process.env.EMAIL_PORT || 587,
-  secure: false, // true para 465, false para otros puertos
+  host: EMAIL_CONFIG.host,
+  port: EMAIL_CONFIG.port,
+  secure: EMAIL_CONFIG.secure,
   auth: {
-    user: process.env.EMAIL_USER, // tu email
-    pass: process.env.EMAIL_PASS, // tu contraseña de aplicación
+    user: EMAIL_CONFIG.user,
+    pass: EMAIL_CONFIG.pass,
   },
 });
 
@@ -20,16 +21,22 @@ transporter.verify((error, success) => {
   }
 });
 
-// 🔹 FUNCIÓN HELPER PARA FORMATEAR FECHAS CORRECTAMENTE
+// 🔹 CONFIGURACIÓN CENTRALIZADA
+const config = {
+  frontendUrl: FRONTEND_URL,
+  email: {
+    from: EMAIL_CONFIG.from,
+    fromName: EMAIL_CONFIG.fromName
+  }
+};
+
+// 🔹 FUNCIÓN HELPER PARA FORMATEAR FECHAS
 const formatearFechaEmail = (fecha) => {
   if (!fecha) return 'Fecha no disponible';
   
   try {
-    // Separar la fecha (formato YYYY-MM-DD)
     const fechaStr = fecha.toString().split('T')[0];
     const [year, month, day] = fechaStr.split('-');
-    
-    // Crear fecha sin problemas de zona horaria
     const fechaObj = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
     
     return fechaObj.toLocaleDateString('es-AR', {
@@ -42,6 +49,17 @@ const formatearFechaEmail = (fecha) => {
     console.error('Error al formatear fecha:', error);
     return 'Fecha no disponible';
   }
+};
+
+// 🔹 FUNCIÓN HELPER PARA FORMATEAR PRECIOS
+const formatearPrecio = (precio, opciones = {}) => {
+  const valor = typeof precio === 'number' ? precio : parseFloat(precio || 0);
+  const opcionesDefecto = {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    ...opciones
+  };
+  return valor.toLocaleString('es-AR', opcionesDefecto);
 };
 
 /**
@@ -62,16 +80,11 @@ export const enviarEmailNuevaReserva = async (reservaData) => {
     mensaje,
   } = reservaData;
 
-  // Validar y formatear precioTotal
-  const precioFormateado = typeof precioTotal === 'number' 
-    ? precioTotal.toLocaleString('es-AR')
-    : parseFloat(precioTotal || 0).toLocaleString('es-AR');
-
-  // 🔹 Formatear fecha correctamente
+  const precioFormateado = formatearPrecio(precioTotal);
   const fechaFormateada = formatearFechaEmail(fecha);
 
   const mailOptions = {
-    from: `"Eventum - Sistema de Reservas" <${process.env.EMAIL_USER}>`,
+    from: `"${config.email.fromName}" <${config.email.from}>`,
     to: propietarioEmail,
     subject: `🎉 Nueva Reserva Pendiente - ${salonNombre}`,
     html: `
@@ -181,7 +194,7 @@ export const enviarEmailNuevaReserva = async (reservaData) => {
             ` : ''}
 
             <div style="text-align: center;">
-              <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/owner/Reservas" class="button">
+              <a href="${config.frontendUrl}/owner/Reservas" class="button">
                 Ver Reserva en el Panel
               </a>
             </div>
@@ -212,7 +225,7 @@ export const enviarEmailNuevaReserva = async (reservaData) => {
 };
 
 /**
- * Enviar email de confirmación de reserva al cliente (inicial - pendiente)
+ * Enviar email de confirmación inicial al cliente (pendiente)
  */
 export const enviarEmailConfirmacionCliente = async (reservaData) => {
   const {
@@ -225,16 +238,11 @@ export const enviarEmailConfirmacionCliente = async (reservaData) => {
     precioTotal,
   } = reservaData;
 
-  // Validar y formatear precioTotal
-  const precioFormateado = typeof precioTotal === 'number' 
-    ? precioTotal.toLocaleString('es-AR')
-    : parseFloat(precioTotal || 0).toLocaleString('es-AR');
-
-  // 🔹 Formatear fecha correctamente
+  const precioFormateado = formatearPrecio(precioTotal);
   const fechaFormateada = formatearFechaEmail(fecha);
 
   const mailOptions = {
-    from: `"Eventum - Sistema de Reservas" <${process.env.EMAIL_USER}>`,
+    from: `"${config.email.fromName}" <${config.email.from}>`,
     to: clienteEmail,
     subject: `✅ Solicitud de Reserva Recibida - ${salonNombre}`,
     html: `
@@ -344,7 +352,7 @@ export const enviarEmailConfirmacionCliente = async (reservaData) => {
 };
 
 /**
- * 🆕 Enviar email con comprobante PDF adjunto cuando se confirma la reserva
+ * Enviar email con comprobante PDF cuando se confirma la reserva
  */
 export const enviarEmailComprobanteReserva = async (reservaData, pdfBuffer) => {
   const {
@@ -360,27 +368,16 @@ export const enviarEmailComprobanteReserva = async (reservaData, pdfBuffer) => {
     porcentaje_sena
   } = reservaData;
 
-  // 🔹 Usar los nombres de campos correctos de la BD
   const fecha = fecha_evento;
   const horario = `${hora_inicio} - ${hora_fin}`;
   const precioTotal = precio_total;
 
-  // Validaciones y formateo
-  const precioFormateado = parseFloat(precioTotal || 0).toLocaleString('es-AR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-
-  const montoSenaFormateado = monto_sena ? parseFloat(monto_sena).toLocaleString('es-AR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }) : null;
-
-  // 🔹 Formatear fecha correctamente
+  const precioFormateado = formatearPrecio(precioTotal);
+  const montoSenaFormateado = monto_sena ? formatearPrecio(monto_sena) : null;
   const fechaFormateada = formatearFechaEmail(fecha);
 
   const mailOptions = {
-    from: `"Eventum - Sistema de Reservas" <${process.env.EMAIL_USER}>`,
+    from: `"${config.email.fromName}" <${config.email.from}>`,
     to: clienteEmail,
     subject: `🎉 Reserva Confirmada - ${salonNombre} | ${codigo_reserva}`,
     html: `
@@ -529,7 +526,7 @@ export const enviarEmailComprobanteReserva = async (reservaData, pdfBuffer) => {
             </div>
 
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/profile" class="button">
+              <a href="${config.frontendUrl}/profile" class="button">
                 Ver Mi Reserva
               </a>
             </div>
@@ -566,8 +563,310 @@ export const enviarEmailComprobanteReserva = async (reservaData, pdfBuffer) => {
   }
 };
 
+/**
+ * Email cuando se aprueba un salón
+ */
+export const enviarEmailAprobacionSalon = async ({ email, nombrePropietario, nombreSalon, salonId }) => {
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+        .button { display: inline-block; background: #10b981; color: white; padding: 12px 30px; text-decoration: none; border-radius: 8px; margin-top: 20px; }
+        .success-icon { font-size: 48px; margin-bottom: 10px; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <div class="success-icon">✅</div>
+          <h1>¡Felicitaciones!</h1>
+        </div>
+        <div class="content">
+          <p>Hola <strong>${nombrePropietario}</strong>,</p>
+          
+          <p>Tenemos excelentes noticias para ti. Tu salón <strong>"${nombreSalon}"</strong> ha sido <strong>aprobado</strong> por nuestro equipo de administración.</p>
+          
+          <p>Esto significa que:</p>
+          <ul>
+            <li>✅ Tu salón ya está visible para todos los usuarios de la plataforma</li>
+            <li>✅ Puedes comenzar a recibir reservas</li>
+            <li>✅ Los clientes pueden ver todas las fotos y detalles que cargaste</li>
+          </ul>
+          
+          <p>Te recomendamos:</p>
+          <ul>
+            <li>Verificar que toda la información esté actualizada</li>
+            <li>Configurar tus horarios de disponibilidad</li>
+            <li>Responder rápidamente a las consultas de los clientes</li>
+          </ul>
+          
+          <div style="text-align: center;">
+            <a href="${config.frontendUrl}/owner/salones/${salonId}" class="button">
+              Ver mi salón
+            </a>
+          </div>
+          
+          <p style="margin-top: 30px;">Si tienes alguna pregunta, no dudes en contactarnos.</p>
+          
+          <p>¡Mucha suerte con tu negocio!</p>
+          
+          <p>Saludos,<br><strong>Equipo de Administración</strong></p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const mailOptions = {
+    from: `"${config.email.fromName}" <${config.email.from}>`,
+    to: email,
+    subject: `✅ ¡Tu salón "${nombreSalon}" ha sido aprobado!`,
+    html: htmlContent
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log('✅ Email de aprobación enviado:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('❌ Error al enviar email de aprobación:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
+ * Email cuando se rechaza un salón
+ */
+export const enviarEmailRechazoSalon = async ({ email, nombrePropietario, nombreSalon, motivo }) => {
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+        .alert-box { background: #fef2f2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0; }
+        .button { display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 8px; margin-top: 20px; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>❌ Solicitud No Aprobada</h1>
+        </div>
+        <div class="content">
+          <p>Hola <strong>${nombrePropietario}</strong>,</p>
+          
+          <p>Lamentamos informarte que tu salón <strong>"${nombreSalon}"</strong> no ha sido aprobado en esta ocasión.</p>
+          
+          <div class="alert-box">
+            <strong>Motivo del rechazo:</strong>
+            <p>${motivo}</p>
+          </div>
+          
+          <p><strong>¿Qué puedes hacer ahora?</strong></p>
+          <ul>
+            <li>Revisar el motivo del rechazo detalladamente</li>
+            <li>Puedes crear una nueva solicitud con los ajustes necesarios</li>
+            <li>Contactarnos si tienes dudas sobre los requisitos</li>
+          </ul>
+          
+          <div style="text-align: center;">
+            <a href="${config.frontendUrl}/owner/salones" class="button">
+              Ir a mis salones
+            </a>
+          </div>
+          
+          <p style="margin-top: 30px;">Si necesitas ayuda o tienes alguna consulta, estamos aquí para ayudarte.</p>
+          
+          <p>Saludos,<br><strong>Equipo de Administración</strong></p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const mailOptions = {
+    from: `"${config.email.fromName}" <${config.email.from}>`,
+    to: email,
+    subject: `Actualización sobre tu solicitud: "${nombreSalon}"`,
+    html: htmlContent
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log('✅ Email de rechazo enviado:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('❌ Error al enviar email de rechazo:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
+ * Email cuando se solicitan cambios
+ */
+/**
+ * Email cuando se solicitan cambios
+ */
+export const enviarEmailCambiosRequeridos = async ({ email, nombrePropietario, nombreSalon, cambiosRequeridos, salonId }) => {
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+        .warning-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; }
+        .button { display: inline-block; background: #8b5cf6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 8px; margin-top: 20px; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>⚠️ Cambios Requeridos</h1>
+        </div>
+        <div class="content">
+          <p>Hola <strong>${nombrePropietario}</strong>,</p>
+          
+          <p>Hemos revisado tu solicitud para el salón <strong>"${nombreSalon}"</strong> y necesitamos que realices algunos ajustes antes de poder aprobarlo.</p>
+          
+          <div class="warning-box">
+            <strong>Cambios necesarios:</strong>
+            <p>${cambiosRequeridos}</p>
+          </div>
+          
+          <p><strong>Pasos a seguir:</strong></p>
+          <ol>
+            <li>Revisa cuidadosamente los cambios solicitados</li>
+            <li>Accede a la edición de tu salón</li>
+            <li>Realiza las modificaciones necesarias</li>
+            <li>Guarda los cambios para que volvamos a revisar tu solicitud</li>
+          </ol>
+          
+          <div style="text-align: center;">
+            <a href="${config.frontendUrl}/owner/salones/${salonId}/editar" class="button">
+              Editar mi salón
+            </a>
+          </div>
+          
+          <p style="margin-top: 30px;"><strong>Importante:</strong> Una vez que hagas los cambios, nuestro equipo revisará nuevamente tu solicitud lo antes posible.</p>
+          
+          <p>Si tienes dudas sobre los cambios requeridos, no dudes en contactarnos.</p>
+          
+          <p>Saludos,<br><strong>Equipo de Administración</strong></p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const mailOptions = {
+    from: `"${config.email.fromName}" <${config.email.from}>`,
+    to: email,
+    subject: `⚠️ Se requieren cambios en tu salón "${nombreSalon}"`,
+    html: htmlContent
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log('✅ Email de cambios requeridos enviado:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('❌ Error al enviar email de cambios requeridos:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+export const enviarEmailNuevaSolicitud = async ({ emailsAdmins, nombreSalon, nombrePropietario, salonId }) => {
+  const asunto = '🆕 Nueva solicitud de salón pendiente de aprobación';
+  
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+        .info-box { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea; }
+        .button { display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin-top: 20px; }
+        .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>🆕 Nueva Solicitud de Salón</h1>
+        </div>
+        <div class="content">
+          <p>Hola Administrador,</p>
+          <p>Se ha recibido una nueva solicitud de publicación de salón que requiere tu revisión:</p>
+          
+          <div class="info-box">
+            <h3 style="margin-top: 0; color: #667eea;">📋 Detalles de la solicitud</h3>
+            <p><strong>Salón:</strong> ${nombreSalon}</p>
+            <p><strong>Propietario:</strong> ${nombrePropietario}</p>
+            <p><strong>ID de solicitud:</strong> #${salonId}</p>
+          </div>
+          
+          <p>Por favor, revisa la solicitud y toma una decisión:</p>
+          <ul>
+            <li>✅ Aprobar el salón</li>
+            <li>📝 Solicitar cambios al propietario</li>
+            <li>❌ Rechazar la publicación</li>
+          </ul>
+          
+          <center>
+            <a href="${FRONTEND_URL}/admin/solicitudes" class="button">
+              Ver Solicitud en el Dashboard
+            </a>
+          </center>
+        </div>
+        <div class="footer">
+          <p>Este es un email automático del sistema de gestión de salones.</p>
+          <p>Por favor no respondas a este correo.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  try {
+    // Enviar a todos los admins
+    for (const email of emailsAdmins) {
+      await transporter.sendMail({
+        from: `"${EMAIL_CONFIG.fromName}" <${EMAIL_CONFIG.from}>`,
+        to: email,
+        subject: asunto,
+        html: html
+      });
+    }
+    console.log(`✅ Emails de nueva solicitud enviados a ${emailsAdmins.length} administradores`);
+  } catch (error) {
+    console.error('❌ Error al enviar emails a administradores:', error);
+    throw error;
+  }
+};
+
+// Export default con TODAS las funciones
 export default {
   enviarEmailNuevaReserva,
   enviarEmailConfirmacionCliente,
-  enviarEmailComprobanteReserva
+  enviarEmailComprobanteReserva,
+  enviarEmailAprobacionSalon,
+  enviarEmailRechazoSalon,
+  enviarEmailCambiosRequeridos,
+  enviarEmailNuevaSolicitud
 };
