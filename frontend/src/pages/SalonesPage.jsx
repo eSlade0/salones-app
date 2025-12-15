@@ -10,92 +10,77 @@ import { useSalones } from "../hooks/useSalones";
 
 export default function SalonesPage() {
   const navigate = useNavigate();
-  const [salonesFiltrados, setSalonesFiltrados] = useState([]);
   const [mapaActivo, setMapaActivo] = useState(false);
+  const [vistaGrid, setVistaGrid] = useState(true); // 🔹 NUEVO: Vista grid/list
+  const [ordenar, setOrdenar] = useState('recientes'); // 🔹 NUEVO: Ordenamiento
 
-  // 🔹 filtros actuales
+  // 🔹 Filtros actuales
   const [filtros, setFiltros] = useState({
     fecha: "",
     localidad: "Todas las localidades",
     capacidad: "",
     precioMax: 500000,
     servicios: [],
+    ordenar: 'recientes' // 🔹 NUEVO
   });
 
   // 🔹 Hook personalizado para manejar salones
   const { salones, loading, error, cargarSalones } = useSalones();
+
+  // 🔹 Salones del mapa (se actualizan dinámicamente por zona)
+  const [salonesDelMapa, setSalonesDelMapa] = useState([]);
 
   // 🔹 Función para manejar navegación a detalles desde el mapa
   const handleVerDetalles = (salon) => {
     navigate(`/salones/${salon.id}`);
   };
 
-  // 🔹 Aplicar filtros cuando cambien los salones o filtros
-  useEffect(() => {
-    aplicarFiltros();
-  }, [salones, filtros]);
-
-  // 🔹 función para aplicar filtros
-  const aplicarFiltros = () => {
-    let filtrados = [...salones];
-
-    // Localidad
-    if (filtros.localidad !== "Todas las localidades") {
-      filtrados = filtrados.filter((s) => 
-        s.localidad === filtros.localidad || s.ubicacion.includes(filtros.localidad)
-      );
-    }
-
-    // Capacidad
-    if (filtros.capacidad) {
-      if (filtros.capacidad === "Hasta 50 personas")
-        filtrados = filtrados.filter((s) => s.capacidad <= 50);
-      if (filtros.capacidad === "50 - 100 personas")
-        filtrados = filtrados.filter((s) => s.capacidad > 50 && s.capacidad <= 100);
-      if (filtros.capacidad === "100 - 200 personas")
-        filtrados = filtrados.filter((s) => s.capacidad > 100 && s.capacidad <= 200);
-      if (filtros.capacidad === "Más de 200 personas")
-        filtrados = filtrados.filter((s) => s.capacidad > 200);
-    }
-
-    // Precio
-    filtrados = filtrados.filter((s) => s.precio <= filtros.precioMax);
-
-    // Servicios
-    if (filtros.servicios.length > 0) {
-      filtrados = filtrados.filter((s) =>
-        filtros.servicios.every((srv) => s.servicios.includes(srv))
-      );
-    }
-
-    setSalonesFiltrados(filtrados);
+  // 🔹 Función para actualizar salones cuando se mueve el mapa
+  const handleSalonesMapaChange = (nuevosSalones) => {
+    console.log('📍 Salones actualizados en el mapa:', nuevosSalones.length);
+    setSalonesDelMapa(nuevosSalones);
   };
 
-  // 🔹 limpiar filtros
-  const limpiarFiltros = () => {
-    setFiltros({
+  // 🔹 Aplicar filtros cuando el usuario hace clic en "Aplicar Filtros"
+  const aplicarFiltros = async () => {
+    const filtrosConOrdenamiento = {
+      ...filtros,
+      ordenar: ordenar
+    };
+    await cargarSalones(filtrosConOrdenamiento);
+  };
+
+  // 🔹 Limpiar filtros
+  const limpiarFiltros = async () => {
+    const filtrosLimpios = {
       fecha: "",
       localidad: "Todas las localidades",
       capacidad: "",
       precioMax: 500000,
       servicios: [],
-    });
-    // Recargar salones desde la API
-    cargarSalones({});
+      ordenar: 'recientes'
+    };
+    setFiltros(filtrosLimpios);
+    setOrdenar('recientes');
+    await cargarSalones(filtrosLimpios);
   };
 
-  // 🔹 aplicar filtros con API
-  const aplicarFiltrosAPI = async () => {
-    await cargarSalones(filtros);
-  };
+  // 🔹 Efecto para aplicar ordenamiento cuando cambia
+  useEffect(() => {
+    if (ordenar !== filtros.ordenar) {
+      const filtrosActualizados = { ...filtros, ordenar };
+      setFiltros(filtrosActualizados);
+      cargarSalones(filtrosActualizados);
+    }
+  }, [ordenar]);
 
   // 🔹 Manejo de estados de carga
   if (loading) {
     return (
-      <div className="min-h-screen bg-white pt-16 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 pt-16 flex items-center justify-center">
         <div className="text-center">
-          <FaSpinner className="animate-spin text-4xl text-emerald-600 mb-4 mx-auto" />
-          <p className="text-gray-600">Cargando salones...</p>
+          <FaSpinner className="animate-spin text-5xl text-emerald-600 mb-4 mx-auto" />
+          <p className="text-gray-600 font-medium">Cargando salones...</p>
         </div>
       </div>
     );
@@ -103,13 +88,14 @@ export default function SalonesPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-white pt-16 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-red-600 text-xl mb-4">Error al cargar salones</div>
-          <p className="text-gray-600 mb-4">{error}</p>
+      <div className="min-h-screen bg-gray-50 pt-16 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-6">
+          <div className="text-red-600 text-6xl mb-4">⚠️</div>
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">Error al cargar salones</h2>
+          <p className="text-gray-600 mb-6">{error}</p>
           <button 
             onClick={() => cargarSalones()}
-            className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition"
+            className="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700 transition font-medium"
           >
             Reintentar
           </button>
@@ -119,7 +105,7 @@ export default function SalonesPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-white pt-16 pb-10 px-6 lg:px-20">
+    <div className="relative min-h-screen bg-gray-50 pt-16 pb-10 px-6 lg:px-20">
       {/* Botón flotante para abrir el mapa */}
       {!mapaActivo && (
         <motion.button
@@ -127,7 +113,7 @@ export default function SalonesPage() {
           animate={{ scale: [1, 1.1, 1] }}
           transition={{ duration: 1, repeat: 2 }}
           onClick={() => setMapaActivo(true)}
-          className="fixed top-24 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-full shadow-lg hover:bg-emerald-700 transition"
+          className="fixed top-24 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-3 rounded-full shadow-lg hover:bg-emerald-700 transition font-medium"
         >
           <FaMapMarkedAlt size={18} />
           <span>Ver en mapa</span>
@@ -144,55 +130,67 @@ export default function SalonesPage() {
             exit={{ opacity: 0 }}
             className="flex flex-col lg:flex-row gap-8"
           >
+            {/* Sidebar de Filtros */}
             <aside className="w-full lg:w-72">
               <FiltrosSalones
                 filtros={filtros}
                 setFiltros={setFiltros}
-                aplicarFiltros={aplicarFiltrosAPI}
+                aplicarFiltros={aplicarFiltros}
                 limpiarFiltros={limpiarFiltros}
+                totalResultados={salones.length}
               />
             </aside>
 
+            {/* Contenido Principal */}
             <main className="flex-1">
-              <div className="flex justify-between items-center mb-6">
+              {/* Header */}
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                 <div>
                   <h1 className="text-3xl font-bold text-gray-800 mb-2">Catálogo de Salones</h1>
                   <p className="text-gray-600">
-                    {salonesFiltrados.length} {salonesFiltrados.length === 1 ? 'salón encontrado' : 'salones encontrados'}
+                    Encuentra el espacio perfecto para tu evento
                   </p>
                 </div>
-                <button
-                  onClick={() => cargarSalones()}
-                  className="text-emerald-600 hover:text-emerald-700 transition flex items-center gap-2"
-                  title="Actualizar salones"
-                >
-                  <FaSpinner className="text-sm" />
-                  Actualizar
-                </button>
               </div>
 
-              <OrdenarVista />
+              {/* Ordenar y Vista */}
+              <OrdenarVista 
+                ordenar={ordenar}
+                setOrdenar={setOrdenar}
+                vistaGrid={vistaGrid}
+                setVistaGrid={setVistaGrid}
+                totalSalones={salones.length}
+              />
 
-              {salonesFiltrados.length === 0 ? (
-                <div className="text-center py-12">
-                  <div className="text-gray-400 text-6xl mb-4">🏢</div>
-                  <h3 className="text-xl font-semibold text-gray-600 mb-2">
+              {/* Grid de Salones o Estado Vacío */}
+              {salones.length === 0 ? (
+                <div className="text-center py-16 bg-white rounded-xl shadow-sm">
+                  <div className="text-gray-400 text-7xl mb-4">🏢</div>
+                  <h3 className="text-2xl font-semibold text-gray-700 mb-2">
                     No se encontraron salones
                   </h3>
-                  <p className="text-gray-500 mb-4">
+                  <p className="text-gray-500 mb-6">
                     Prueba ajustando los filtros de búsqueda
                   </p>
                   <button
                     onClick={limpiarFiltros}
-                    className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition"
+                    className="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700 transition font-medium"
                   >
                     Limpiar filtros
                   </button>
                 </div>
               ) : (
-                <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                  {salonesFiltrados.map((salon) => (
-                    <SalonCard key={salon.id} salon={salon} />
+                <div className={
+                  vistaGrid 
+                    ? "grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3" 
+                    : "flex flex-col gap-4"
+                }>
+                  {salones.map((salon) => (
+                    <SalonCard 
+                      key={salon.id} 
+                      salon={salon} 
+                      small={!vistaGrid}
+                    />
                   ))}
                 </div>
               )}
@@ -208,18 +206,23 @@ export default function SalonesPage() {
             className="flex flex-col lg:flex-row gap-6"
           >
             {/* Lista de salones */}
-            <div className="flex-1 overflow-y-auto max-h-[calc(100vh-60px)] pr-6">
-              <h1 className="text-2xl font-bold text-gray-800 mb-4">
-                {salonesFiltrados.length} Salones Disponibles
-              </h1>
+            <div className="flex-1 overflow-y-auto max-h-[calc(100vh-120px)] pr-4">
+              <div className="flex justify-between items-center mb-4">
+                <h1 className="text-2xl font-bold text-gray-800">
+                  {salonesDelMapa.length} Salones en esta Zona
+                </h1>
+                
+              </div>
               
-              {salonesFiltrados.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-gray-500">No hay salones que mostrar en el mapa</p>
+              {salonesDelMapa.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-xl shadow-sm">
+                  <div className="text-gray-400 text-6xl mb-4">🗺️</div>
+                  <p className="text-gray-600 font-medium mb-2">No hay salones en esta zona</p>
+                  <p className="text-gray-500 text-sm">Mueve el mapa para explorar otras áreas</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {salonesFiltrados.map((salon) => (
+                  {salonesDelMapa.map((salon) => (
                     <SalonCard key={salon.id} salon={salon} small />
                   ))}
                 </div>
@@ -230,19 +233,19 @@ export default function SalonesPage() {
             <div className="w-full lg:w-[40%] relative ml-auto">
               <button
                 onClick={() => setMapaActivo(false)}
-                className="absolute top-3 right-3 z-50 bg-emerald-600 text-white p-2 rounded-full shadow-lg hover:bg-emerald-700 transition"
+                className="absolute top-3 right-3 z-50 bg-emerald-600 text-white p-3 rounded-full shadow-lg hover:bg-emerald-700 transition"
                 aria-label="Cerrar mapa"
               >
                 <FaMapMarkedAlt size={18} />
               </button>
 
-              <div className="sticky top-16 h-[65vh] rounded-lg overflow-hidden shadow-lg">
+              <div className="sticky top-20 h-[70vh] rounded-xl overflow-hidden shadow-lg">
                 <MapaSalones 
                   center={[-28.4696, -65.7852]}
                   zoom={13}
                   onVerDetalles={handleVerDetalles}
                   useDynamicLoading={true}
-                  onSalonesChange={(salonesDelMapa) => setSalonesFiltrados(salonesDelMapa)}
+                  onSalonesChange={handleSalonesMapaChange}
                 />
               </div>
             </div>

@@ -24,14 +24,17 @@ export const salonesApi = {
       }
     });
 
-    const response = await fetch(`${API_BASE_URL}/salones?${params}`);
+    const url = `${API_BASE_URL}/salones${params.toString() ? `?${params}` : ''}`;
+    console.log('🌐 Fetching:', url);
+
+    const response = await fetch(url);
     if (!response.ok) {
       throw new Error('Error al obtener salones');
     }
     return response.json();
   },
 
-  // NUEVA FUNCIÓN: Obtener salones por área geográfica (bounds)
+  // Obtener salones por área geográfica (bounds)
   getSalonesByBounds: async (bounds) => {
     const { minLat, maxLat, minLng, maxLng } = bounds;
     const params = new URLSearchParams({

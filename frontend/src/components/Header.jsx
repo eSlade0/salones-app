@@ -44,12 +44,7 @@ function Header() {
               >
                 Salones
               </Link>
-              <Link
-                to="/reservas"
-                className="text-gray-700 hover:text-emerald-600 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 hover:border-b-2 hover:border-emerald-600"
-              >
-                Mis Reservas
-              </Link>
+
               <Link
                 to="/como-funciona"
                 className="text-gray-700 hover:text-emerald-600 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 hover:border-b-2 hover:border-emerald-600"
@@ -129,14 +124,7 @@ function Header() {
                 <i className="fas fa-building mr-3"></i>
                 Salones
               </Link>
-              <Link
-                to="/reservas"
-                className="text-gray-700 hover:text-emerald-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <i className="fas fa-calendar-check mr-3"></i>
-                Mis Reservas
-              </Link>
+              
               <Link
                 to="/como-funciona"
                 className="text-gray-700 hover:text-emerald-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"

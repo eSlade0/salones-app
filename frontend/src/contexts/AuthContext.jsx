@@ -13,16 +13,28 @@ export const AuthProvider = ({ children }) => {
     return localStorage.getItem("token") || null;
   });
 
-  // 🔹 Login: hace la petición al backend
-  const login = async ({ email, password }) => {
+  // 🔹 Login: hace la petición al backend CON reCAPTCHA
+  const login = async ({ email, password, recaptchaToken }) => {
     try {
+      console.log("AuthContext - Enviando login con:", {
+        email,
+        hasPassword: !!password,
+        hasRecaptchaToken: !!recaptchaToken
+      });
+
       const res = await fetch("http://localhost:4000/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ 
+          email, 
+          password,
+          recaptchaToken // ✅ Ahora incluye el token de reCAPTCHA
+        }),
       });
 
       const data = await res.json();
+
+      console.log("AuthContext - Respuesta del servidor:", data);
 
       if (!res.ok) {
         return { error: data.error || "Error al iniciar sesión" };
@@ -47,6 +59,7 @@ export const AuthProvider = ({ children }) => {
 
       return data;
     } catch (error) {
+      console.error("AuthContext - Error en login:", error);
       return { error: "Error de conexión con el servidor" };
     }
   };
@@ -77,5 +90,5 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// 👇 Nuevo hook personalizado
+// 👇 Hook personalizado
 export const useAuth = () => useContext(AuthContext);

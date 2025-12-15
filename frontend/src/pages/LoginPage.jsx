@@ -38,22 +38,8 @@ export default function LoginPage() {
           {/* Formulario */}
           <LoginForm />
 
-          {/* Divider */}
-          <div className="flex items-center my-5">
-            <div className="flex-grow border-t border-gray-300"></div>
-            <span className="mx-3 text-gray-500 text-sm">O iniciá sesión con</span>
-            <div className="flex-grow border-t border-gray-300"></div>
-          </div>
 
-          {/* Socials */}
-          <div className="flex gap-3">
-            <button className="w-1/2 flex items-center justify-center gap-2 border border-gray-300 rounded-lg py-2 hover:bg-gray-50">
-              Google
-            </button>
-            <button className="w-1/2 flex items-center justify-center gap-2 border border-gray-300 rounded-lg py-2 hover:bg-gray-50">
-              Facebook
-            </button>
-          </div>
+         
         </div>
       </div>
     </Layout>

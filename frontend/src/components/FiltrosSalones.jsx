@@ -1,4 +1,6 @@
-const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros }) => {
+import { FaFilter, FaTimes } from "react-icons/fa";
+
+const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, totalResultados }) => {
   const toggleServicio = (serv) => {
     setFiltros((prev) => ({
       ...prev,
@@ -8,97 +10,174 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros })
     }));
   };
 
+  // Verificar si hay filtros activos
+  const hayFiltrosActivos = () => {
+    return (
+      filtros.fecha !== "" ||
+      filtros.localidad !== "Todas las localidades" ||
+      filtros.capacidad !== "" ||
+      filtros.precioMax !== 500000 ||
+      filtros.servicios.length > 0
+    );
+  };
+
   return (
-    <div className="bg-white p-6 rounded-xl shadow-md w-full lg:w-72">
-      <h2 className="text-lg font-semibold text-gray-800 mb-4">Filtros</h2>
+    <div className="bg-white p-6 rounded-xl shadow-md w-full lg:w-72 sticky top-20">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <FaFilter className="text-emerald-600" />
+          <h2 className="text-lg font-semibold text-gray-800">Filtros</h2>
+        </div>
+        {hayFiltrosActivos() && (
+          <button
+            onClick={limpiarFiltros}
+            className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1"
+            title="Limpiar todos los filtros"
+          >
+            <FaTimes size={10} />
+            Limpiar
+          </button>
+        )}
+      </div>
+
+      {/* Total de resultados */}
+      {totalResultados !== undefined && (
+        <div className="mb-4 p-3 bg-emerald-50 rounded-lg">
+          <p className="text-sm text-emerald-700 font-medium">
+            {totalResultados} {totalResultados === 1 ? 'salón encontrado' : 'salones encontrados'}
+          </p>
+        </div>
+      )}
 
       {/* Fecha */}
-      <label className="block text-sm font-medium text-gray-700 mb-1">Fecha del Evento</label>
-      <input
-        type="date"
-        value={filtros.fecha}
-        onChange={(e) => setFiltros({ ...filtros, fecha: e.target.value })}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4"
-      />
+      <div className="mb-4">
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Fecha del Evento
+        </label>
+        <input
+          type="date"
+          value={filtros.fecha}
+          onChange={(e) => setFiltros({ ...filtros, fecha: e.target.value })}
+          min={new Date().toISOString().split('T')[0]}
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+        />
+        {filtros.fecha && (
+          <p className="mt-1 text-xs text-gray-500">
+            Mostrando solo salones disponibles
+          </p>
+        )}
+      </div>
 
       {/* Localidad */}
-      <label className="block text-sm font-medium text-gray-700 mb-1">Localidad</label>
-      <select
-        value={filtros.localidad}
-        onChange={(e) => setFiltros({ ...filtros, localidad: e.target.value })}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4"
-      >
-        <option>Todas las localidades</option>
-        <option>Palermo</option>
-        <option>Belgrano</option>
-        <option>Recoleta</option>
-      </select>
+      <div className="mb-4">
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Localidad
+        </label>
+        <select
+          value={filtros.localidad}
+          onChange={(e) => setFiltros({ ...filtros, localidad: e.target.value })}
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+        >
+          <option>Todas las localidades</option>
+          <option>Catamarca Capital</option>
+          <option>San Fernando del Valle</option>
+          <option>Valle Viejo</option>
+          <option>Fray Mamerto Esquiú</option>
+          <option>Otra</option>
+        </select>
+      </div>
 
       {/* Capacidad */}
-      <label className="block text-sm font-medium text-gray-700 mb-2">Capacidad</label>
-      <div className="space-y-1 mb-4">
-        {["Hasta 50 personas", "50 - 100 personas", "100 - 200 personas", "Más de 200 personas"].map(
-          (cap, i) => (
-            <label key={i} className="flex items-center gap-2 text-sm text-gray-600">
+      <div className="mb-4">
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Capacidad
+        </label>
+        <div className="space-y-2">
+          {[
+            "Hasta 50 personas",
+            "50 - 100 personas",
+            "100 - 200 personas",
+            "Más de 200 personas"
+          ].map((cap) => (
+            <label key={cap} className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer hover:text-gray-800">
               <input
                 type="radio"
                 name="capacidad"
                 checked={filtros.capacidad === cap}
                 onChange={() => setFiltros({ ...filtros, capacidad: cap })}
-                className="text-emerald-600"
+                className="text-emerald-600 focus:ring-emerald-500"
               />
               {cap}
             </label>
-          )
-        )}
+          ))}
+        </div>
       </div>
 
       {/* Rango de Precio */}
-      <label className="block text-sm font-medium text-gray-700 mb-2">Rango de Precio</label>
-      <input
-        type="range"
-        min="50000"
-        max="500000"
-        step="10000"
-        value={filtros.precioMax}
-        onChange={(e) => setFiltros({ ...filtros, precioMax: Number(e.target.value) })}
-        className="w-full mb-2 accent-emerald-600"
-      />
-      <div className="flex justify-between text-xs text-gray-500 mb-4">
-        <span>$50.000</span>
-        <span>${filtros.precioMax.toLocaleString()}</span>
+      <div className="mb-4">
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Precio Máximo
+        </label>
+        <input
+          type="range"
+          min="50000"
+          max="500000"
+          step="10000"
+          value={filtros.precioMax}
+          onChange={(e) => setFiltros({ ...filtros, precioMax: Number(e.target.value) })}
+          className="w-full mb-2 accent-emerald-600 h-2 rounded-lg appearance-none cursor-pointer"
+        />
+        <div className="flex justify-between items-center text-xs text-gray-600">
+          <span>$50.000</span>
+          <span className="font-semibold text-emerald-600">
+            ${filtros.precioMax.toLocaleString()}
+          </span>
+        </div>
       </div>
 
       {/* Servicios */}
-      <label className="block text-sm font-medium text-gray-700 mb-2">Servicios Incluidos</label>
-      <div className="space-y-1 mb-4">
-        {["Catering", "Sonido", "Decoración", "Pileta", "Estacionamiento", "WiFi"].map((serv, i) => (
-          <label key={i} className="flex items-center gap-2 text-sm text-gray-600">
-            <input
-              type="checkbox"
-              checked={filtros.servicios.includes(serv)}
-              onChange={() => toggleServicio(serv)}
-              className="text-emerald-600"
-            />
-            {serv}
-          </label>
-        ))}
+      <div className="mb-6">
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Servicios Incluidos
+        </label>
+        <div className="space-y-2">
+          {["Catering", "Sonido", "Decoración", "Pileta", "Estacionamiento", "WiFi"].map((serv) => (
+            <label key={serv} className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer hover:text-gray-800">
+              <input
+                type="checkbox"
+                checked={filtros.servicios.includes(serv)}
+                onChange={() => toggleServicio(serv)}
+                className="text-emerald-600 focus:ring-emerald-500 rounded"
+              />
+              {serv}
+            </label>
+          ))}
+        </div>
+        {filtros.servicios.length > 0 && (
+          <p className="mt-2 text-xs text-gray-500">
+            {filtros.servicios.length} {filtros.servicios.length === 1 ? 'servicio seleccionado' : 'servicios seleccionados'}
+          </p>
+        )}
       </div>
 
       {/* Botones */}
       <div className="flex gap-2">
         <button
           onClick={aplicarFiltros}
-          className="flex-1 bg-emerald-600 text-white py-2 rounded-lg hover:bg-emerald-700 transition"
+          className="flex-1 bg-emerald-600 text-white py-2.5 rounded-lg hover:bg-emerald-700 transition font-medium text-sm shadow-sm"
         >
           Aplicar Filtros
         </button>
-        <button
-          onClick={limpiarFiltros}
-          className="flex-1 border border-gray-300 py-2 rounded-lg hover:bg-gray-100 transition"
-        >
-          Limpiar
-        </button>
+        {hayFiltrosActivos() && (
+          <button
+            onClick={limpiarFiltros}
+            className="px-4 border border-gray-300 py-2.5 rounded-lg hover:bg-gray-50 transition text-sm"
+            title="Limpiar filtros"
+          >
+            <FaTimes />
+          </button>
+        )}
       </div>
     </div>
   );
