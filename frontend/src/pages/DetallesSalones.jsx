@@ -10,6 +10,7 @@ import Resenas from "../components/detalle/Resenas";
 import ContactoDirecto from "../components/detalle/ContactoDirecto";
 import Disponibilidad from "../components/detalle/Disponibilidad";
 import BackButton from "../components/BackButton";
+import { FaSpinner } from "react-icons/fa";
 
 export default function SalonDetalle() {
   const { id } = useParams();
@@ -22,9 +23,10 @@ export default function SalonDetalle() {
   // Estado de carga
   if (loading) {
     return (
-      <div className="min-h-screen bg-white pt-16 pb-10 px-6 lg:px-20">
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+      <div className="min-h-screen bg-gray-50 pt-16 pb-10 px-6 lg:px-20">
+        <div className="flex flex-col justify-center items-center h-96">
+          <FaSpinner className="animate-spin text-5xl text-emerald-600 mb-4" />
+          <p className="text-gray-600 font-medium">Cargando detalles del salón...</p>
         </div>
       </div>
     );
@@ -33,20 +35,31 @@ export default function SalonDetalle() {
   // Estado de error
   if (error || !salon) {
     return (
-      <div className="min-h-screen bg-white pt-16 pb-10 px-6 lg:px-20">
-        <div className="text-center py-12">
-          <h2 className="text-2xl font-semibold text-gray-800 mb-4">
-            {error || 'Salón no encontrado'}
-          </h2>
-          <p className="text-gray-600 mb-6">
-            No pudimos cargar los detalles del salón solicitado.
-          </p>
-          <button
-            onClick={() => navigate('/salones')}
-            className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition"
-          >
-            Volver a Salones
-          </button>
+      <div className="min-h-screen bg-gray-50 pt-16 pb-10 px-6 lg:px-20">
+        <div className="max-w-2xl mx-auto text-center py-12">
+          <div className="bg-white rounded-xl shadow-lg p-8">
+            <div className="text-red-600 text-6xl mb-4">⚠️</div>
+            <h2 className="text-2xl font-bold text-gray-800 mb-3">
+              Error al cargar los detalles del salón
+            </h2>
+            <p className="text-gray-600 mb-6">
+              {error || 'No pudimos cargar los detalles del salón solicitado.'}
+            </p>
+            <div className="flex gap-3 justify-center">
+              <button
+                onClick={() => window.location.reload()}
+                className="bg-gray-200 text-gray-700 px-6 py-2.5 rounded-lg hover:bg-gray-300 transition font-medium"
+              >
+                Reintentar
+              </button>
+              <button
+                onClick={() => navigate('/salones')}
+                className="bg-emerald-600 text-white px-6 py-2.5 rounded-lg hover:bg-emerald-700 transition font-medium"
+              >
+                Volver a Salones
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -64,8 +77,10 @@ export default function SalonDetalle() {
         .map(foto => {
           // Verificar si la URL ya es completa o solo es el nombre del archivo
           if (foto.url.startsWith('http')) {
-            // Ya es una URL completa
             return foto.url;
+          } else if (foto.url.startsWith('/uploads')) {
+            // Si ya tiene /uploads, solo agregar la base URL
+            return `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}${foto.url}`;
           } else {
             // Es solo el nombre del archivo, construir URL completa
             return `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/uploads/salones/${foto.url}`;
@@ -78,7 +93,7 @@ export default function SalonDetalle() {
       ];
 
   return (
-    <div className="min-h-screen bg-white pt-16 pb-10 px-6 lg:px-20">
+    <div className="min-h-screen bg-gray-50 pt-16 pb-10 px-6 lg:px-20">
       {/* Botón de regreso */}
       <div className="mb-4">
         <BackButton />
@@ -89,35 +104,47 @@ export default function SalonDetalle() {
       
       <div className="grid lg:grid-cols-3 gap-8 mt-6">
         {/* Columna izquierda (Info + Servicios + Reseñas) */}
-        <div className="lg:col-span-2">
-          <InfoGeneral salon={salon} />
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white rounded-xl shadow-md p-6">
+            <InfoGeneral salon={salon} />
+          </div>
           
           {salon.descripcion && (
-            <section className="my-6">
-              <h2 className="text-2xl font-semibold mb-3">Descripción</h2>
-              <p className="text-gray-700">{salon.descripcion}</p>
-            </section>
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h2 className="text-2xl font-semibold mb-3 text-gray-800">Descripción</h2>
+              <p className="text-gray-700 leading-relaxed">{salon.descripcion}</p>
+            </div>
           )}
           
-          <Servicios 
-            salon={salon} 
-            onServiciosChange={setServiciosSeleccionados}
-          />
+          <div className="bg-white rounded-xl shadow-md p-6">
+            <Servicios 
+              salon={salon} 
+              onServiciosChange={setServiciosSeleccionados}
+            />
+          </div>
           
-          <PoliticasNormas salon={salon} />
+          <div className="bg-white rounded-xl shadow-md p-6">
+            <PoliticasNormas salon={salon} />
+          </div>
           
-          {/* Componente de reseñas actualizado - ahora recibe salonId */}
-          <Resenas salonId={id} />
+          <div className="bg-white rounded-xl shadow-md p-6">
+            <Resenas salonId={id} />
+          </div>
         </div>
 
         {/* Columna derecha (Contacto + Disponibilidad) */}
         <div className="lg:col-span-1 space-y-6">
-          <ContactoDirecto salon={salon} />
-          <Disponibilidad 
-            salonId={salon.id} 
-            salon={salon}
-            serviciosAdicionales={serviciosSeleccionados}
-          />
+          <div className="bg-white rounded-xl shadow-md p-6 sticky top-20">
+            <ContactoDirecto salon={salon} />
+          </div>
+          
+          <div className="bg-white rounded-xl shadow-md p-6">
+            <Disponibilidad 
+              salonId={salon.id} 
+              salon={salon}
+              serviciosAdicionales={serviciosSeleccionados}
+            />
+          </div>
         </div>
       </div>
     </div>

@@ -16,6 +16,8 @@ export const useSalones = (filtrosIniciales = {}) => {
         localidad: filtros.localidad !== 'Todas las localidades' ? filtros.localidad : null,
         precioMax: filtros.precioMax,
         servicios: filtros.servicios,
+        fecha: filtros.fecha || null,
+        ordenar: filtros.ordenar || 'recientes' // 🔹 NUEVO
       };
 
       // Convertir capacidad del formato de select a números
@@ -33,6 +35,8 @@ export const useSalones = (filtrosIniciales = {}) => {
         }
       }
 
+      console.log('🔍 Filtros enviados a la API:', filtrosAPI);
+
       const data = await salonesApi.getSalones(filtrosAPI);
      
       // Transformar los datos de la DB al formato que espera tu componente
@@ -43,15 +47,13 @@ export const useSalones = (filtrosIniciales = {}) => {
         if (salon.fotos && salon.fotos.length > 0) {
           // Buscar la foto principal primero
           const fotoPrincipal = salon.fotos.find(foto => foto.es_principal);
-          const fotoAUsar = fotoPrincipal || salon.fotos[0]; // usar la primera si no hay principal
+          const fotoAUsar = fotoPrincipal || salon.fotos[0];
           
           // Verificar si la URL ya es completa o solo es el nombre del archivo
           if (fotoAUsar.url.startsWith('http')) {
-            // Ya es una URL completa
             imagenUrl = fotoAUsar.url;
           } else {
-            // Es solo el nombre del archivo, construir URL completa
-            imagenUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/uploads/salones/${fotoAUsar.url}`;
+            imagenUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}${fotoAUsar.url}`;
           }
         }
 
@@ -61,22 +63,29 @@ export const useSalones = (filtrosIniciales = {}) => {
           ubicacion: `${salon.localidad}, ${salon.departamento}`,
           capacidad: salon.capacidad,
           precio: salon.precio_base,
-          servicios: salon.servicios || [], // Esto lo podrías manejar en otra tabla
-          imagen: imagenUrl, // ← Aquí está la corrección principal
-          fotos: salon.fotos || [], // ← Agregamos también el array completo por si se necesita
-          disponible: true, // ← Agregado para que funcione con SalonCard
-          rating: salon.rating || 4.5, // Esto lo podrías manejar en otra tabla
+          precio_base: salon.precio_base,
+          servicios: salon.servicios || [],
+          imagen: imagenUrl,
+          fotos: salon.fotos || [],
+          disponible: true,
+          rating: salon.calificacion_promedio || 0,
+          calificacion_promedio: salon.calificacion_promedio || 0,
+          total_resenas: salon.total_resenas || 0,
           coordenadas: salon.lat && salon.lng ? [parseFloat(salon.lat), parseFloat(salon.lng)] : null,   
           descripcion: salon.descripcion,
           direccion: salon.direccion,
           provincia: salon.provincia,
           departamento: salon.departamento,
-          localidad: salon.localidad
+          localidad: salon.localidad,
+          lat: salon.lat,
+          lng: salon.lng
         };
       });
 
+      console.log('✅ Salones cargados:', salonesTransformados.length);
       setSalones(salonesTransformados);
     } catch (err) {
+      console.error('❌ Error al cargar salones:', err);
       setError(err.message);
     } finally {
       setLoading(false);

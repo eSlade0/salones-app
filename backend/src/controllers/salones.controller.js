@@ -2,7 +2,17 @@ import { salonesService } from '../services/salones.service.js';
 
 export const getSalones = async (req, res) => {
   try {
-    const { provincia, departamento, localidad, capacidadMin, capacidadMax, precioMax, servicios } = req.query;
+    const { 
+      provincia, 
+      departamento, 
+      localidad, 
+      capacidadMin, 
+      capacidadMax, 
+      precioMax, 
+      servicios,
+      fecha,
+      ordenar  // 🔹 NUEVO PARÁMETRO
+    } = req.query;
     
     const filtros = {
       provincia,
@@ -11,7 +21,9 @@ export const getSalones = async (req, res) => {
       capacidadMin: capacidadMin ? parseInt(capacidadMin) : null,
       capacidadMax: capacidadMax ? parseInt(capacidadMax) : null,
       precioMax: precioMax ? parseFloat(precioMax) : null,
-      servicios: servicios ? servicios.split(',') : []
+      servicios: servicios ? servicios.split(',') : [],
+      fecha: fecha || null,
+      ordenar: ordenar || 'recientes'  // 🔹 DEFAULT: recientes
     };
 
     const salones = await salonesService.getSalonesConFiltros(filtros);
@@ -22,12 +34,10 @@ export const getSalones = async (req, res) => {
   }
 };
 
-// NUEVA FUNCIÓN: Obtener salones por área geográfica
 export const getSalonesByBounds = async (req, res) => {
   try {
     const { minLat, maxLat, minLng, maxLng } = req.query;
 
-    // Validar parámetros
     if (!minLat || !maxLat || !minLng || !maxLng) {
       return res.status(400).json({ 
         error: 'Faltan parámetros de ubicación (minLat, maxLat, minLng, maxLng)' 

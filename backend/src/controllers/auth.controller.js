@@ -1,18 +1,55 @@
 // src/controllers/auth.controller.js
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import axios from "axios";
 import { AuthService } from "../services/auth.service.js";
+
+// Función para verificar reCAPTCHA v2
+async function verifyRecaptcha(token) {
+  try {
+    const response = await axios.post(
+      'https://www.google.com/recaptcha/api/siteverify',
+      null,
+      {
+        params: {
+          secret: process.env.RECAPTCHA_SECRET_KEY,
+          response: token
+        }
+      }
+    );
+    
+    console.log('Respuesta de reCAPTCHA:', response.data);
+    return response.data.success;
+  } catch (error) {
+    console.error('Error verificando reCAPTCHA:', error);
+    return false;
+  }
+}
 
 // Registro de usuario
 export const registerUser = async (req, res) => {
   try {
-    const { rol_id, tipo } = req.body;
+    const { rol_id, tipo, recaptchaToken } = req.body;
     
     // Validaciones comunes
     const { nombre, apellido, email, password } = req.body;
     if (!nombre || !apellido || !email || !password) {
       return res.status(400).json({ 
         error: "Campos obligatorios: nombre, apellido, email, password" 
+      });
+    }
+
+    // Verificar reCAPTCHA
+    if (!recaptchaToken) {
+      return res.status(400).json({
+        error: "Por favor completa la verificación reCAPTCHA"
+      });
+    }
+
+    const isValidCaptcha = await verifyRecaptcha(recaptchaToken);
+    if (!isValidCaptcha) {
+      return res.status(400).json({
+        error: "Verificación de reCAPTCHA fallida. Por favor intenta nuevamente."
       });
     }
 
@@ -94,10 +131,39 @@ export const registerUser = async (req, res) => {
   }
 };
 
-// Login (sin cambios)
+// Login con reCAPTCHA
 export const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, recaptchaToken } = req.body;
+
+    console.log("Datos recibidos en backend:", {
+      email,
+      hasPassword: !!password,
+      hasRecaptchaToken: !!recaptchaToken,
+      recaptchaTokenLength: recaptchaToken?.length
+    });
+
+    // Validar campos requeridos
+    if (!email || !password) {
+      return res.status(400).json({ 
+        error: "Email y contraseña son requeridos" 
+      });
+    }
+
+    // Verificar reCAPTCHA
+    if (!recaptchaToken) {
+      console.log("❌ No se recibió token de reCAPTCHA");
+      return res.status(400).json({
+        error: "Por favor completa la verificación reCAPTCHA"
+      });
+    }
+
+    const isValidCaptcha = await verifyRecaptcha(recaptchaToken);
+    if (!isValidCaptcha) {
+      return res.status(400).json({
+        error: "Verificación de reCAPTCHA fallida. Por favor intenta nuevamente."
+      });
+    }
     
     const user = await AuthService.getUserByEmail(email);
     if (!user) {
