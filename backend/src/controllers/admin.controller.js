@@ -4,7 +4,7 @@ import { AdminService } from "../services/admin.service.js";
 export const getUsuarios = async (req, res) => {
   try {
     const { search, tipo, estado, page = 1 } = req.query;
-    
+
     const filters = {
       search: search || '',
       tipo: tipo || 'todos',
@@ -14,7 +14,7 @@ export const getUsuarios = async (req, res) => {
     };
 
     const result = await AdminService.getUsuarios(filters);
-    
+
     res.json({
       success: true,
       data: result.data,
@@ -22,9 +22,9 @@ export const getUsuarios = async (req, res) => {
     });
   } catch (error) {
     console.error("Error en getUsuarios:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      error: "Error al obtener usuarios" 
+      error: "Error al obtener usuarios"
     });
   }
 };
@@ -34,7 +34,7 @@ export const getUsuarioById = async (req, res) => {
     const { id } = req.params;
 
     const usuario = await AdminService.getUsuarioById(id);
-    
+
     if (!usuario) {
       return res.status(404).json({
         success: false,
@@ -48,9 +48,9 @@ export const getUsuarioById = async (req, res) => {
     });
   } catch (error) {
     console.error("Error en getUsuarioById:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      error: "Error al obtener usuario" 
+      error: "Error al obtener usuario"
     });
   }
 };
@@ -58,16 +58,16 @@ export const getUsuarioById = async (req, res) => {
 export const getEstadisticas = async (req, res) => {
   try {
     const stats = await AdminService.getEstadisticas();
-    
+
     res.json({
       success: true,
       data: stats
     });
   } catch (error) {
     console.error("Error en getEstadisticas:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      error: "Error al obtener estadísticas" 
+      error: "Error al obtener estadísticas"
     });
   }
 };
@@ -86,7 +86,7 @@ export const toggleUserStatus = async (req, res) => {
     }
 
     const usuario = await AdminService.toggleUserStatus(id, estado);
-    
+
     if (!usuario) {
       return res.status(404).json({
         success: false,
@@ -101,9 +101,9 @@ export const toggleUserStatus = async (req, res) => {
     });
   } catch (error) {
     console.error("Error en toggleUserStatus:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      error: "Error al actualizar estado del usuario" 
+      error: "Error al actualizar estado del usuario"
     });
   }
 };
@@ -113,7 +113,7 @@ export const deleteUsuario = async (req, res) => {
     const { id } = req.params;
 
     const usuario = await AdminService.deleteUsuario(id);
-    
+
     if (!usuario) {
       return res.status(404).json({
         success: false,
@@ -128,9 +128,9 @@ export const deleteUsuario = async (req, res) => {
     });
   } catch (error) {
     console.error("Error en deleteUsuario:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      error: "Error al eliminar usuario" 
+      error: "Error al eliminar usuario"
     });
   }
 };
@@ -158,16 +158,42 @@ export const changeUserRole = async (req, res) => {
   }
 };
 
+export const getSalones = async (req, res) => {
+  try {
+    const { busqueda, estado, propietario, capacidad } = req.query;
+
+    const filtros = {
+      busqueda,
+      estado,
+      propietario,
+      capacidad
+    };
+
+    const salones = await AdminService.getSalones(filtros);
+
+    res.json({
+      success: true,
+      data: salones
+    });
+  } catch (error) {
+    console.error("Error en getSalones:", error);
+    res.status(500).json({
+      success: false,
+      error: "Error al obtener salones"
+    });
+  }
+};
+
 export const obtenerSolicitudes = async (req, res) => {
   try {
     const { estado } = req.query;
-    
+
     const filtros = {
       estado: estado || 'todas'
     };
 
     const solicitudes = await AdminService.obtenerSolicitudes(filtros);
-    
+
     res.json({
       success: true,
       data: solicitudes
@@ -185,7 +211,7 @@ export const obtenerSolicitudes = async (req, res) => {
 export const obtenerEstadisticasSolicitudes = async (req, res) => {
   try {
     const estadisticas = await AdminService.obtenerEstadisticasSolicitudes();
-    
+
     res.json({
       success: true,
       data: estadisticas
@@ -321,9 +347,9 @@ export const marcarEnRevision = async (req, res) => {
 export const obtenerHistorialSalon = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     const historial = await AdminService.obtenerHistorialSalon(parseInt(id));
-    
+
     res.json({
       success: true,
       data: historial

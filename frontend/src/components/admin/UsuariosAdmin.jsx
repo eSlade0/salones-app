@@ -129,12 +129,18 @@ const UsuariosAdmin = () => {
               <div className="flex items-center justify-center space-x-3 mt-2">
                 <span
                   className={`px-4 py-1 rounded-full text-sm font-semibold ${
-                    selectedUser.tipo === 'propietario'
+                    selectedUser.tipo === 'administrador'
+                      ? 'bg-purple-100 text-purple-800'
+                      : selectedUser.tipo === 'propietario'
                       ? 'bg-blue-100 text-blue-800'
                       : 'bg-gray-100 text-gray-800'
                   }`}
                 >
-                  {selectedUser.tipo === 'propietario' ? 'Propietario' : 'Cliente'}
+                  {selectedUser.tipo === 'administrador' 
+                    ? 'Administrador' 
+                    : selectedUser.tipo === 'propietario' 
+                    ? 'Propietario' 
+                    : 'Cliente'}
                 </span>
                 <span
                   className={`px-4 py-1 rounded-full text-sm font-semibold ${
@@ -471,12 +477,18 @@ const UsuariosAdmin = () => {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span
                             className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                              usuario.tipo === 'propietario'
+                              usuario.tipo === 'administrador'
+                                ? 'bg-purple-100 text-purple-800'
+                                : usuario.tipo === 'propietario'
                                 ? 'bg-blue-100 text-blue-800'
                                 : 'bg-gray-100 text-gray-800'
                             }`}
                           >
-                            {usuario.tipo === 'propietario' ? 'Propietario' : 'Cliente'}
+                            {usuario.tipo === 'administrador' 
+                              ? 'Administrador' 
+                              : usuario.tipo === 'propietario' 
+                              ? 'Propietario' 
+                              : 'Cliente'}
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">

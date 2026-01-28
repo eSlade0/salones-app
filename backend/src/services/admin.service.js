@@ -1,13 +1,13 @@
 // src/services/admin.service.js
 import { pool } from "../db.js";
-import { 
-  enviarEmailAprobacionSalon, 
-  enviarEmailRechazoSalon, 
-  enviarEmailCambiosRequeridos 
+import {
+  enviarEmailAprobacionSalon,
+  enviarEmailRechazoSalon,
+  enviarEmailCambiosRequeridos
 } from "./email.service.js";
 
 export class AdminService {
-  
+
   // Obtener todos los usuarios con filtros y paginación
   static async getUsuarios(filters = {}) {
     const page = filters.page || 1;
@@ -188,6 +188,123 @@ export class AdminService {
   }
 
   // ========================================
+  // GESTIÓN DE SALONES
+  // ========================================
+
+  // Obtener todos los salones con información completa para admin
+  static async getSalones(filtros = {}) {
+    try {
+      let query = `
+        SELECT 
+          s.id,
+          s.usuario_id,
+          s.nombre,
+          s.provincia,
+          s.departamento,
+          s.localidad,
+          s.direccion,
+          s.descripcion,
+          s.capacidad,
+          s.precio_base,
+          s.estado_aprobacion,
+          s.created_at,
+          s.updated_at,
+          u.nombre as propietario_nombre,
+          u.apellido as propietario_apellido,
+          u.email as propietario_email,
+          u.telefono as propietario_telefono,
+          (
+            SELECT COUNT(*) 
+            FROM reservas r 
+            WHERE r.salon_id = s.id 
+            AND r.estado != 'cancelada'
+            AND EXTRACT(MONTH FROM r.fecha_evento) = EXTRACT(MONTH FROM CURRENT_DATE)
+            AND EXTRACT(YEAR FROM r.fecha_evento) = EXTRACT(YEAR FROM CURRENT_DATE)
+          ) as reservas_mes_actual,
+          (
+            SELECT COUNT(*) 
+            FROM reservas r 
+            WHERE r.salon_id = s.id 
+            AND r.estado != 'cancelada'
+          ) as total_reservas,
+          (
+            SELECT url 
+            FROM salon_fotos sf 
+            WHERE sf.salon_id = s.id 
+            AND sf.es_principal = true 
+            LIMIT 1
+          ) as foto_principal
+        FROM salones s
+        INNER JOIN usuarios u ON s.usuario_id = u.usuario_id
+        WHERE 1=1
+      `;
+
+      const params = [];
+      let paramIndex = 1;
+
+      // Filtro por búsqueda (nombre del salón o propietario)
+      if (filtros.busqueda && filtros.busqueda.trim() !== '') {
+        query += ` AND (
+          s.nombre ILIKE $${paramIndex} OR 
+          u.nombre ILIKE $${paramIndex} OR 
+          u.apellido ILIKE $${paramIndex}
+        )`;
+        params.push(`%${filtros.busqueda}%`);
+        paramIndex++;
+      }
+
+      // Filtro por estado de aprobación
+      if (filtros.estado && filtros.estado !== 'Todos') {
+        // Mapear el estado del frontend al estado de la base de datos
+        const estadoMap = {
+          'Activo': 'aprobado',
+          'Pendiente': 'pendiente',
+          'Inactivo': 'rechazado'
+        };
+        const estadoDB = estadoMap[filtros.estado] || filtros.estado.toLowerCase();
+        query += ` AND s.estado_aprobacion = $${paramIndex}`;
+        params.push(estadoDB);
+        paramIndex++;
+      }
+
+      // Filtro por propietario
+      if (filtros.propietario && filtros.propietario !== 'Todos') {
+        query += ` AND CONCAT(u.nombre, ' ', COALESCE(u.apellido, '')) = $${paramIndex}`;
+        params.push(filtros.propietario);
+        paramIndex++;
+      }
+
+      // Filtro por capacidad
+      if (filtros.capacidad && filtros.capacidad !== 'Todos') {
+        if (filtros.capacidad === 'Pequeño (< 100)') {
+          query += ` AND s.capacidad < 100`;
+        } else if (filtros.capacidad === 'Mediano (100-200)') {
+          query += ` AND s.capacidad >= 100 AND s.capacidad <= 200`;
+        } else if (filtros.capacidad === 'Grande (> 200)') {
+          query += ` AND s.capacidad > 200`;
+        }
+      }
+
+      query += ` ORDER BY s.created_at DESC`;
+
+      const result = await pool.query(query, params);
+
+      return result.rows.map(salon => ({
+        ...salon,
+        propietario: `${salon.propietario_nombre} ${salon.propietario_apellido || ''}`.trim(),
+        ubicacion: `${salon.localidad}, ${salon.departamento}`,
+        precio: parseFloat(salon.precio_base),
+        reservas: parseInt(salon.reservas_mes_actual || 0),
+        estado: salon.estado_aprobacion === 'aprobado' ? 'Activo' :
+          salon.estado_aprobacion === 'pendiente' ? 'Pendiente' : 'Inactivo'
+      }));
+    } catch (error) {
+      console.error('Error al obtener salones:', error);
+      throw error;
+    }
+  }
+
+  // ========================================
   // GESTIÓN DE SOLICITUDES DE SALONES
   // ========================================
 
@@ -223,7 +340,7 @@ export class AdminService {
         INNER JOIN usuarios u ON s.usuario_id = u.usuario_id
         WHERE 1=1
       `;
-      
+
       const params = [];
       let paramIndex = 1;
 
@@ -245,11 +362,11 @@ export class AdminService {
       `;
 
       const result = await pool.query(query, params);
-      
+
       return result.rows.map(salon => ({
         ...salon,
         propietario_nombre_completo: `${salon.propietario_nombre} ${salon.propietario_apellido || ''}`.trim(),
-        diasEspera: salon.fecha_solicitud 
+        diasEspera: salon.fecha_solicitud
           ? Math.floor((new Date() - new Date(salon.fecha_solicitud)) / (1000 * 60 * 60 * 24))
           : 0
       }));
@@ -272,7 +389,7 @@ export class AdminService {
           COUNT(*) as total
         FROM salones
       `;
-      
+
       const result = await pool.query(query);
       return result.rows[0];
     } catch (error) {
@@ -284,7 +401,7 @@ export class AdminService {
   // Aprobar un salón
   static async aprobarSalon(salonId, adminId) {
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
 
@@ -296,7 +413,7 @@ export class AdminService {
         WHERE s.id = $1
       `;
       const salonResult = await client.query(salonQuery, [salonId]);
-      
+
       if (salonResult.rows.length === 0) {
         throw new Error('Salón no encontrado');
       }
@@ -345,7 +462,7 @@ export class AdminService {
   // Rechazar un salón
   static async rechazarSalon(salonId, adminId, motivo) {
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
 
@@ -357,7 +474,7 @@ export class AdminService {
         WHERE s.id = $1
       `;
       const salonResult = await client.query(salonQuery, [salonId]);
-      
+
       if (salonResult.rows.length === 0) {
         throw new Error('Salón no encontrado');
       }
@@ -403,7 +520,7 @@ export class AdminService {
   // Solicitar cambios
   static async solicitarCambios(salonId, adminId, cambiosRequeridos) {
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
 
@@ -415,7 +532,7 @@ export class AdminService {
         WHERE s.id = $1
       `;
       const salonResult = await client.query(salonQuery, [salonId]);
-      
+
       if (salonResult.rows.length === 0) {
         throw new Error('Salón no encontrado');
       }
@@ -471,11 +588,11 @@ export class AdminService {
         RETURNING *
       `;
       const result = await pool.query(updateQuery, [salonId]);
-      
+
       if (result.rows.length === 0) {
         throw new Error('Salón no encontrado');
       }
-      
+
       return result.rows[0];
     } catch (error) {
       console.error('Error al marcar en revisión:', error);
@@ -504,13 +621,13 @@ export class AdminService {
         INNER JOIN usuarios u ON s.usuario_id = u.usuario_id
         WHERE s.id = $1
       `;
-      
+
       const result = await pool.query(query, [salonId]);
-      
+
       if (result.rows.length === 0) {
         return [];
       }
-      
+
       // Devolver como array con un solo elemento (el estado actual)
       return [{
         ...result.rows[0],

@@ -13,7 +13,7 @@ export const usuariosApi = {
   // Obtener lista de usuarios con filtros y paginación
   getUsuarios: async (filtros = {}) => {
     const params = new URLSearchParams();
-    
+
     if (filtros.search) params.append('search', filtros.search);
     if (filtros.tipo && filtros.tipo !== 'todos') params.append('tipo', filtros.tipo);
     if (filtros.estado && filtros.estado !== 'todos') params.append('estado', filtros.estado);
@@ -95,7 +95,31 @@ export const usuariosApi = {
 
     return response.json();
   }
-,
+  ,
+
+  // Obtener salones para administrador
+  getSalones: async (filtros = {}) => {
+    const params = new URLSearchParams();
+
+    if (filtros.busqueda) params.append('busqueda', filtros.busqueda);
+    if (filtros.estado && filtros.estado !== 'Todos') params.append('estado', filtros.estado);
+    if (filtros.propietario && filtros.propietario !== 'Todos') params.append('propietario', filtros.propietario);
+    if (filtros.capacidad && filtros.capacidad !== 'Todos') params.append('capacidad', filtros.capacidad);
+
+    const response = await fetch(`${API_BASE_URL}/admin/salones?${params}`, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error('No tienes permiso para acceder a esta sección');
+      }
+      throw new Error('Error al obtener salones');
+    }
+
+    return response.json();
+  },
 
   // Cambiar rol de usuario (1=admin,2=propietario,3=cliente)
   changeRole: async (id, rol) => {

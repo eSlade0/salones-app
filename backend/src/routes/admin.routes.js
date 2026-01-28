@@ -9,7 +9,10 @@ import {
   toggleUserStatus,
   deleteUsuario,
   changeUserRole,
-  
+
+  // 🆕 Funciones de salones
+  getSalones,
+
   // 🆕 Funciones de solicitudes
   obtenerSolicitudes,
   obtenerEstadisticasSolicitudes,
@@ -34,6 +37,11 @@ router.get("/usuarios/:id", getUsuarioById);
 router.put("/usuarios/:id/status", toggleUserStatus);
 router.put("/usuarios/:id/role", changeUserRole);
 router.delete("/usuarios/:id", deleteUsuario);
+
+// ========================================
+// RUTAS DE GESTIÓN DE SALONES
+// ========================================
+router.get("/salones", getSalones);
 
 // ========================================
 // 🆕 RUTAS DE GESTIÓN DE SOLICITUDES
