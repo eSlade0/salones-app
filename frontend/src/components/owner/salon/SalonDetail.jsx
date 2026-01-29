@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Edit, Trash2, Users, MapPin, Camera, Tag } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Users, MapPin, Camera, Tag, AlertCircle } from 'lucide-react';
 import PhotoUploader from './PhotoUploader';
 import PhotoGallery from './PhotoGallery';
 import DeleteConfirmModal from './DeleteConfirmModal';
+import EstadoSalonBadge from '../EstadoSalonBadge';
 
 const SalonDetail = ({ 
   salon, 
@@ -43,7 +44,12 @@ const SalonDetail = ({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{salon.nombre}</h1>
+            <div className="flex items-center space-x-3 mb-1">
+              <h1 className="text-3xl font-bold text-gray-900">{salon.nombre}</h1>
+              {salon.estado_aprobacion && (
+                <EstadoSalonBadge estado={salon.estado_aprobacion} size="md" />
+              )}
+            </div>
             <p className="text-gray-600">Detalles y configuración del salón</p>
           </div>
         </div>
@@ -65,6 +71,91 @@ const SalonDetail = ({
           </button>
         </div>
       </div>
+
+      {/* Alertas de estado de aprobación */}
+      {salon.estado_aprobacion === 'pendiente' && (
+        <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-lg">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <AlertCircle className="h-5 w-5 text-yellow-400" />
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-yellow-800">
+                Pendiente de Aprobación
+              </h3>
+              <div className="mt-2 text-sm text-yellow-700">
+                <p>
+                  Tu salón está en proceso de revisión. Un administrador lo revisará pronto y recibirás una notificación cuando sea aprobado.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {salon.estado_aprobacion === 'en_revision' && (
+        <div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <AlertCircle className="h-5 w-5 text-blue-400" />
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-blue-800">
+                En Revisión
+              </h3>
+              <div className="mt-2 text-sm text-blue-700">
+                <p>
+                  Un administrador está revisando tu salón actualmente. Pronto recibirás una respuesta.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {salon.estado_aprobacion === 'rechazado' && salon.motivo_rechazo && (
+        <div className="bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <AlertCircle className="h-5 w-5 text-red-400" />
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-red-800">
+                Salón Rechazado
+              </h3>
+              <div className="mt-2 text-sm text-red-700">
+                <p className="font-medium">Motivo:</p>
+                <p className="mt-1">{salon.motivo_rechazo}</p>
+                <p className="mt-2 text-xs text-red-600">
+                  Puedes editar tu salón y volverá a estado "Pendiente" para una nueva revisión.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {salon.estado_aprobacion === 'requiere_cambios' && salon.cambios_requeridos && (
+        <div className="bg-orange-50 border-l-4 border-orange-400 p-4 rounded-r-lg">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <AlertCircle className="h-5 w-5 text-orange-400" />
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-orange-800">
+                Cambios Requeridos
+              </h3>
+              <div className="mt-2 text-sm text-orange-700">
+                <p className="font-medium">El administrador solicita los siguientes cambios:</p>
+                <p className="mt-1">{salon.cambios_requeridos}</p>
+                <p className="mt-2 text-xs text-orange-600">
+                  Por favor realiza los cambios solicitados. Al editar tu salón, se volverá a enviar para aprobación.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Contenido principal */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

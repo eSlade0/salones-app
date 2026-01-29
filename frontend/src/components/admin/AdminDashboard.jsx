@@ -98,7 +98,7 @@ const AdminDashboard = ({ user }) => {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center px-6 py-3 text-left transition-all ${
+                className={`w-full flex items-center px-6 py-3 text-left transition-all relative ${
                   isActive
                     ? "bg-green-50 text-green-700 border-l-4 border-green-500 font-semibold"
                     : "text-gray-600 hover:bg-gray-50 hover:text-green-600"
@@ -110,6 +110,12 @@ const AdminDashboard = ({ user }) => {
                   }`}
                 />
                 {item.label}
+                {/* Badge para solicitudes pendientes */}
+                {item.id === 'solicitudes' && (
+                  <span className="ml-auto bg-yellow-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
+                    !
+                  </span>
+                )}
               </button>
             );
           })}

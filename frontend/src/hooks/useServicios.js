@@ -13,11 +13,13 @@ export const useServicios = () => {
   const fetchServicios = async () => {
     try {
       setLoading(true);
+      console.log('🔍 Cargando servicios desde:', `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/servicios`);
       const data = await serviciosApi.getAll();
+      console.log('✅ Servicios cargados:', data);
       setServicios(data);
       setError(null);
     } catch (err) {
-      console.error('Error al cargar servicios:', err);
+      console.error('❌ Error al cargar servicios:', err);
       setError(err.message);
     } finally {
       setLoading(false);

@@ -4,6 +4,7 @@ import EtiquetasSelector from "./EtiquetasSelector";
 import MapSelector from "./MapSelector";
 import TurnosManager from "./TurnosManager";
 import PhotoGallery from "./PhotoGallery";
+import PhotoUploaderWizard from "./PhotoUploaderWizard";
 import ServiciosSelector from "./ServiciosSelector";
 
 const SalonForm = ({
@@ -15,6 +16,7 @@ const SalonForm = ({
   onCancel,
 }) => {
   const [activeTab, setActiveTab] = useState("informacion");
+  const [wizardStep, setWizardStep] = useState(1); // 1: Info, 2: Servicios, 3: Turnos, 4: Fotos
   const [formData, setFormData] = useState({
     nombre: "",
     descripcion: "",
@@ -98,13 +100,14 @@ const SalonForm = ({
     const result = await onSubmit(formData);
 
     if (result.success) {
-      // Guardar el ID del salón creado para poder gestionar turnos
+      // Guardar el ID del salón creado
       if (result.salon?.id) {
         setSavedSalonId(result.salon.id);
       }
-      // Si es creación, cambiar a la pestaña de turnos
+      
+      // Si está en modo wizard (creación), avanzar al siguiente paso
       if (!isEditing) {
-        setActiveTab("turnos");
+        setWizardStep(2); // Ir a servicios
       }
     }
 
@@ -124,10 +127,10 @@ const SalonForm = ({
       id: "servicios",
       label: "Servicios",
       icon: Settings,
-      disabled: !savedSalonId,
+      disabled: false, // Ahora habilitado durante creación
     },
-    { id: "turnos", label: "Turnos", icon: Clock, disabled: !savedSalonId },
-    { id: "fotos", label: "Fotos", icon: Image, disabled: !savedSalonId },
+    { id: "turnos", label: "Turnos", icon: Clock, disabled: false }, // Ahora habilitado durante creación
+    { id: "fotos", label: "Fotos", icon: Image, disabled: false }, // Ahora habilitado durante creación
   ];
 
   return (
@@ -152,20 +155,67 @@ const SalonForm = ({
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="border-b border-gray-200">
-        <nav className="flex space-x-8">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            const isDisabled = tab.disabled;
+      {/* Indicador de Progreso del Wizard (solo en creación) */}
+      {!isEditing && (
+        <div className="mb-6">
+          <div className="flex items-center justify-between">
+            {[
+              { step: 1, label: "Información" },
+              { step: 2, label: "Servicios" },
+              { step: 3, label: "Turnos" },
+              { step: 4, label: "Fotos" },
+            ].map((item, index) => (
+              <React.Fragment key={item.step}>
+                <div className="flex flex-col items-center flex-1">
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-colors ${
+                      wizardStep > item.step
+                        ? "bg-emerald-500 text-white"
+                        : wizardStep === item.step
+                        ? "bg-emerald-600 text-white ring-4 ring-emerald-100"
+                        : "bg-gray-200 text-gray-500"
+                    }`}
+                  >
+                    {wizardStep > item.step ? "✓" : item.step}
+                  </div>
+                  <span
+                    className={`text-xs mt-2 font-medium ${
+                      wizardStep >= item.step
+                        ? "text-emerald-600"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </div>
+                {index < 3 && (
+                  <div
+                    className={`flex-1 h-1 mx-2 mb-6 transition-colors ${
+                      wizardStep > item.step ? "bg-emerald-500" : "bg-gray-200"
+                    }`}
+                  />
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+      )}
 
-            return (
-              <button
-                key={tab.id}
-                onClick={() => !isDisabled && setActiveTab(tab.id)}
-                disabled={isDisabled}
-                className={`
+      {/* Tabs (solo en edición) */}
+      {isEditing && (
+        <div className="border-b border-gray-200">
+          <nav className="flex space-x-8">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              const isDisabled = tab.disabled;
+
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => !isDisabled && setActiveTab(tab.id)}
+                  disabled={isDisabled}
+                  className={`
                   flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm
                   transition-colors
                   ${
@@ -176,23 +226,25 @@ const SalonForm = ({
                       : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
                   }
                 `}
-              >
-                <Icon className="w-5 h-5" />
-                <span>{tab.label}</span>
-                {isDisabled && (
-                  <span className="text-xs bg-gray-200 px-2 py-0.5 rounded-full">
-                    Guarda primero
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+                >
+                  <Icon className="w-5 h-5" />
+                  <span>{tab.label}</span>
+                  {isDisabled && (
+                    <span className="text-xs bg-gray-200 px-2 py-0.5 rounded-full">
+                      Guarda primero
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
 
       {/* Tab Content */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-        {activeTab === "informacion" && (
+        {/* PASO 1: INFORMACIÓN (creación) o Tab Información (edición) */}
+        {((!isEditing && wizardStep === 1) || (isEditing && activeTab === "informacion")) && (
           <form onSubmit={handleSubmit} className="p-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Información básica */}
@@ -440,60 +492,144 @@ const SalonForm = ({
           </form>
         )}
 
-        {activeTab === 'servicios' && savedSalonId && (
-  <div className="p-6">
-    <ServiciosSelector
-      serviciosDisponibles={serviciosDisponibles}
-      serviciosSeleccionados={formData.servicios}
-      onChange={handleServiciosChange}
-    />
-    
-    <div className="flex justify-end mt-6 pt-6 border-t border-gray-200">
-      <button
-        type="button"
-        onClick={async () => {
-          // Guardar servicios
-          if (formData.servicios.length > 0) {
-            try {
-              const token = localStorage.getItem('token');
-              const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/servicios/salon/${savedSalonId}`, {
-                method: 'PUT',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({ servicios: formData.servicios })
-              });
-              
-              if (response.ok) {
-                console.log('Servicios guardados exitosamente');
-              } else {
-                console.error('Error al guardar servicios');
-              }
-            } catch (error) {
-              console.error('Error al guardar servicios:', error);
-            }
-          }
-          setActiveTab('turnos');
-        }}
-        className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors flex items-center space-x-2"
-      >
-        <Save className="w-4 h-4" />
-        <span>Guardar y Continuar</span>
-      </button>
-    </div>
-  </div>
-)}
-
-        {activeTab === "turnos" && savedSalonId && (
+        {/* PASO 2: SERVICIOS (creación) o Tab Servicios (edición) */}
+        {((!isEditing && wizardStep === 2) || (isEditing && activeTab === 'servicios')) && (
           <div className="p-6">
-            <TurnosManager salonId={savedSalonId} />
+            <ServiciosSelector
+              serviciosDisponibles={serviciosDisponibles}
+              serviciosSeleccionados={formData.servicios}
+              onChange={handleServiciosChange}
+            />
+            
+            <div className="flex justify-end space-x-4 mt-6 pt-6 border-t border-gray-200">
+              {!isEditing && (
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(1)}
+                  className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  ← Volver
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={async () => {
+                  // Guardar servicios si hay alguno seleccionado
+                  if (savedSalonId && formData.servicios && formData.servicios.length > 0) {
+                    try {
+                      const token = localStorage.getItem('token');
+                      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/servicios/salon/${savedSalonId}`, {
+                        method: 'PUT',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ servicios: formData.servicios })
+                      });
+                    } catch (error) {
+                      console.error('Error al guardar servicios:', error);
+                    }
+                  }
+                  setWizardStep(3);
+                }}
+                className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors flex items-center space-x-2"
+              >
+                <span>{!isEditing ? 'Continuar a Turnos →' : 'Continuar'}</span>
+              </button>
+            </div>
           </div>
         )}
 
-        {activeTab === "fotos" && savedSalonId && (
+
+        {/* PASO 3: TURNOS (creación) o Tab Turnos (edición) */}
+        {((!isEditing && wizardStep === 3) || (isEditing && activeTab === "turnos")) && (
           <div className="p-6">
-            <PhotoGallery salonId={savedSalonId} />
+            {savedSalonId ? (
+              <>
+                <TurnosManager salonId={savedSalonId} />
+                
+                {!isEditing && (
+                  <div className="flex justify-end space-x-4 mt-6 pt-6 border-t border-gray-200">
+                    <button
+                      type="button"
+                      onClick={() => setWizardStep(2)}
+                      className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      ← Volver a Servicios
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWizardStep(4)}
+                      className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+                    >
+                      Continuar a Fotos →
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="text-center py-12">
+                <Clock className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Error: No se pudo crear el salón</h3>
+                <p className="text-gray-600 mb-6">
+                  Debes completar y guardar la información básica primero.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(1)}
+                  className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+                >
+                  Volver al inicio
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+
+        {/* PASO 4: FOTOS (creación) o Tab Fotos (edición) */}
+        {((!isEditing && wizardStep === 4) || (isEditing && activeTab === "fotos")) && (
+          <div className="p-6">
+            {savedSalonId ? (
+              <>
+                <PhotoUploaderWizard salonId={savedSalonId} />
+                
+                {!isEditing && (
+                  <div className="flex justify-end space-x-4 mt-6 pt-6 border-t border-gray-200">
+                    <button
+                      type="button"
+                      onClick={() => setWizardStep(3)}
+                      className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      ← Volver a Turnos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onCancel}
+                      className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors flex items-center space-x-2"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>Finalizar Creación</span>
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="text-center py-12">
+                <Image className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Error: No se pudo crear el salón</h3>
+                <p className="text-gray-600 mb-6">
+                  Debes completar y guardar la información básica primero.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setWizardStep(1)}
+                  className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+                >
+                  Volver al inicio
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

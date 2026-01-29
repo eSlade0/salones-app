@@ -55,16 +55,37 @@ const handleViewChange = async (newView, salon = null) => {
 
   // Crear nuevo salón
   const handleCreateSalon = async (formData) => {
-    const { etiquetas, ...salonData } = formData;
+    const { etiquetas, servicios, ...salonData } = formData;
     const resultado = await crearSalon(salonData);
     
     if (resultado.success) {
+      const newSalonId = resultado.salon.id;
+      
       // Si hay etiquetas seleccionadas, actualizarlas
       if (etiquetas.length > 0) {
-        await actualizarEtiquetasSalon(resultado.salon.id, etiquetas);
+        await actualizarEtiquetasSalon(newSalonId, etiquetas);
       }
-      setView('list');
-      return { success: true };
+      
+      // Si hay servicios seleccionados, guardarlos
+      if (servicios && servicios.length > 0) {
+        try {
+          const token = localStorage.getItem('token');
+          await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/servicios/salon/${newSalonId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ servicios })
+          });
+        } catch (error) {
+          console.error('Error al guardar servicios:', error);
+        }
+      }
+      
+      // NO hacer setView('list') aquí - dejar que el wizard continúe
+      // setView('list'); // COMENTADO para permitir wizard
+      return { success: true, salon: resultado.salon }; // Retornar el salon con ID
     }
     
     return resultado;

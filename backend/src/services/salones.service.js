@@ -10,36 +10,36 @@ async function notificarAdministradoresNuevaSolicitud(salon) {
       'SELECT email, nombre FROM usuarios WHERE rol_id = 1 AND estado = $1',
       ['activo']
     );
-    
+
     if (result.rows.length === 0) {
       console.log('⚠️ No hay administradores activos para notificar');
       return;
     }
-    
+
     const emailsAdmins = result.rows.map(admin => admin.email);
-    
+
 
     const propietarioResult = await pool.query(
       'SELECT nombre, apellido FROM usuarios WHERE usuario_id = $1',
       [salon.usuario_id]
     );
-    
+
     const propietario = propietarioResult.rows[0];
-    const nombrePropietario = propietario 
+    const nombrePropietario = propietario
       ? `${propietario.nombre} ${propietario.apellido || ''}`.trim()
       : 'Desconocido';
-    
+
     await enviarEmailNuevaSolicitud({
       emailsAdmins,
       nombreSalon: salon.nombre,
       nombrePropietario,
       salonId: salon.id
     });
-    
+
     console.log(`✅ Notificación enviada a ${emailsAdmins.length} administradores`);
   } catch (error) {
     console.error('❌ Error al notificar administradores:', error);
-    
+
   }
 }
 
@@ -72,7 +72,7 @@ export const salonesService = {
       LEFT JOIN servicios serv ON ss.servicio_id = serv.id
       WHERE s.estado_aprobacion = 'aprobado'
     `;
-    
+
     const params = [];
     let paramCount = 1;
 
@@ -161,23 +161,23 @@ export const salonesService = {
     try {
       console.log('🔍 Query:', query);
       console.log('📊 Params:', params);
-      
+
       const result = await pool.query(query, params);
-      
+
       const salonesConFotos = result.rows.map(salon => ({
         ...salon,
         servicios: salon.servicios_nombres || [],
-        fotos: salon.foto_principal_url ? [{ 
-          url: salon.foto_principal_url, 
-          es_principal: true 
+        fotos: salon.foto_principal_url ? [{
+          url: salon.foto_principal_url,
+          es_principal: true
         }] : []
       }));
-      
+
       salonesConFotos.forEach(salon => {
         delete salon.foto_principal_url;
         delete salon.servicios_nombres;
       });
-      
+
       // 🔹 FILTRO POR DISPONIBILIDAD EN FECHA (si se proporciona)
       if (filtros.fecha) {
         const salonesDisponibles = await Promise.all(
@@ -186,10 +186,10 @@ export const salonesService = {
             return disponibilidad ? salon : null;
           })
         );
-        
+
         return salonesDisponibles.filter(s => s !== null);
       }
-      
+
       return salonesConFotos;
     } catch (error) {
       console.error('Error en getSalonesConFiltros:', error);
@@ -197,7 +197,7 @@ export const salonesService = {
     }
   },
 
-  
+
   getSalonesByBounds: async (bounds) => {
     const { minLat, maxLat, minLng, maxLng } = bounds;
 
@@ -230,34 +230,34 @@ export const salonesService = {
 
     try {
       const result = await pool.query(query);
-      
+
       const salonesEnBounds = result.rows.filter(salon => {
         if (!salon.lat || !salon.lng || salon.lat === '' || salon.lng === '') {
           return false;
         }
-        
+
         const lat = parseFloat(salon.lat);
         const lng = parseFloat(salon.lng);
-        
+
         if (isNaN(lat) || isNaN(lng)) {
           return false;
         }
-        
+
         return lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng;
       });
-      
+
       const salonesConFotos = salonesEnBounds.map(salon => ({
         ...salon,
         calificacion_promedio: parseFloat(salon.calificacion_promedio || 0),
         total_resenas: parseInt(salon.total_resenas || 0),
-        fotos: salon.foto_principal_url ? [{ 
-          url: salon.foto_principal_url, 
-          es_principal: true 
+        fotos: salon.foto_principal_url ? [{
+          url: salon.foto_principal_url,
+          es_principal: true
         }] : []
       }));
-      
+
       salonesConFotos.forEach(salon => delete salon.foto_principal_url);
-      
+
       return salonesConFotos;
     } catch (error) {
       console.error('Error en getSalonesByBounds:', error);
@@ -288,13 +288,13 @@ export const salonesService = {
       FROM salones 
       WHERE id = $1
     `;
-    
+
     try {
       const result = await pool.query(query, [id]);
       const salon = result.rows[0];
-      
+
       if (!salon) return null;
-      
+
       // Obtener etiquetas
       const etiquetasQuery = `
         SELECT e.etiqueta_id, e.nombre
@@ -304,7 +304,7 @@ export const salonesService = {
       `;
       const etiquetasResult = await pool.query(etiquetasQuery, [id]);
       salon.etiquetas = etiquetasResult.rows;
-      
+
       // Obtener fotos
       const fotosQuery = `
         SELECT id, url, es_principal, orden
@@ -314,7 +314,7 @@ export const salonesService = {
       `;
       const fotosResult = await pool.query(fotosQuery, [id]);
       salon.fotos = fotosResult.rows;
-      
+
       // Obtener servicios
       const serviciosQuery = `
         SELECT 
@@ -330,12 +330,12 @@ export const salonesService = {
         ORDER BY ss.es_incluido DESC, s.nombre
       `;
       const serviciosResult = await pool.query(serviciosQuery, [id]);
-      
+
       salon.servicios = {
         incluidos: serviciosResult.rows.filter(s => s.es_incluido),
         adicionales: serviciosResult.rows.filter(s => !s.es_incluido)
       };
-      
+
       return salon;
     } catch (error) {
       console.error('Error en getSalonById:', error);
@@ -374,21 +374,21 @@ export const salonesService = {
       GROUP BY s.id, sf.url
       ORDER BY s.fecha_solicitud DESC
     `;
-    
+
     try {
       const result = await pool.query(query, [usuarioId]);
-      
+
       const salonesConFotos = result.rows.map(salon => ({
         ...salon,
         total_reservas: parseInt(salon.total_reservas || 0),
-        fotos: salon.foto_principal_url ? [{ 
-          url: salon.foto_principal_url, 
-          es_principal: true 
+        fotos: salon.foto_principal_url ? [{
+          url: salon.foto_principal_url,
+          es_principal: true
         }] : []
       }));
-      
+
       salonesConFotos.forEach(salon => delete salon.foto_principal_url);
-      
+
       return salonesConFotos;
     } catch (error) {
       console.error('Error en getSalonesByPropietario:', error);
@@ -398,7 +398,7 @@ export const salonesService = {
 
   createSalon: async (salonData) => {
     const client = await pool.connect();
-    
+
     const {
       usuario_id,
       nombre,
@@ -418,7 +418,7 @@ export const salonesService = {
 
     try {
       await client.query('BEGIN');
-      
+
       const query = `
         INSERT INTO salones (
           usuario_id,
@@ -440,7 +440,7 @@ export const salonesService = {
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'pendiente', CURRENT_TIMESTAMP)
         RETURNING *
       `;
-      
+
       const result = await client.query(query, [
         usuario_id,
         nombre,
@@ -457,15 +457,15 @@ export const salonesService = {
         politica_cancelacion || null,
         normas_salon || null
       ]);
-      
+
       const salon = result.rows[0];
-      
+
       await client.query('COMMIT');
-      
-      notificarAdministradoresNuevaSolicitud(salon).catch(err => 
+
+      notificarAdministradoresNuevaSolicitud(salon).catch(err =>
         console.error('Error al notificar admins:', err)
       );
-      
+
       return salon;
     } catch (error) {
       await client.query('ROLLBACK');
@@ -477,78 +477,116 @@ export const salonesService = {
   },
 
   updateSalon: async (salonId, salonData) => {
-    const campos = [];
-    const valores = [];
-    let paramCount = 1;
-
-    const camposPermitidos = [
-      'nombre', 'provincia', 'departamento', 'localidad', 
-      'direccion', 'descripcion', 'capacidad', 'precio_base', 'lat', 'lng',
-      'tiene_estacionamiento', 'politica_cancelacion', 'normas_salon'
-    ];
-
-    camposPermitidos.forEach(campo => {
-      if (salonData[campo] !== undefined) {
-        campos.push(`${campo} = $${paramCount}`);
-        
-        if (campo === 'capacidad') {
-          valores.push(parseInt(salonData[campo]));
-        } else if (campo === 'precio_base') {
-          valores.push(parseFloat(salonData[campo]));
-        } else if (campo === 'tiene_estacionamiento') {
-          valores.push(Boolean(salonData[campo]));
-        } else {
-          valores.push(salonData[campo]);
-        }
-        
-        paramCount++;
-      }
-    });
-
-    campos.push(`updated_at = NOW()`);
-
-    if (campos.length === 1) {
-      throw new Error('No hay campos para actualizar');
-    }
-
-    const query = `
-      UPDATE salones 
-      SET ${campos.join(', ')}
-      WHERE id = $${paramCount}
-      RETURNING *
-    `;
-
-    valores.push(salonId);
+    const client = await pool.connect();
 
     try {
-      const result = await pool.query(query, valores);
-      
+      await client.query('BEGIN');
+
+      // Primero, obtener el estado actual del salón
+      const estadoQuery = 'SELECT estado_aprobacion FROM salones WHERE id = $1';
+      const estadoResult = await client.query(estadoQuery, [salonId]);
+
+      if (estadoResult.rows.length === 0) {
+        throw new Error('Salón no encontrado');
+      }
+
+      const estadoActual = estadoResult.rows[0].estado_aprobacion;
+
+      const campos = [];
+      const valores = [];
+      let paramCount = 1;
+
+      const camposPermitidos = [
+        'nombre', 'provincia', 'departamento', 'localidad',
+        'direccion', 'descripcion', 'capacidad', 'precio_base', 'lat', 'lng',
+        'tiene_estacionamiento', 'politica_cancelacion', 'normas_salon'
+      ];
+
+      camposPermitidos.forEach(campo => {
+        if (salonData[campo] !== undefined) {
+          campos.push(`${campo} = $${paramCount}`);
+
+          if (campo === 'capacidad') {
+            valores.push(parseInt(salonData[campo]));
+          } else if (campo === 'precio_base') {
+            valores.push(parseFloat(salonData[campo]));
+          } else if (campo === 'tiene_estacionamiento') {
+            valores.push(Boolean(salonData[campo]));
+          } else {
+            valores.push(salonData[campo]);
+          }
+
+          paramCount++;
+        }
+      });
+
+      // Si el salón estaba rechazado o requería cambios, volver a 'pendiente'
+      if (estadoActual === 'rechazado' || estadoActual === 'requiere_cambios') {
+        campos.push(`estado_aprobacion = 'pendiente'`);
+        campos.push(`fecha_solicitud = CURRENT_TIMESTAMP`);
+        campos.push(`motivo_rechazo = NULL`);
+        campos.push(`cambios_requeridos = NULL`);
+        console.log(`♻️ Salón ${salonId} vuelve a estado 'pendiente' para re-aprobación`);
+      }
+
+      campos.push(`updated_at = NOW()`);
+
+      if (campos.length === 1) {
+        throw new Error('No hay campos para actualizar');
+      }
+
+      const query = `
+        UPDATE salones 
+        SET ${campos.join(', ')}
+        WHERE id = $${paramCount}
+        RETURNING *
+      `;
+
+      valores.push(salonId);
+
+      const result = await client.query(query, valores);
+
       if (result.rows.length === 0) {
         throw new Error('Salón no encontrado');
       }
-      
-      return result.rows[0];
+
+      const salonActualizado = result.rows[0];
+
+      await client.query('COMMIT');
+
+      // Si el salón volvió a pendiente, notificar a administradores
+      if ((estadoActual === 'rechazado' || estadoActual === 'requiere_cambios') &&
+        salonActualizado.estado_aprobacion === 'pendiente') {
+        notificarAdministradoresNuevaSolicitud(salonActualizado).catch(err =>
+          console.error('Error al notificar admins:', err)
+        );
+      }
+
+      return salonActualizado;
     } catch (error) {
+      await client.query('ROLLBACK');
       console.error('Error en updateSalon:', error);
       throw error;
+    } finally {
+      client.release();
     }
   },
 
   deleteSalon: async (salonId) => {
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
-      
+
       await client.query('DELETE FROM salon_etiquetas WHERE salon_id = $1', [salonId]);
       await client.query('DELETE FROM salon_fotos WHERE salon_id = $1', [salonId]);
-      
+
       const result = await client.query('DELETE FROM salones WHERE id = $1', [salonId]);
-      
+
       if (result.rowCount === 0) {
         throw new Error('Salón no encontrado');
       }
-      
+
       await client.query('COMMIT');
       return true;
     } catch (error) {
@@ -573,17 +611,17 @@ export const salonesService = {
 
   updateSalonEtiquetas: async (salonId, etiquetaIds) => {
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
-      
+
       await client.query('DELETE FROM salon_etiquetas WHERE salon_id = $1', [salonId]);
-      
+
       if (etiquetaIds && etiquetaIds.length > 0) {
         const values = etiquetaIds.map(etiquetaId => `(${salonId}, ${etiquetaId})`).join(',');
         await client.query(`INSERT INTO salon_etiquetas (salon_id, etiqueta_id) VALUES ${values}`);
       }
-      
+
       await client.query('COMMIT');
       return true;
     } catch (error) {
@@ -597,25 +635,25 @@ export const salonesService = {
 
   addFotoToSalon: async (salonId, url, esPrincipal = false, orden = 0) => {
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
-      
+
       if (esPrincipal) {
         await client.query(
           'UPDATE salon_fotos SET es_principal = FALSE WHERE salon_id = $1',
           [salonId]
         );
       }
-      
+
       const query = `
         INSERT INTO salon_fotos (salon_id, url, es_principal, orden)
         VALUES ($1, $2, $3, $4)
         RETURNING id, url, es_principal, orden
       `;
-      
+
       const result = await client.query(query, [salonId, url, esPrincipal, orden]);
-      
+
       await client.query('COMMIT');
       return result.rows[0];
     } catch (error) {
@@ -640,20 +678,20 @@ export const salonesService = {
 
   updateFotoPrincipal: async (salonId, fotoId) => {
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
-      
+
       await client.query(
         'UPDATE salon_fotos SET es_principal = FALSE WHERE salon_id = $1',
         [salonId]
       );
-      
+
       await client.query(
         'UPDATE salon_fotos SET es_principal = TRUE WHERE id = $1 AND salon_id = $2',
         [fotoId, salonId]
       );
-      
+
       await client.query('COMMIT');
       return true;
     } catch (error) {
@@ -667,7 +705,7 @@ export const salonesService = {
 
   updateEstadoAprobacion: async (salonId, estado, datosAdicionales = {}) => {
     const { motivo_rechazo, cambios_requeridos } = datosAdicionales;
-    
+
     const query = `
       UPDATE salones 
       SET 
@@ -679,7 +717,7 @@ export const salonesService = {
       WHERE id = $4
       RETURNING *
     `;
-    
+
     try {
       const result = await pool.query(query, [
         estado,
@@ -687,11 +725,11 @@ export const salonesService = {
         cambios_requeridos || null,
         salonId
       ]);
-      
+
       if (result.rows.length === 0) {
         throw new Error('Salón no encontrado');
       }
-      
+
       return result.rows[0];
     } catch (error) {
       console.error('Error en updateEstadoAprobacion:', error);
@@ -710,7 +748,7 @@ async function verificarDisponibilidadFecha(salonId, fecha) {
       AND fecha_evento = $2
       AND estado IN ('confirmada', 'pendiente')
     `;
-    
+
     const result = await pool.query(query, [salonId, fecha]);
     return result.rows[0].reservas === '0';
   } catch (error) {

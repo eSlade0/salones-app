@@ -1,5 +1,6 @@
 import React from 'react';
 import { Building2, Plus, Eye, Users, MapPin, Star, Tag, Camera } from 'lucide-react';
+import EstadoSalonBadge from '../EstadoSalonBadge';
 
 const SalonList = ({ salones, onViewDetail, onCreateNew, isEmpty }) => {
   // Vista vacía - Sin salones
@@ -73,6 +74,12 @@ const SalonCard = ({ salon, onViewDetail }) => {
           />
         ) : (
           <Camera className="w-12 h-12 text-white opacity-70" />
+        )}
+        {/* Badge de estado */}
+        {salon.estado_aprobacion && salon.estado_aprobacion !== 'aprobado' && (
+          <div className="absolute top-3 right-3">
+            <EstadoSalonBadge estado={salon.estado_aprobacion} size="sm" />
+          </div>
         )}
       </div>
 
