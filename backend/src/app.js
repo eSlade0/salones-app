@@ -45,7 +45,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/salones', salonesRouter);
 app.use('/api/servicios', serviciosRoutes);
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
-app.use('/api/upload', uploadRoutes);
+app.use('/api', uploadRoutes);
 app.use('/api/reservas', reservasRoutes);
 app.use('/api/favoritos', favoritosRoutes);
 app.use('/api/resenas', resenasRoutes);

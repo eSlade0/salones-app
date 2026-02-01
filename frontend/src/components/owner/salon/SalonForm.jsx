@@ -318,6 +318,13 @@ const SalonForm = ({
                     placeholder="Describe tu salón de eventos..."
                   />
                 </div>
+
+                <EtiquetasSelector
+                  etiquetas={etiquetas}
+                  selectedEtiquetas={formData.etiquetas}
+                  onEtiquetaToggle={handleEtiquetaToggle}
+                />
+
                 {/* Estacionamiento */}
                 <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
                   <input
@@ -343,7 +350,7 @@ const SalonForm = ({
                 </div>
               </div>
 
-              {/* Ubicación y etiquetas */}
+              {/* Ubicación */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900">
                   Ubicación
@@ -413,12 +420,6 @@ const SalonForm = ({
                   lng={formData.lng}
                   onLocationChange={handleLocationChange}
                   disabled={false}
-                />
-
-                <EtiquetasSelector
-                  etiquetas={etiquetas}
-                  selectedEtiquetas={formData.etiquetas}
-                  onEtiquetaToggle={handleEtiquetaToggle}
                 />
               </div>
               {/* Políticas y normas */}

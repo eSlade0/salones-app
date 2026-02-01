@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Upload, Loader, Image as ImageIcon, X } from 'lucide-react';
 
 const PhotoUploaderWizard = ({ salonId }) => {
@@ -6,6 +6,39 @@ const PhotoUploaderWizard = ({ salonId }) => {
   const [dragOver, setDragOver] = useState(false);
   const [uploadedPhotos, setUploadedPhotos] = useState([]);
   const [error, setError] = useState(null);
+
+  // Cargar fotos existentes al montar el componente
+  useEffect(() => {
+    const fetchExistingPhotos = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+        const baseUrl = apiUrl.endsWith('/api') ? apiUrl : `${apiUrl}/api`;
+        
+        // Obtener el salón completo con sus fotos
+        const response = await fetch(
+          `${baseUrl}/salones/${salonId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          // Extraer las fotos del salón
+          setUploadedPhotos(data.fotos || []);
+        }
+      } catch (error) {
+        console.error('Error al cargar fotos existentes:', error);
+      }
+    };
+
+    if (salonId) {
+      fetchExistingPhotos();
+    }
+  }, [salonId]);
 
   const handleFileChange = async (files) => {
     if (!files || files.length === 0) return;
@@ -20,31 +53,70 @@ const PhotoUploaderWizard = ({ salonId }) => {
       });
 
       const token = localStorage.getItem('token');
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/salones/${salonId}/fotos`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
-        }
-      );
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+      
+      // Construir el endpoint correctamente
+      // Si apiUrl ya termina en /api, no lo agregamos de nuevo
+      const baseUrl = apiUrl.endsWith('/api') ? apiUrl : `${apiUrl}/api`;
+      let endpoint = `${baseUrl}/salones/${salonId}/fotos`;
+      
+      console.log('Subiendo fotos a:', endpoint);
+      console.log('Archivos a subir:', files.length);
+      
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
 
-      if (response.ok) {
-        const result = await response.json();
+      console.log('Response status:', response.status);
+      console.log('Response headers:', response.headers);
+
+      // Verificar el tipo de contenido de la respuesta
+      const contentType = response.headers.get('content-type');
+      console.log('Content-Type:', contentType);
+
+      if (!response.ok) {
+        // Intentar leer la respuesta como texto primero
+        const responseText = await response.text();
+        console.error('Response text:', responseText);
+        
+        // Si es JSON, parsearlo
+        if (contentType && contentType.includes('application/json')) {
+          try {
+            const errorData = JSON.parse(responseText);
+            throw new Error(errorData.message || `Error ${response.status}: ${response.statusText}`);
+          } catch (parseError) {
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+          }
+        } else {
+          // Si no es JSON, mostrar el error genérico
+          throw new Error(`Error ${response.status}: El servidor devolvió una respuesta HTML. Verifica que el endpoint exista.`);
+        }
+      }
+
+      // Leer la respuesta exitosa
+      const responseText = await response.text();
+      
+      if (contentType && contentType.includes('application/json')) {
+        const result = JSON.parse(responseText);
         console.log('Fotos subidas exitosamente:', result);
+        
         // Agregar fotos subidas a la lista
         if (result.fotos) {
           setUploadedPhotos(prev => [...prev, ...result.fotos]);
+        } else if (Array.isArray(result)) {
+          setUploadedPhotos(prev => [...prev, ...result]);
         }
       } else {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Error al subir fotos');
+        throw new Error('El servidor no devolvió JSON. Verifica la configuración del backend.');
       }
+      
     } catch (error) {
-      console.error('Error:', error);
-      setError(error.message);
+      console.error('Error completo:', error);
+      setError(error.message || 'Error desconocido al subir fotos');
     } finally {
       setIsUploading(false);
     }
@@ -76,8 +148,11 @@ const PhotoUploaderWizard = ({ salonId }) => {
   const handleDeletePhoto = async (fotoId) => {
     try {
       const token = localStorage.getItem('token');
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+      const baseUrl = apiUrl.endsWith('/api') ? apiUrl : `${apiUrl}/api`;
+      
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/salones/${salonId}/fotos/${fotoId}`,
+        `${baseUrl}/salones/${salonId}/fotos/${fotoId}`,
         {
           method: 'DELETE',
           headers: {
@@ -88,9 +163,14 @@ const PhotoUploaderWizard = ({ salonId }) => {
 
       if (response.ok) {
         setUploadedPhotos(prev => prev.filter(foto => foto.id !== fotoId));
+      } else {
+        const errorData = await response.json();
+        console.error('Error al eliminar:', errorData);
+        setError(errorData.message || 'Error al eliminar la foto');
       }
     } catch (error) {
       console.error('Error al eliminar foto:', error);
+      setError('Error al eliminar la foto');
     }
   };
 
@@ -154,8 +234,25 @@ const PhotoUploaderWizard = ({ salonId }) => {
 
       {/* Mensaje de error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-          <p className="text-sm text-red-700">{error}</p>
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-start space-x-2">
+            <div className="flex-shrink-0">
+              <X className="w-5 h-5 text-red-600" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-red-800 mb-1">Error al subir fotos</p>
+              <p className="text-sm text-red-700">{error}</p>
+              <p className="text-xs text-red-600 mt-2">
+                💡 Verifica la consola del navegador para más detalles
+              </p>
+            </div>
+            <button
+              onClick={() => setError(null)}
+              className="flex-shrink-0 text-red-400 hover:text-red-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -206,6 +303,17 @@ const PhotoUploaderWizard = ({ salonId }) => {
           </div>
         </div>
       </div>
+
+      {/* Debug info (solo en desarrollo) */}
+      {import.meta.env.DEV && (
+        <div className="bg-gray-100 border border-gray-300 rounded p-3 text-xs font-mono">
+          <p><strong>Debug Info:</strong></p>
+          <p>Salon ID: {salonId}</p>
+          <p>VITE_API_URL: {import.meta.env.VITE_API_URL || 'http://localhost:4000'}</p>
+          <p>Base URL: {(import.meta.env.VITE_API_URL || 'http://localhost:4000').endsWith('/api') ? (import.meta.env.VITE_API_URL || 'http://localhost:4000') : `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api`}</p>
+          <p>Endpoint completo: {`${(import.meta.env.VITE_API_URL || 'http://localhost:4000').endsWith('/api') ? (import.meta.env.VITE_API_URL || 'http://localhost:4000') : `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api`}/salones/${salonId}/fotos`}</p>
+        </div>
+      )}
     </div>
   );
 };
