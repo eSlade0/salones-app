@@ -130,10 +130,10 @@ export const estadisticasService = {
     `;
 
     const result = await pool.query(query, [propietarioId]);
-    
+
     // Mapear nombres de meses en español
     const mesesEs = {
-      'Jan': 'Ene', 'Feb': 'Feb', 'Mar': 'Mar', 
+      'Jan': 'Ene', 'Feb': 'Feb', 'Mar': 'Mar',
       'Apr': 'Abr', 'May': 'May', 'Jun': 'Jun',
       'Jul': 'Jul', 'Aug': 'Ago', 'Sep': 'Sep',
       'Oct': 'Oct', 'Nov': 'Nov', 'Dec': 'Dic'
@@ -163,7 +163,7 @@ export const estadisticasService = {
 
     const mesActual = parseFloat(data.mes_actual) || 0;
     const mesAnterior = parseFloat(data.mes_anterior) || 0;
-    const crecimiento = mesAnterior > 0 
+    const crecimiento = mesAnterior > 0
       ? ((mesActual - mesAnterior) / mesAnterior * 100).toFixed(1)
       : 0;
 
@@ -240,7 +240,7 @@ export const estadisticasService = {
     `;
 
     const result = await pool.query(query, [propietarioId, limite]);
-    
+
     return result.rows.map(row => ({
       id: row.id,
       cliente: row.cliente_nombre,
@@ -260,6 +260,7 @@ export const estadisticasService = {
         r.fecha_evento,
         r.hora_inicio,
         r.estado,
+        r.precio_total,
         s.nombre as salon_nombre,
         u.nombre as cliente_nombre
       FROM reservas r

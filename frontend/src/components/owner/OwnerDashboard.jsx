@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   BarChart3, 
   Building2, 
@@ -11,8 +11,10 @@ import {
   Star,
   DollarSign,
   CalendarDays,
-  Users
+  Users,
+  Loader2
 } from 'lucide-react';
+import { estadisticasApi } from '../../api/estadisticasApi';
 
 // Importar los componentes de las secciones
 import MiSalon from './salon/MiSalon';
@@ -25,65 +27,62 @@ import Configuracion from './Configuracion';
 const OwnerDashboard = ({ user }) => {
   const [activeTab, setActiveTab] = useState('dashboard');
 
-  // Datos simulados para el dashboard
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        setLoading(true);
+        const data = await estadisticasApi.getEstadisticasDashboard();
+        setStats(data);
+      } catch (error) {
+        console.error('Error al cargar estadísticas:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (activeTab === 'dashboard') {
+      fetchStats();
+    }
+  }, [activeTab]);
+
+  if (loading && activeTab === 'dashboard') {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <Loader2 className="w-12 h-12 text-emerald-500 animate-spin" />
+      </div>
+    );
+  }
+
+  // Datos del dashboard (mapeados desde la API o valores por defecto)
   const dashboardStats = {
-    reservasEsteMes: 24,
-    ingresosMes: 48500,
-    calificacion: 4.8,
-    totalResenas: 127,
-    visitasPerfil: 1234,
-    porcentajeCambioReservas: 12,
-    porcentajeCambioIngresos: 8,
-    porcentajeCambioVisitas: 15
+    reservasEsteMes: stats?.metricas?.reservasTotales?.valor || 0,
+    ingresosMes: stats?.ingresos?.mesActual || 0,
+    calificacion: stats?.resenas?.promedio || 0,
+    totalResenas: stats?.resenas?.total || 0,
+    visitasPerfil: stats?.metricas?.visitasTotales?.valor || 0,
+    porcentajeCambioReservas: stats?.metricas?.reservasTotales?.cambio || 0,
+    porcentajeCambioIngresos: stats?.ingresos?.crecimiento || 0,
+    porcentajeCambioVisitas: stats?.metricas?.visitasTotales?.cambio || 0
   };
 
-  const reservasRecientes = [
-    {
-      id: 1,
-      cliente: "María González",
-      fecha: "15 Dic, 2024",
-      hora: "19:00 - 23:00",
-      evento: "Cumpleaños",
-      estado: "confirmada",
-      monto: 2500
-    },
-    {
-      id: 2,
-      cliente: "Carlos Ruiz",
-      fecha: "20 Dic, 2024",
-      hora: "14:00 - 18:00",
-      evento: "Reunión Empresarial",
-      estado: "pendiente",
-      monto: 2000
-    },
-    {
-      id: 3,
-      cliente: "Ana Martín",
-      fecha: "22 Dic, 2024",
-      hora: "16:00 - 02:00",
-      evento: "Boda",
-      estado: "confirmada",
-      monto: 3200
-    }
-  ];
+  const reservasRecientes = stats?.reservasRecientes?.map(reserva => ({
+    id: reserva.id,
+    cliente: reserva.cliente_nombre,
+    fecha: new Date(reserva.fecha_evento).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }),
+    hora: reserva.hora_inicio.slice(0, 5), // 'HH:MM:SS' -> 'HH:MM'
+    evento: reserva.salon_nombre,
+    estado: reserva.estado,
+    monto: parseFloat(reserva.precio_total)
+  })) || [];
 
-  const proximosEventos = [
-    {
-      titulo: "Cumpleaños de 15",
-      fecha: "Hoy, 18:00 - 23:00",
-      estado: "confirmado"
-    },
-    {
-      titulo: "Reunión Empresarial",
-      fecha: "Mañana, 09:00 - 17:00",
-      estado: "confirmado"
-    },
-    {
-      titulo: "Boda",
-      fecha: "Sábado, 19:00 - 02:00",
-      estado: "confirmado"
-    }
-  ];
+  const proximosEventos = stats?.proximosEventos?.map(evento => ({
+    titulo: evento.cliente_nombre, // Usamos el nombre del cliente como título del evento
+    fecha: `${new Date(evento.fecha_evento).toLocaleDateString('es-AR', { weekday: 'long' })}, ${evento.hora_inicio.slice(0, 5)} - ${evento.hora_fin.slice(0, 5)}`,
+    estado: evento.estado
+  })) || [];
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
@@ -245,8 +244,7 @@ const OwnerDashboard = ({ user }) => {
     case 'mensajes':
       return <Mensajes user={user} />; // ✅ Componente real nuevo
     case 'configuracion':
-     case 'configuracion':
-    return <Configuracion user={user} />;
+     return <Configuracion user={user} />;
       default:
         return renderDashboardContent();
       }
