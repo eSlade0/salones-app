@@ -26,6 +26,7 @@ const SalonForm = ({
     departamento: "",
     localidad: "",
     precio_base: "",
+    modo_reserva: "automatico", // Nuevo campo
     etiquetas: [],
     lat: null,
     lng: null,
@@ -49,6 +50,7 @@ const SalonForm = ({
         departamento: salon.departamento || "",
         localidad: salon.localidad || "",
         precio_base: salon.precio_base?.toString() || "",
+        modo_reserva: salon.modo_reserva || "automatico",
         etiquetas: salon.etiquetas?.map((e) => e.etiqueta_id) || [],
         lat: salon.lat || null,
         lng: salon.lng || null,
@@ -104,7 +106,7 @@ const SalonForm = ({
       if (result.salon?.id) {
         setSavedSalonId(result.salon.id);
       }
-      
+
       // Si está en modo wizard (creación), avanzar al siguiente paso
       if (!isEditing) {
         setWizardStep(2); // Ir a servicios
@@ -168,31 +170,28 @@ const SalonForm = ({
               <React.Fragment key={item.step}>
                 <div className="flex flex-col items-center flex-1">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-colors ${
-                      wizardStep > item.step
-                        ? "bg-emerald-500 text-white"
-                        : wizardStep === item.step
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-colors ${wizardStep > item.step
+                      ? "bg-emerald-500 text-white"
+                      : wizardStep === item.step
                         ? "bg-emerald-600 text-white ring-4 ring-emerald-100"
                         : "bg-gray-200 text-gray-500"
-                    }`}
+                      }`}
                   >
                     {wizardStep > item.step ? "✓" : item.step}
                   </div>
                   <span
-                    className={`text-xs mt-2 font-medium ${
-                      wizardStep >= item.step
-                        ? "text-emerald-600"
-                        : "text-gray-400"
-                    }`}
+                    className={`text-xs mt-2 font-medium ${wizardStep >= item.step
+                      ? "text-emerald-600"
+                      : "text-gray-400"
+                      }`}
                   >
                     {item.label}
                   </span>
                 </div>
                 {index < 3 && (
                   <div
-                    className={`flex-1 h-1 mx-2 mb-6 transition-colors ${
-                      wizardStep > item.step ? "bg-emerald-500" : "bg-gray-200"
-                    }`}
+                    className={`flex-1 h-1 mx-2 mb-6 transition-colors ${wizardStep > item.step ? "bg-emerald-500" : "bg-gray-200"
+                      }`}
                   />
                 )}
               </React.Fragment>
@@ -218,13 +217,12 @@ const SalonForm = ({
                   className={`
                   flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm
                   transition-colors
-                  ${
-                    isActive
+                  ${isActive
                       ? "border-emerald-500 text-emerald-600"
                       : isDisabled
-                      ? "border-transparent text-gray-400 cursor-not-allowed"
-                      : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                  }
+                        ? "border-transparent text-gray-400 cursor-not-allowed"
+                        : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                    }
                 `}
                 >
                   <Icon className="w-5 h-5" />
@@ -303,6 +301,48 @@ const SalonForm = ({
                     Este es un precio de referencia. Los precios específicos se
                     configuran en los turnos.
                   </p>
+                </div>
+
+                {/* Modo de Reserva */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Modo de Reserva *
+                  </label>
+                  <div className="space-y-3">
+                    <label className={`flex items-start p-4 border-2 rounded-lg cursor-pointer transition-all hover:bg-emerald-50 ${formData.modo_reserva === 'automatico' ? 'border-emerald-600 bg-emerald-50' : 'border-gray-300'}`}>
+                      <input
+                        type="radio"
+                        name="modo_reserva"
+                        value="automatico"
+                        checked={formData.modo_reserva === 'automatico'}
+                        onChange={handleInputChange}
+                        className="mt-1"
+                      />
+                      <div className="ml-3 flex-1">
+                        <span className="font-semibold text-gray-900">Automático</span>
+                        <p className="text-xs text-gray-600 mt-1">
+                          Las reservas se confirman instantáneamente. Ideal para maximizar ocupación.
+                        </p>
+                      </div>
+                    </label>
+
+                    <label className={`flex items-start p-4 border-2 rounded-lg cursor-pointer transition-all hover:bg-emerald-50 ${formData.modo_reserva === 'manual' ? 'border-emerald-600 bg-emerald-50' : 'border-gray-300'}`}>
+                      <input
+                        type="radio"
+                        name="modo_reserva"
+                        value="manual"
+                        checked={formData.modo_reserva === 'manual'}
+                        onChange={handleInputChange}
+                        className="mt-1"
+                      />
+                      <div className="ml-3 flex-1">
+                        <span className="font-semibold text-gray-900">Manual</span>
+                        <p className="text-xs text-gray-600 mt-1">
+                          Debes aprobar cada reserva antes de que el cliente realice el pago. Mayor control.
+                        </p>
+                      </div>
+                    </label>
+                  </div>
                 </div>
 
                 <div>
@@ -485,8 +525,8 @@ const SalonForm = ({
                   {isSubmitting
                     ? "Guardando..."
                     : isEditing
-                    ? "Actualizar Salón"
-                    : "Crear Salón"}
+                      ? "Actualizar Salón"
+                      : "Crear Salón"}
                 </span>
               </button>
             </div>
@@ -501,7 +541,7 @@ const SalonForm = ({
               serviciosSeleccionados={formData.servicios}
               onChange={handleServiciosChange}
             />
-            
+
             <div className="flex justify-end space-x-4 mt-6 pt-6 border-t border-gray-200">
               {!isEditing && (
                 <button
@@ -548,7 +588,7 @@ const SalonForm = ({
             {savedSalonId ? (
               <>
                 <TurnosManager salonId={savedSalonId} />
-                
+
                 {!isEditing && (
                   <div className="flex justify-end space-x-4 mt-6 pt-6 border-t border-gray-200">
                     <button
@@ -594,7 +634,7 @@ const SalonForm = ({
             {savedSalonId ? (
               <>
                 <PhotoUploaderWizard salonId={savedSalonId} />
-                
+
                 {!isEditing && (
                   <div className="flex justify-end space-x-4 mt-6 pt-6 border-t border-gray-200">
                     <button

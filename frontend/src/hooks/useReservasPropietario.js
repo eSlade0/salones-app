@@ -55,13 +55,23 @@ export const useReservasPropietario = () => {
   const actualizarEstadoReserva = async (reservaId, nuevoEstado) => {
     try {
       setError(null);
-      const resultado = await reservasApi.updateEstadoReserva(reservaId, nuevoEstado);
-      
+      let resultado;
+
+      // Manejar acciones especiales para reservas manuales
+      if (nuevoEstado === 'aprobar') {
+        resultado = await reservasApi.aprobarReservaManual(reservaId);
+      } else if (nuevoEstado === 'rechazar') {
+        resultado = await reservasApi.rechazarReservaManual(reservaId);
+      } else {
+        // Estados normales
+        resultado = await reservasApi.updateEstadoReserva(reservaId, nuevoEstado);
+      }
+
       // Recargar todas las reservas para mantener sincronización
       await cargarReservas();
       await cargarEstadisticas();
       await cargarReservasProximas();
-      
+
       return { success: true, reserva: resultado.reserva };
     } catch (err) {
       const errorMsg = err.message;
@@ -112,8 +122,8 @@ export const useReservasPropietario = () => {
   // Obtener reservas de hoy
   const getReservasHoy = () => {
     const hoy = new Date().toISOString().split('T')[0];
-    return reservas.filter(reserva => 
-      reserva.fecha_evento === hoy && 
+    return reservas.filter(reserva =>
+      reserva.fecha_evento === hoy &&
       ['confirmada', 'pendiente'].includes(reserva.estado)
     );
   };

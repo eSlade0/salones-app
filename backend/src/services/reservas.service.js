@@ -4,7 +4,7 @@ import { generarComprobantePDF } from './pdf.service.js';
 
 export const reservasService = {
   // ... (mantener todas las funciones anteriores)
-  
+
   // Obtener reservas del propietario (por sus salones)
   getReservasByPropietario: async (propietarioId) => {
     const query = `
@@ -29,7 +29,7 @@ export const reservasService = {
       WHERE s.usuario_id = $1
       ORDER BY r.fecha_evento DESC, r.created_at DESC
     `;
-    
+
     try {
       const result = await pool.query(query, [propietarioId]);
       return result.rows;
@@ -39,8 +39,8 @@ export const reservasService = {
     }
   },
 
-  // Obtener reserva por ID (verificando que pertenezca al propietario)
-  getReservaById: async (reservaId, propietarioId) => {
+  // Obtener reserva por ID (verificando que pertenezca al propietario o al cliente)
+  getReservaById: async (reservaId, userId) => {
     const query = `
       SELECT 
         r.id,
@@ -50,6 +50,7 @@ export const reservasService = {
         r.hora_inicio,
         r.hora_fin,
         r.estado,
+        r.estado_pago,
         r.precio_total,
         r.created_at,
         r.updated_at,
@@ -62,11 +63,11 @@ export const reservasService = {
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
       INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
-      WHERE r.id = $1 AND s.usuario_id = $2
+      WHERE r.id = $1 AND (s.usuario_id = $2 OR r.usuario_id = $2)
     `;
-    
+
     try {
-      const result = await pool.query(query, [reservaId, propietarioId]);
+      const result = await pool.query(query, [reservaId, userId]);
       return result.rows[0];
     } catch (error) {
       console.error('Error en getReservaById:', error);
@@ -82,9 +83,9 @@ export const reservasService = {
       INNER JOIN salones s ON r.salon_id = s.id
       WHERE r.id = $1 AND s.usuario_id = $2
     `;
-    
+
     const verificarResult = await pool.query(verificarQuery, [reservaId, propietarioId]);
-    
+
     if (verificarResult.rows.length === 0) {
       throw new Error('Reserva no encontrada o no tienes permisos');
     }
@@ -99,7 +100,7 @@ export const reservasService = {
          SET estado = $1, updated_at = NOW()
          WHERE id = $2
          RETURNING *`;
-    
+
     try {
       const result = await pool.query(updateQuery, [nuevoEstado, reservaId]);
       const reservaActualizada = result.rows[0];
@@ -109,16 +110,16 @@ export const reservasService = {
         try {
           // Obtener datos completos de la reserva para el PDF
           const datosCompletos = await reservasService.getDatosCompletosReserva(reservaId);
-          
+
           if (datosCompletos) {
             // Generar el PDF
             console.log('📄 Generando comprobante PDF...');
             const pdfBuffer = await generarComprobantePDF(datosCompletos);
-            
+
             // Enviar email con el PDF adjunto
             console.log('📧 Enviando email con comprobante...');
             await enviarEmailComprobanteReserva(datosCompletos, pdfBuffer);
-            
+
             console.log('✅ Comprobante generado y enviado exitosamente');
           }
         } catch (pdfError) {
@@ -127,7 +128,7 @@ export const reservasService = {
           console.log('⚠️ La reserva fue confirmada pero hubo un problema con el comprobante');
         }
       }
-      
+
       return reservaActualizada;
     } catch (error) {
       console.error('Error en updateEstadoReserva:', error);
@@ -137,7 +138,7 @@ export const reservasService = {
 
   // 🔹 NUEVO: Obtener datos completos de una reserva para el PDF
   getDatosCompletosReserva: async (reservaId) => {
-  const query = `
+    const query = `
     SELECT 
       r.*,
       s.nombre as salon_nombre,
@@ -155,31 +156,31 @@ export const reservasService = {
     LEFT JOIN turnos_salon t ON r.turno_id = t.id
     WHERE r.id = $1
   `;
-  
-  try {
-    const result = await pool.query(query, [reservaId]);
-    const datos = result.rows[0];
-    
-    // 🔹 IMPORTANTE: Mapear los campos para que coincidan con lo que espera el email
-    if (datos) {
-      return {
-        ...datos,
-        // Asegurar que estos campos existan con los nombres correctos
-        clienteEmail: datos.cliente_email,
-        clienteNombre: datos.cliente_nombre,
-        clienteTelefono: datos.cliente_telefono,
-        salonNombre: datos.salon_nombre,
-        salonDireccion: datos.salon_direccion,
-        salonProvincia: datos.salon_provincia,
-        salonLocalidad: datos.salon_localidad
-      };
+
+    try {
+      const result = await pool.query(query, [reservaId]);
+      const datos = result.rows[0];
+
+      // 🔹 IMPORTANTE: Mapear los campos para que coincidan con lo que espera el email
+      if (datos) {
+        return {
+          ...datos,
+          // Asegurar que estos campos existan con los nombres correctos
+          clienteEmail: datos.cliente_email,
+          clienteNombre: datos.cliente_nombre,
+          clienteTelefono: datos.cliente_telefono,
+          salonNombre: datos.salon_nombre,
+          salonDireccion: datos.salon_direccion,
+          salonProvincia: datos.salon_provincia,
+          salonLocalidad: datos.salon_localidad
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Error en getDatosCompletosReserva:', error);
+      throw error;
     }
-    return null;
-  } catch (error) {
-    console.error('Error en getDatosCompletosReserva:', error);
-    throw error;
-  }
-},
+  },
 
   // Obtener estadísticas de reservas para el dashboard
   getEstadisticasReservas: async (propietarioId) => {
@@ -198,7 +199,7 @@ export const reservasService = {
       INNER JOIN salones s ON r.salon_id = s.id
       WHERE s.usuario_id = $1
     `;
-    
+
     try {
       const result = await pool.query(query, [propietarioId]);
       return result.rows[0];
@@ -229,7 +230,7 @@ export const reservasService = {
       ORDER BY r.fecha_evento ASC, r.hora_inicio ASC
       LIMIT $2
     `;
-    
+
     try {
       const result = await pool.query(query, [propietarioId, limite]);
       return result.rows;
@@ -247,10 +248,10 @@ export const reservasService = {
         AND fecha_evento = $2 
         AND estado IN ('confirmada', 'pendiente', 'pendiente_confirmacion', 'pendiente_pago')
     `;
-    
+
     const params = [salonId, fechaEvento];
     let paramCount = 3;
-    
+
     if (turnoId) {
       query += ` AND turno_id = $${paramCount}`;
       params.push(turnoId);
@@ -265,12 +266,12 @@ export const reservasService = {
       params.push(horaInicio, horaFin);
       paramCount += 2;
     }
-    
+
     if (reservaIdExcluir) {
       query += ` AND id != $${paramCount}`;
       params.push(reservaIdExcluir);
     }
-    
+
     try {
       const result = await pool.query(query, params);
       return result.rows.length === 0;
@@ -293,8 +294,9 @@ export const reservasService = {
         precio_total,
         horas_extension,
         precio_extension,
-        estado
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        estado,
+        estado_pago
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       RETURNING 
         id,
         salon_id,
@@ -307,6 +309,7 @@ export const reservasService = {
         horas_extension,
         precio_extension,
         estado,
+        estado_pago,
         created_at,
         updated_at
     `;
@@ -322,7 +325,9 @@ export const reservasService = {
       horas_extension,
       precio_extension,
       estado,
-      mensaje
+      estado_pago,
+      mensaje,
+      modo_reserva
     } = reservaData;
 
     try {
@@ -337,9 +342,10 @@ export const reservasService = {
         parseFloat(precio_total),
         horas_extension || 0,
         precio_extension ? parseFloat(precio_extension) : 0,
-        estado || 'pendiente'
+        estado || 'pendiente',
+        estado_pago || 'pendiente'
       ]);
-      
+
       const nuevaReserva = result.rows[0];
 
       // Obtener información para los emails
@@ -357,13 +363,13 @@ export const reservasService = {
         INNER JOIN usuarios u_cliente ON $1 = u_cliente.usuario_id
         WHERE s.id = $2
       `;
-      
+
       const infoResult = await pool.query(infoQuery, [usuario_id, salon_id]);
-      
+
       if (infoResult.rows.length > 0) {
         const info = infoResult.rows[0];
         const horario = `${hora_inicio} - ${hora_fin}`;
-        
+
         // Enviar email al propietario
         enviarEmailNuevaReserva({
           propietarioEmail: info.propietario_email,
@@ -380,7 +386,7 @@ export const reservasService = {
         }).catch(error => {
           console.error('Error al enviar email al propietario:', error);
         });
-        
+
         // Enviar email al cliente
         enviarEmailConfirmacionCliente({
           clienteEmail: info.cliente_email,
@@ -396,7 +402,7 @@ export const reservasService = {
 
         console.log('✅ Reserva creada y emails enviados');
       }
-      
+
       return nuevaReserva;
     } catch (error) {
       console.error('Error en createReserva:', error);
@@ -434,7 +440,7 @@ export const reservasService = {
       WHERE r.usuario_id = $1
       ORDER BY r.fecha_evento DESC, r.created_at DESC
     `;
-    
+
     try {
       const result = await pool.query(query, [clienteId]);
       return result.rows;
@@ -458,24 +464,24 @@ export const reservasService = {
         AND estado IN ('confirmada', 'pendiente', 'pendiente_confirmacion', 'pendiente_pago')
       ORDER BY hora_inicio ASC
     `;
-    
+
     try {
       const result = await pool.query(query, [salonId, fecha]);
-      
+
       const horariosOcupados = result.rows;
       const horariosDisponibles = [];
-      
+
       for (let hora = 8; hora <= 22; hora++) {
         const horaStr = hora.toString().padStart(2, '0') + ':00';
         const horaFinStr = (hora + 1).toString().padStart(2, '0') + ':00';
-        
+
         const ocupado = horariosOcupados.some(reserva => {
           const inicioReserva = reserva.hora_inicio;
           const finReserva = reserva.hora_fin;
-          
+
           return (horaStr < finReserva && horaFinStr > inicioReserva);
         });
-        
+
         if (!ocupado) {
           horariosDisponibles.push({
             inicio: horaStr,
@@ -484,7 +490,7 @@ export const reservasService = {
           });
         }
       }
-      
+
       return {
         fecha,
         horariosOcupados,
@@ -513,7 +519,7 @@ export const reservasService = {
       
       ORDER BY fecha_evento ASC
     `;
-    
+
     try {
       const result = await pool.query(query, [salonId, fechaInicio, fechaFin]);
       return result.rows.map(row => row.fecha_evento);
@@ -527,9 +533,9 @@ export const reservasService = {
     const verificarQuery = `
       SELECT id FROM salones WHERE id = $1 AND usuario_id = $2
     `;
-    
+
     const verificarResult = await pool.query(verificarQuery, [salonId, propietarioId]);
-    
+
     if (verificarResult.rows.length === 0) {
       throw new Error('Salón no encontrado o no tienes permisos');
     }
@@ -551,7 +557,7 @@ export const reservasService = {
         AND EXTRACT(MONTH FROM r.fecha_evento) = $3
       ORDER BY r.fecha_evento ASC, r.hora_inicio ASC
     `;
-    
+
     try {
       const result = await pool.query(query, [salonId, año, mes]);
       return result.rows;

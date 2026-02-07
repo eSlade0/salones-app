@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { 
-  Calendar, 
-  Clock, 
-  User, 
+import {
+  Calendar,
+  Clock,
+  User,
   Mail,
   Eye,
   Check,
@@ -10,19 +10,19 @@ import {
   MoreHorizontal
 } from 'lucide-react';
 
-const ReservasList = ({ 
-  reservas = [], 
-  loading = false, 
-  onVerDetalle, 
-  onCambiarEstado 
+const ReservasList = ({
+  reservas = [],
+  loading = false,
+  onVerDetalle,
+  onCambiarEstado
 }) => {
   const [filtroEstado, setFiltroEstado] = useState('todas');
   const [ordenPor, setOrdenPor] = useState('fecha_desc');
   const [procesando, setProcesando] = useState(null);
 
   // Filtrar reservas por estado
-  const reservasFiltradas = filtroEstado === 'todas' 
-    ? reservas 
+  const reservasFiltradas = filtroEstado === 'todas'
+    ? reservas
     : reservas.filter(r => r.estado === filtroEstado);
 
   // Ordenar reservas
@@ -55,7 +55,7 @@ const ReservasList = ({
       cancelada: 'bg-red-100 text-red-800 border-red-200',
       completada: 'bg-blue-100 text-blue-800 border-blue-200'
     };
-    
+
     return badges[estado] || 'bg-gray-100 text-gray-800 border-gray-200';
   };
 
@@ -115,11 +115,11 @@ const ReservasList = ({
           <div>
             <h2 className="text-xl font-semibold text-gray-900">Reservas</h2>
             <p className="text-sm text-gray-600">
-              {reservasOrdenadas.length} reserva{reservasOrdenadas.length !== 1 ? 's' : ''} 
+              {reservasOrdenadas.length} reserva{reservasOrdenadas.length !== 1 ? 's' : ''}
               {filtroEstado !== 'todas' && ` ${filtroEstado}s`}
             </p>
           </div>
-          
+
           <div className="flex gap-3">
             <select
               value={filtroEstado}
@@ -134,7 +134,7 @@ const ReservasList = ({
               <option value="cancelada">Canceladas</option>
               <option value="completada">Completadas</option>
             </select>
-            
+
             <select
               value={ordenPor}
               onChange={(e) => setOrdenPor(e.target.value)}
@@ -160,7 +160,7 @@ const ReservasList = ({
               {filtroEstado === 'todas' ? 'No hay reservas' : `No hay reservas ${filtroEstado}s`}
             </h3>
             <p className="text-gray-500">
-              {filtroEstado === 'todas' 
+              {filtroEstado === 'todas'
                 ? 'Las reservas aparecerán aquí cuando los clientes reserven tus salones.'
                 : `Cambia el filtro para ver reservas con otros estados.`
               }
@@ -168,8 +168,8 @@ const ReservasList = ({
           </div>
         ) : (
           reservasOrdenadas.map((reserva) => (
-            <ReservaItem 
-              key={reserva.id} 
+            <ReservaItem
+              key={reserva.id}
               reserva={reserva}
               onVerDetalle={onVerDetalle}
               onCambiarEstado={handleCambiarEstado}
@@ -186,10 +186,10 @@ const ReservasList = ({
 };
 
 // Componente individual de reserva
-const ReservaItem = ({ 
-  reserva, 
-  onVerDetalle, 
-  onCambiarEstado, 
+const ReservaItem = ({
+  reserva,
+  onVerDetalle,
+  onCambiarEstado,
   getEstadoBadge,
   formatearFecha,
   formatearHora,
@@ -212,7 +212,7 @@ const ReservaItem = ({
           </div>
         </div>
       )}
-      
+
       <div className="flex justify-between items-start mb-4">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
@@ -223,7 +223,7 @@ const ReservaItem = ({
               {reserva.estado.charAt(0).toUpperCase() + reserva.estado.slice(1)}
             </span>
           </div>
-          
+
           <div className="flex items-center gap-2 text-sm text-gray-600 mb-1">
             <User className="w-4 h-4" />
             <span>{reserva.cliente_nombre}</span>
@@ -236,12 +236,12 @@ const ReservaItem = ({
             )}
           </div>
         </div>
-        
+
         <div className="flex items-center gap-2">
           <span className="text-lg font-bold text-emerald-600">
             ${parseFloat(reserva.precio_total).toLocaleString('es-AR')}
           </span>
-          
+
           <div className="relative">
             <button
               onClick={() => setShowAcciones(!showAcciones)}
@@ -250,7 +250,7 @@ const ReservaItem = ({
             >
               <MoreHorizontal className="w-4 h-4" />
             </button>
-            
+
             {showAcciones && !procesando && (
               <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20">
                 <button
@@ -263,8 +263,30 @@ const ReservaItem = ({
                   <Eye className="w-4 h-4" />
                   Ver detalles
                 </button>
-                
-                {(reserva.estado === 'pendiente' || reserva.estado === 'pendiente_confirmacion') && (
+
+
+                {/* Acciones para reservas pendientes de aprobación (modo manual) */}
+                {reserva.estado === 'pendiente' && (
+                  <>
+                    <button
+                      onClick={() => handleCambiarEstado('aprobar')}
+                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-green-700 hover:bg-green-50"
+                    >
+                      <Check className="w-4 h-4" />
+                      Aprobar reserva
+                    </button>
+                    <button
+                      onClick={() => handleCambiarEstado('rechazar')}
+                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-700 hover:bg-red-50 rounded-b-lg"
+                    >
+                      <X className="w-4 h-4" />
+                      Rechazar reserva
+                    </button>
+                  </>
+                )}
+
+                {/* Acciones para reservas pendientes de confirmación */}
+                {reserva.estado === 'pendiente_confirmacion' && (
                   <>
                     <button
                       onClick={() => handleCambiarEstado('pendiente_pago')}
@@ -278,11 +300,11 @@ const ReservaItem = ({
                       className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-700 hover:bg-red-50 rounded-b-lg"
                     >
                       <X className="w-4 h-4" />
-                      Rechazar
+                      Cancelar
                     </button>
                   </>
                 )}
-                
+
                 {reserva.estado === 'confirmada' && (
                   <button
                     onClick={() => handleCambiarEstado('completada')}
@@ -297,13 +319,13 @@ const ReservaItem = ({
           </div>
         </div>
       </div>
-      
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-gray-600">
         <div className="flex items-center gap-2">
           <Calendar className="w-4 h-4" />
           <span>{formatearFecha(reserva.fecha_evento)}</span>
         </div>
-        
+
         {reserva.hora_inicio && (
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4" />
@@ -313,18 +335,18 @@ const ReservaItem = ({
             </span>
           </div>
         )}
-        
+
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500">
             Reservado el {formatearFecha(reserva.created_at)}
           </span>
         </div>
       </div>
-      
+
       {/* Click fuera para cerrar menú */}
       {showAcciones && (
-        <div 
-          className="fixed inset-0 z-10" 
+        <div
+          className="fixed inset-0 z-10"
           onClick={() => setShowAcciones(false)}
         ></div>
       )}

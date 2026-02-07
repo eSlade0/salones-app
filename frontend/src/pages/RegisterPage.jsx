@@ -5,14 +5,16 @@ import { useValidation } from "../hooks/useValidation";
 import InputField from "../components/forms/InputField";
 import { FaUser, FaBuilding } from "react-icons/fa";
 import BackButton from "../components/BackButton";
+import ReCAPTCHA from "react-google-recaptcha";
 import Swal from "sweetalert2";
 
 function Register() {
   const navigate = useNavigate();
   const { handleRegister, loading, error } = useRegister();
+  const [recaptchaToken, setRecaptchaToken] = useState(null);
 
   const [accountType, setAccountType] = useState("cliente");
-  
+
   // Estado inicial con campos específicos para propietarios
   const [formData, setFormData] = useState({
     // Campos comunes
@@ -61,7 +63,7 @@ function Register() {
   // Limpiar campos específicos cuando cambia el tipo de cuenta
   const handleAccountTypeChange = (type) => {
     setAccountType(type);
-    
+
     if (type === "cliente") {
       // Limpiar campos de propietario
       setFormData(prev => ({
@@ -77,40 +79,52 @@ function Register() {
 
   const onSubmit = async (e) => {
     e.preventDefault();
+
     if (!validateForm(formData)) return;
+
+    if (!recaptchaToken) {
+      Swal.fire({
+        icon: "warning",
+        title: "Atención",
+        text: "Por favor completa el captcha para continuar.",
+      });
+      return;
+    }
 
     try {
       // Filtrar datos según el tipo de cuenta
-      const dataToSend = accountType === "cliente" 
+      const dataToSend = accountType === "cliente"
         ? {
-            nombre: formData.nombre,
-            apellido: formData.apellido,
-            email: formData.email,
-            telefono: formData.telefono,
-            fecha_nacimiento: formData.fecha_nacimiento,
-            direccion: formData.direccion,
-            dni: formData.dni,
-            password: formData.password,
-            tipo: accountType,
-            receiveNews: formData.receiveNews
-          }
+          nombre: formData.nombre,
+          apellido: formData.apellido,
+          email: formData.email,
+          telefono: formData.telefono,
+          fecha_nacimiento: formData.fecha_nacimiento,
+          direccion: formData.direccion,
+          dni: formData.dni,
+          password: formData.password,
+          tipo: accountType,
+          receiveNews: formData.receiveNews,
+          recaptchaToken // Token de captcha
+        }
         : {
-            nombre: formData.nombre,
-            apellido: formData.apellido,
-            email: formData.email,
-            telefono: formData.telefono,
-            fecha_nacimiento: formData.fecha_nacimiento,
-            direccion: formData.direccion,
-            dni: formData.dni,
-            cuit: formData.cuit,
-            razon_social: formData.razon_social,
-            direccion_comercial: formData.direccion_comercial,
-            foto_dni_frente: formData.foto_dni_frente,
-            foto_dni_dorso: formData.foto_dni_dorso,
-            password: formData.password,
-            tipo: accountType,
-            receiveNews: formData.receiveNews
-          };
+          nombre: formData.nombre,
+          apellido: formData.apellido,
+          email: formData.email,
+          telefono: formData.telefono,
+          fecha_nacimiento: formData.fecha_nacimiento,
+          direccion: formData.direccion,
+          dni: formData.dni,
+          cuit: formData.cuit,
+          razon_social: formData.razon_social,
+          direccion_comercial: formData.direccion_comercial,
+          foto_dni_frente: formData.foto_dni_frente,
+          foto_dni_dorso: formData.foto_dni_dorso,
+          password: formData.password,
+          tipo: accountType,
+          receiveNews: formData.receiveNews,
+          recaptchaToken // Token de captcha
+        };
 
       await handleRegister(dataToSend);
 
@@ -157,9 +171,8 @@ function Register() {
       {/* Formulario - Ancho dinámico */}
       <form
         onSubmit={onSubmit}
-        className={`relative z-10 bg-white p-10 rounded-2xl shadow-xl w-full transition-all duration-300 ${
-          accountType === "propietario" ? "max-w-4xl" : "max-w-lg"
-        }`}
+        className={`relative z-10 bg-white p-10 rounded-2xl shadow-xl w-full transition-all duration-300 ${accountType === "propietario" ? "max-w-4xl" : "max-w-lg"
+          }`}
       >
         <h2 className="text-3xl font-bold mb-6 text-emerald-600 text-center">
           Crear cuenta
@@ -171,10 +184,9 @@ function Register() {
             type="button"
             onClick={() => handleAccountTypeChange("cliente")}
             className={`flex flex-col items-center justify-center gap-2 w-40 p-5 rounded-xl border font-medium transition 
-              ${
-                accountType === "cliente"
-                  ? "bg-emerald-600 text-white border-emerald-600"
-                  : "bg-white text-emerald-600 border-emerald-600 hover:bg-emerald-50"
+              ${accountType === "cliente"
+                ? "bg-emerald-600 text-white border-emerald-600"
+                : "bg-white text-emerald-600 border-emerald-600 hover:bg-emerald-50"
               }`}
           >
             <FaUser className="text-3xl" />
@@ -185,10 +197,9 @@ function Register() {
             type="button"
             onClick={() => handleAccountTypeChange("propietario")}
             className={`flex flex-col items-center justify-center gap-2 w-40 p-5 rounded-xl border font-medium transition 
-              ${
-                accountType === "propietario"
-                  ? "bg-emerald-600 text-white border-emerald-600"
-                  : "bg-white text-emerald-600 border-emerald-600 hover:bg-emerald-50"
+              ${accountType === "propietario"
+                ? "bg-emerald-600 text-white border-emerald-600"
+                : "bg-white text-emerald-600 border-emerald-600 hover:bg-emerald-50"
               }`}
           >
             <FaBuilding className="text-3xl" />
@@ -198,7 +209,7 @@ function Register() {
 
         {/* Layout responsive: 2 columnas solo para propietarios */}
         <div className={`${accountType === "propietario" ? "grid md:grid-cols-2 gap-8" : ""}`}>
-          
+
           {/* COLUMNA IZQUIERDA - Información Personal */}
           <div className="space-y-5">
             {accountType === "propietario" && (
@@ -206,7 +217,7 @@ function Register() {
                 Información Personal
               </h3>
             )}
-            
+
             <InputField
               id="nombre"
               name="nombre"
@@ -216,7 +227,7 @@ function Register() {
               icon="user"
               error={errors.nombre}
             />
-            
+
             <InputField
               id="apellido"
               name="apellido"
@@ -226,7 +237,7 @@ function Register() {
               icon="user"
               error={errors.apellido}
             />
-            
+
             <InputField
               id="email"
               name="email"
@@ -237,7 +248,7 @@ function Register() {
               icon="envelope"
               error={errors.email}
             />
-            
+
             <InputField
               id="telefono"
               name="telefono"
@@ -247,7 +258,7 @@ function Register() {
               icon="phone"
               error={errors.telefono}
             />
-            
+
             <InputField
               id="fecha_nacimiento"
               name="fecha_nacimiento"
@@ -258,7 +269,7 @@ function Register() {
               icon="calendar"
               error={errors.fecha_nacimiento}
             />
-            
+
             <InputField
               id="direccion"
               name="direccion"
@@ -268,7 +279,7 @@ function Register() {
               icon="home"
               error={errors.direccion}
             />
-            
+
             <InputField
               id="dni"
               name="dni"
@@ -278,7 +289,7 @@ function Register() {
               icon="id-card"
               error={errors.dni}
             />
-            
+
             <InputField
               id="password"
               name="password"
@@ -289,11 +300,11 @@ function Register() {
               icon="lock"
               error={errors.password}
             />
-            
+
             <p className="text-xs text-gray-500 mt-2">
               La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.
             </p>
-            
+
             <InputField
               id="confirmPassword"
               name="confirmPassword"
@@ -312,7 +323,7 @@ function Register() {
               <h3 className="text-lg font-semibold text-emerald-700 border-b border-emerald-200 pb-2">
                 Información Legal/Comercial
               </h3>
-              
+
               <InputField
                 id="cuit"
                 name="cuit"
@@ -322,7 +333,7 @@ function Register() {
                 icon="file-alt"
                 error={errors.cuit}
               />
-              
+
               <InputField
                 id="razon_social"
                 name="razon_social"
@@ -336,7 +347,7 @@ function Register() {
               <p className="text-xs text-gray-500 -mt-3 mb-3">
                 Opcional: Solo si tienes empresa registrada
               </p>
-              
+
               <InputField
                 id="direccion_comercial"
                 name="direccion_comercial"
@@ -355,7 +366,7 @@ function Register() {
                 <h4 className="font-semibold text-emerald-700 text-sm">
                   📷 Verificación de identidad
                 </h4>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Foto del DNI (frente) *
@@ -406,7 +417,7 @@ function Register() {
                   ℹ️ Información importante
                 </h4>
                 <p className="text-xs text-emerald-600">
-                  Después del registro podrás completar la información de tus salones, 
+                  Después del registro podrás completar la información de tus salones,
                   servicios, precios y disponibilidad desde tu panel de control.
                 </p>
               </div>
@@ -433,7 +444,7 @@ function Register() {
           {errors.acceptTerms && (
             <p className="text-red-500 text-xs ml-5">{errors.acceptTerms}</p>
           )}
-          
+
           <label className="flex items-center">
             <input
               type="checkbox"
@@ -444,6 +455,13 @@ function Register() {
             />
             Quiero recibir novedades y ofertas por correo
           </label>
+        </div>
+
+        <div className="flex justify-center my-4">
+          <ReCAPTCHA
+            sitekey={import.meta.env.VITE_RECAPTCHA_SITE_KEY}
+            onChange={setRecaptchaToken}
+          />
         </div>
 
         {/* Botón */}

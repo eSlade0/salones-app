@@ -2,18 +2,18 @@ import { salonesService } from '../services/salones.service.js';
 
 export const getSalones = async (req, res) => {
   try {
-    const { 
-      provincia, 
-      departamento, 
-      localidad, 
-      capacidadMin, 
-      capacidadMax, 
-      precioMax, 
+    const {
+      provincia,
+      departamento,
+      localidad,
+      capacidadMin,
+      capacidadMax,
+      precioMax,
       servicios,
       fecha,
       ordenar  // 🔹 NUEVO PARÁMETRO
     } = req.query;
-    
+
     const filtros = {
       provincia,
       departamento,
@@ -39,8 +39,8 @@ export const getSalonesByBounds = async (req, res) => {
     const { minLat, maxLat, minLng, maxLng } = req.query;
 
     if (!minLat || !maxLat || !minLng || !maxLng) {
-      return res.status(400).json({ 
-        error: 'Faltan parámetros de ubicación (minLat, maxLat, minLng, maxLng)' 
+      return res.status(400).json({
+        error: 'Faltan parámetros de ubicación (minLat, maxLat, minLng, maxLng)'
       });
     }
 
@@ -91,10 +91,17 @@ export const createSalon = async (req, res) => {
       usuario_id: usuarioId
     };
 
-    const { nombre, provincia, departamento, localidad, capacidad, precio_base } = salonData;
+    const { nombre, provincia, departamento, localidad, capacidad, precio_base, modo_reserva } = salonData;
     if (!nombre || !provincia || !departamento || !localidad || !capacidad || !precio_base) {
-      return res.status(400).json({ 
-        error: 'Los campos nombre, provincia, departamento, localidad, capacidad y precio_base son obligatorios' 
+      return res.status(400).json({
+        error: 'Los campos nombre, provincia, departamento, localidad, capacidad y precio_base son obligatorios'
+      });
+    }
+
+    // Validar modo_reserva si se proporciona
+    if (modo_reserva && !['automatico', 'manual'].includes(modo_reserva)) {
+      return res.status(400).json({
+        error: 'El modo_reserva debe ser "automatico" o "manual"'
       });
     }
 

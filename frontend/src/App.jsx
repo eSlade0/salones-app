@@ -10,6 +10,7 @@ import FaqPage from "./pages/FaqPage";
 import PagoExitoso from "./pages/PagoExitoso";
 import PagoFallido from "./pages/PagoFallido";
 import PagoPendiente from "./pages/PagoPendiente";
+import PagoFicticio from "./pages/PagoFicticio"; // 🆕 Página de pago ficticio
 
 // Importar el dashboard admin
 import AdminDashboard from "./components/admin/AdminDashboard";
@@ -47,6 +48,7 @@ function App() {
         <Route path="/pago-exitoso" element={<PagoExitoso />} />
         <Route path="/pago-fallido" element={<PagoFallido />} />
         <Route path="/pago-pendiente" element={<PagoPendiente />} />
+        <Route path="/pago-ficticio/:reservaId" element={<PagoFicticio />} /> {/* 🆕 */}
 
         {/* Ruta para detalles de salón */}
         <Route path="/salones/:id" element={<DetallesSalones />} />

@@ -1,16 +1,18 @@
 import React, { useState, useContext, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../contexts/AuthContext';
 import { useReservas } from '../../hooks/useReservas';
 import { useTurnosDisponibles } from '../../hooks/useTurnos';
 import CalendarioReserva from './CalendarioReserva';
 import SelectorTurnos from "../owner/salon/SelectorTurnos";
 import ResumenReserva from './ResumenReserva';
-import CheckoutMP from './CheckoutMP';
+// CheckoutMP removido - se usa redirección a pago ficticio
 
 export default function ReservaModal({ salon, isOpen, onClose, serviciosAdicionales }) {
   const { user } = useContext(AuthContext);
   const { crearReserva, loading: creatingReserva, error: reservaError } = useReservas();
   const { turnosDisponibles, loading: loadingTurnos, error: turnosError, fetchTurnosDisponibles } = useTurnosDisponibles(salon?.id);
+  const navigate = useNavigate();
 
   const [step, setStep] = useState(1);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -51,10 +53,10 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
 
   const handleTurnoSelect = (turno) => {
     setSelectedTurno(turno);
-    
+
     // Calcular total de servicios adicionales
     const totalServiciosAdicionales = (serviciosAdicionales || []).reduce(
-      (sum, s) => sum + parseFloat(s.precio_adicional || 0), 
+      (sum, s) => sum + parseFloat(s.precio_adicional || 0),
       0
     );
 
@@ -81,7 +83,7 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
         precio: parseFloat(s.precio_adicional)
       }))
     });
-    
+
     setStep(3);
   };
 
@@ -89,7 +91,7 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
     if (selectedTurno && horasExtension >= 0) {
       // Calcular total de servicios adicionales
       const totalServiciosAdicionales = (serviciosAdicionales || []).reduce(
-        (sum, s) => sum + parseFloat(s.precio_adicional || 0), 
+        (sum, s) => sum + parseFloat(s.precio_adicional || 0),
         0
       );
 
@@ -123,8 +125,19 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
     try {
       const resultado = await crearReserva(reservaData);
       setReservaCreada(resultado.reserva);
-      setShowCheckout(true);
-      setStep(4);
+
+      // 🔹 Verificar el modo de reserva y estado de pago
+      const esPendienteAprobacion = resultado.reserva.estado === 'pendiente';
+
+      if (esPendienteAprobacion || resultado.reserva.estado_pago === 'pagado') {
+        // Reservas manuales (pendientes) o ya pagadas: mostrar mensaje de éxito
+        setSuccess(true);
+        setStep(4);
+      } else {
+        // Reservas automáticas (ahora nacen pendiente_pago): redirigir a pago
+        navigate(`/pago-ficticio/${resultado.reserva.id}`);
+        onClose(); // Cerrar el modal
+      }
     } catch (error) {
       console.error('Error al crear reserva:', error);
     }
@@ -232,10 +245,18 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
                 </svg>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                ¡Pago completado exitosamente!
+                {reservaCreada?.estado === 'pendiente'
+                  ? '¡Solicitud de reserva enviada!'
+                  : reservaCreada?.estado_pago === 'pagado'
+                    ? '¡Reserva confirmada exitosamente!'
+                    : '¡Pago completado exitosamente!'}
               </h3>
               <p className="text-gray-600 mb-6">
-                Tu reserva ha sido pagada. El propietario la revisará pronto.
+                {reservaCreada?.estado === 'pendiente'
+                  ? 'Tu solicitud ha sido enviada al propietario. Recibirás un email cuando sea aprobada para proceder con el pago.'
+                  : reservaCreada?.estado_pago === 'pagado'
+                    ? 'Tu reserva ha sido confirmada automáticamente. Recibirás un email de confirmación.'
+                    : 'Tu reserva ha sido pagada. El propietario la revisará pronto.'}
               </p>
               <div className="bg-gray-50 rounded-lg p-4 mb-6">
                 <div className="text-sm text-gray-600 space-y-1">
@@ -248,11 +269,21 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
                   <p><strong>Total:</strong> ${reservaData?.precio_total}</p>
                 </div>
               </div>
-              <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mb-6">
-                <p className="text-sm text-emerald-800">
-                  ✅ Recibirás un email de confirmación con el comprobante en PDF
-                </p>
-              </div>
+
+              {/* Mensaje específico según el estado */}
+              {reservaCreada?.estado === 'pendiente' ? (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+                  <p className="text-sm text-yellow-800">
+                    ⏳ <strong>Pendiente de aprobación:</strong> El propietario revisará tu solicitud y te notificaremos por email cuando puedas proceder con el pago.
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mb-6">
+                  <p className="text-sm text-emerald-800">
+                    ✅ Recibirás un email de confirmación con el comprobante en PDF
+                  </p>
+                </div>
+              )}
               <button onClick={handleClose} className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
                 Cerrar
               </button>
@@ -263,9 +294,8 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
                 <div className="flex items-center space-x-4">
                   {[1, 2, 3].map((num) => (
                     <React.Fragment key={num}>
-                      <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                        step >= num ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-600'
-                      }`}>
+                      <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${step >= num ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-600'
+                        }`}>
                         {num}
                       </div>
                       {num < 3 && <div className={`w-12 h-1 ${step > num ? 'bg-emerald-600' : 'bg-gray-200'}`}></div>}
@@ -277,8 +307,8 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
               {step === 1 && (
                 <div>
                   <h3 className="text-lg font-medium mb-4">Selecciona una fecha</h3>
-                  <CalendarioReserva 
-                    onDateSelect={handleDateSelect} 
+                  <CalendarioReserva
+                    onDateSelect={handleDateSelect}
                     selectedDate={selectedDate}
                     salonId={salon?.id}
                   />
@@ -316,7 +346,7 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
                       ← Cambiar turno
                     </button>
                   </div>
-                  
+
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
                     <p className="text-sm text-blue-800">
                       <strong>💳 Siguiente paso:</strong> Después de confirmar, podrás elegir tu forma de pago

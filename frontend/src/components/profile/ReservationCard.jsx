@@ -2,22 +2,21 @@ import React, { useState } from 'react';
 import { Calendar, Clock, MapPin, DollarSign, FileText, Download, Mail, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ResenaModal from './ResenaModal';
-import CheckoutMP from '../detalle/CheckoutMP';
+// CheckoutMP removido - usando página de pago ficticio
 import { useResenaForm, usePuedeResenar, useResenaUsuario } from '../../hooks/useResenas';
 import { reservasApi } from '../../api/reservasApi';
 
 const ReservationCard = ({ reserva }) => {
   const navigate = useNavigate();
   const [showResenaModal, setShowResenaModal] = useState(false);
-  
+
   // 🆕 Estados para comprobante
   const [descargando, setDescargando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [mensaje, setMensaje] = useState(null);
-  
-  // 🆕 Estado para checkout de pago
-  const [mostrarCheckout, setMostrarCheckout] = useState(false);
-  
+
+  // Estado de checkout removido - ahora redirige a página de pago ficticio
+
   // Hooks de reseñas
   const { puedeResenar, yaReseno } = usePuedeResenar(reserva.salon_id);
   const { resena: resenaExistente, refetch: refetchResena } = useResenaUsuario(reserva.salon_id);
@@ -30,10 +29,10 @@ const ReservationCard = ({ reserva }) => {
   // Formatear fecha
   const formatearFecha = (fecha) => {
     if (!fecha) return 'Fecha no disponible';
-    
+
     const [year, month, day] = fecha.toString().split('T')[0].split('-');
     const fechaObj = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-    
+
     return fechaObj.toLocaleDateString('es-AR', {
       weekday: 'long',
       year: 'numeric',
@@ -70,7 +69,7 @@ const ReservationCard = ({ reserva }) => {
       'pago_fallido': 'bg-red-100 text-red-800 border-red-200',
       'cancelada': 'bg-red-100 text-red-800 border-red-200'
     };
-   
+
     const nombres = {
       'pendiente_pago': '⏳ Pendiente de Pago',
       'sena_pagada': '💰 Seña Pagada',
@@ -164,40 +163,40 @@ const ReservationCard = ({ reserva }) => {
     }
   };
 
-  // 🆕 Función para abrir modal de pago
+  // 🆕 Función para ir a página de pago ficticio
   const handleAbrirPago = () => {
-    setMostrarCheckout(true);
+    navigate(`/pago-ficticio/${reserva.id}`);
   };
 
   // Botones de acción según el estado
   const getActionButtons = (estado) => {
-    
+
     if (estado === 'pendiente_confirmacion') {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <button 
-        onClick={() => navigate(`/salones/${reserva.salon_id}`)}
-        className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
-      >
-        Ver Salón
-      </button>
-      <span className="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm">
-        ⏳ Esperando confirmación del propietario
-      </span>
-    </div>
-  );
-}
-// Para reservas pendientes de pago
+      return (
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => navigate(`/salones/${reserva.salon_id}`)}
+            className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
+          >
+            Ver Salón
+          </button>
+          <span className="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm">
+            ⏳ Esperando confirmación del propietario
+          </span>
+        </div>
+      );
+    }
+    // Para reservas pendientes de pago
     if (estado === 'pendiente_pago') {
       return (
         <div className="flex flex-wrap gap-2">
-          <button 
+          <button
             onClick={handleAbrirPago}
             className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm font-semibold"
           >
             💳 Completar Pago
           </button>
-          <button 
+          <button
             onClick={() => navigate(`/salones/${reserva.salon_id}`)}
             className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
           >
@@ -211,13 +210,13 @@ const ReservationCard = ({ reserva }) => {
     if (estado === 'sena_pagada') {
       return (
         <div className="flex flex-wrap gap-2">
-          <button 
+          <button
             onClick={handleAbrirPago}
             className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors text-sm font-semibold"
           >
             💰 Pagar Restante
           </button>
-          <button 
+          <button
             onClick={() => navigate(`/salones/${reserva.salon_id}`)}
             className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
           >
@@ -227,24 +226,30 @@ const ReservationCard = ({ reserva }) => {
       );
     }
 
+    // Para reservas pendientes de aprobación del propietario (modo manual)
     if (estado === 'pendiente') {
       return (
-        <div className="flex gap-2">
-          <button 
-            onClick={() => navigate(`/salones/${reserva.salon_id}`)}
-            className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
-          >
-            Ver Salón
-          </button>
-          <button className="px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded-lg hover:bg-red-100 transition-colors text-sm">
-            Cancelar
-          </button>
+        <div className="flex flex-col gap-3">
+          <div className="px-4 py-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <p className="text-sm text-yellow-900">
+              <span className="font-semibold">⏳ Pendiente de Aprobación</span><br />
+              <span className="text-xs">El propietario debe aprobar tu reserva antes de proceder con el pago.</span>
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => navigate(`/salones/${reserva.salon_id}`)}
+              className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
+            >
+              Ver Salón
+            </button>
+          </div>
         </div>
       );
     } else if (estado === 'confirmada' || estado === 'pagada') {
       return (
         <div className="flex flex-wrap gap-2">
-          <button 
+          <button
             onClick={() => navigate(`/salones/${reserva.salon_id}`)}
             className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
           >
@@ -258,14 +263,14 @@ const ReservationCard = ({ reserva }) => {
     } else if (estado === 'completada') {
       return (
         <div className="flex flex-wrap gap-2">
-          <button 
+          <button
             onClick={() => navigate(`/salones/${reserva.salon_id}`)}
             className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
           >
             Ver Salón
           </button>
           {puedeResenar && !yaReseno ? (
-            <button 
+            <button
               onClick={() => setShowResenaModal(true)}
               className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors text-sm"
               disabled={submitting}
@@ -273,7 +278,7 @@ const ReservationCard = ({ reserva }) => {
               Escribir Reseña
             </button>
           ) : yaReseno ? (
-            <button 
+            <button
               onClick={() => setShowResenaModal(true)}
               className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
               disabled={submitting}
@@ -286,7 +291,7 @@ const ReservationCard = ({ reserva }) => {
     } else {
       // cancelada, expirada, pago_fallido
       return (
-        <button 
+        <button
           onClick={() => navigate(`/salones/${reserva.salon_id}`)}
           className="px-4 py-2 text-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors text-sm"
         >
@@ -308,7 +313,7 @@ const ReservationCard = ({ reserva }) => {
               e.target.src = 'https://images.unsplash.com/photo-1519167758481-83f29da8a1c4?w=400';
             }}
           />
-         
+
           <div className="flex-1">
             <div className="flex items-start justify-between mb-3">
               <div>
@@ -324,13 +329,13 @@ const ReservationCard = ({ reserva }) => {
                 </div>
               </div>
             </div>
-           
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-600 mb-3">
               <div className="flex items-center space-x-2">
                 <Calendar className="w-4 h-4 flex-shrink-0" />
                 <span>{formatearFecha(reserva.fecha_evento)}</span>
               </div>
-              
+
               {reserva.hora_inicio && (
                 <div className="flex items-center space-x-2">
                   <Clock className="w-4 h-4 flex-shrink-0" />
@@ -341,7 +346,7 @@ const ReservationCard = ({ reserva }) => {
                 </div>
               )}
             </div>
-           
+
             <div className="flex items-start space-x-2 text-sm text-gray-600 mb-4">
               <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>{formatearDireccion()}</span>
@@ -380,11 +385,10 @@ const ReservationCard = ({ reserva }) => {
 
                 {/* Mensaje de estado */}
                 {mensaje && (
-                  <div className={`mb-3 p-2 rounded-lg flex items-start gap-2 text-sm ${
-                    mensaje.tipo === 'success' 
-                      ? 'bg-green-50 border border-green-200' 
-                      : 'bg-red-50 border border-red-200'
-                  }`}>
+                  <div className={`mb-3 p-2 rounded-lg flex items-start gap-2 text-sm ${mensaje.tipo === 'success'
+                    ? 'bg-green-50 border border-green-200'
+                    : 'bg-red-50 border border-red-200'
+                    }`}>
                     {mensaje.tipo === 'success' ? (
                       <CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
                     ) : (
@@ -444,7 +448,7 @@ const ReservationCard = ({ reserva }) => {
                 </p>
               </div>
             )}
-           
+
             {/* Botones de acción normales */}
             <div className="flex items-center justify-end">
               {getActionButtons(reserva.estado)}
@@ -462,18 +466,7 @@ const ReservationCard = ({ reserva }) => {
         salonNombre={reserva.salon_nombre}
       />
 
-      {/* 🆕 Modal de pago */}
-      {mostrarCheckout && (
-        <CheckoutMP
-          reserva={reserva}
-          onClose={() => setMostrarCheckout(false)}
-          onSuccess={() => {
-            setMostrarCheckout(false);
-            // Refrescar la lista de reservas
-            window.location.reload();
-          }}
-        />
-      )}
+      {/* Modal de pago removido - ahora usa página de pago ficticio */}
     </>
   );
 };

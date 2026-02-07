@@ -57,6 +57,7 @@ export const salonesService = {
         s.descripcion,
         s.capacidad,
         s.precio_base,
+        s.modo_reserva,
         s.lat,
         s.lng,
         s.created_at,
@@ -278,6 +279,7 @@ export const salonesService = {
         descripcion,
         capacidad,
         precio_base,
+        modo_reserva,
         lat,
         lng,
         tiene_estacionamiento,
@@ -409,6 +411,7 @@ export const salonesService = {
       descripcion,
       capacidad,
       precio_base,
+      modo_reserva,
       lat,
       lng,
       tiene_estacionamiento,
@@ -430,6 +433,7 @@ export const salonesService = {
           descripcion,
           capacidad,
           precio_base,
+          modo_reserva,
           lat,
           lng,
           tiene_estacionamiento,
@@ -437,7 +441,7 @@ export const salonesService = {
           normas_salon,
           estado_aprobacion,
           fecha_solicitud
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'pendiente', CURRENT_TIMESTAMP)
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'pendiente', CURRENT_TIMESTAMP)
         RETURNING *
       `;
 
@@ -451,6 +455,7 @@ export const salonesService = {
         descripcion || null,
         parseInt(capacidad),
         parseFloat(precio_base),
+        modo_reserva || 'automatico',
         lat || null,
         lng || null,
         tiene_estacionamiento || false,
@@ -498,7 +503,7 @@ export const salonesService = {
 
       const camposPermitidos = [
         'nombre', 'provincia', 'departamento', 'localidad',
-        'direccion', 'descripcion', 'capacidad', 'precio_base', 'lat', 'lng',
+        'direccion', 'descripcion', 'capacidad', 'precio_base', 'modo_reserva', 'lat', 'lng',
         'tiene_estacionamiento', 'politica_cancelacion', 'normas_salon'
       ];
 
