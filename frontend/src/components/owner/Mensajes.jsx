@@ -56,7 +56,6 @@ const Mensajes = ({ user: propUser }) => {
   const { toast, showToast, hideToast } = useToast();
   const [chatSeleccionado, setChatSeleccionado] = useState(null);
   const [mensajeNuevo, setMensajeNuevo] = useState('');
-  const [focusedInput, setFocusedInput] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [filtroActivo, setFiltroActivo] = useState('todos'); // todos, sin-leer, destacados
   const [menuAbierto, setMenuAbierto] = useState(null);
@@ -70,9 +69,8 @@ const Mensajes = ({ user: propUser }) => {
   const [responderA, setResponderA] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [cargandoMensajes, setCargandoMensajes] = useState(false);
-  const [enviandoImagen, setEnviandoImagen] = useState(false);
+
   const mensajesRef = useRef(null);
-  const inputFileRef = useRef(null);
   const mensajeInputRef = useRef(null);
   const busquedaInputRef = useRef(null);
 
@@ -278,84 +276,11 @@ const Mensajes = ({ user: propUser }) => {
         }, 50);
       }
       
-      // Simular escritura
-      setEscribiendo(true);
-      setTimeout(() => setEscribiendo(false), 2000);
+
     } catch (error) {
       console.error('Error al enviar mensaje:', error);
       showToast('Error al enviar el mensaje. Por favor, intenta nuevamente.', 'error');
       setMensajeNuevo(textoMensaje); // Restaurar el texto si falla
-    }
-  };
-
-  const enviarImagen = async (event) => {
-    const file = event.target.files[0];
-    if (!file || !chatSeleccionado) return;
-
-    // Validar que sea una imagen
-    if (!file.type.startsWith('image/')) {
-      showToast('Por favor, selecciona un archivo de imagen', 'error');
-      return;
-    }
-
-    // Validar tamaño (5MB máximo)
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('La imagen es demasiado grande. Máximo 5MB', 'error');
-      return;
-    }
-
-    try {
-      setEnviandoImagen(true);
-      
-      // Enviar imagen a la API
-      const nuevoMensaje = await mensajesApi.enviarMensaje(
-        chatSeleccionado.id,
-        null, // Sin texto
-        'imagen',
-        file // Archivo
-      );
-
-      // Formatear el mensaje para el componente
-      const mensajeFormateado = {
-        id: nuevoMensaje.id,
-        texto: nuevoMensaje.contenido || '📸 Imagen',
-        enviado: true,
-        fecha: nuevoMensaje.created_at,
-        estado: 'entregado',
-        tipo: 'imagen',
-        imagen: nuevoMensaje.archivo_url || null,
-        reaccion: null,
-        respondiendo: responderA?.id || null
-      };
-
-      // Actualizar estado local
-      const conversacionActualizada = {
-        ...chatSeleccionado,
-        mensajes: [...(chatSeleccionado.mensajes || []), mensajeFormateado],
-        ultimoMensaje: '📸 Imagen',
-        fecha: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-      };
-
-      setChatSeleccionado(conversacionActualizada);
-      
-      setConversaciones(conversaciones.map(conv => 
-        conv.id === chatSeleccionado.id
-          ? conversacionActualizada
-          : conv
-      ));
-      
-      setResponderA(null);
-      showToast('Imagen enviada exitosamente', 'success');
-      
-      // Limpiar el input de archivo
-      if (inputFileRef.current) {
-        inputFileRef.current.value = '';
-      }
-    } catch (error) {
-      console.error('Error al enviar imagen:', error);
-      showToast('Error al enviar la imagen. Por favor, intenta nuevamente.', 'error');
-    } finally {
-      setEnviandoImagen(false);
     }
   };
 
@@ -457,7 +382,7 @@ const Mensajes = ({ user: propUser }) => {
 
   // Componentes del UI
 
-  const HeaderConversaciones = () => (
+  const renderHeaderConversaciones = () => (
     <div className="p-4 border-b border-gray-200 bg-white">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-3">
@@ -547,7 +472,7 @@ const Mensajes = ({ user: propUser }) => {
     </div>
   );
 
-  const ConversacionItem = ({ conv }) => (
+  const renderConversacionItem = (conv) => (
     <div
       className={`relative p-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-all ${
         chatSeleccionado?.id === conv.id ? 'bg-emerald-50 border-emerald-200' : ''
@@ -596,7 +521,6 @@ const Mensajes = ({ user: propUser }) => {
           
           <div className="flex items-center justify-between">
             <p className="text-sm text-gray-600 truncate flex items-center">
-              {conv.ultimoMensaje && conv.ultimoMensaje.includes('📸') && <Image className="w-4 h-4 mr-1 text-gray-400" />}
               {conv.ultimoMensaje || 'Sin mensajes'}
             </p>
             {conv.salon_nombre && (
@@ -630,12 +554,14 @@ const Mensajes = ({ user: propUser }) => {
       </button>
 
       {menuAbierto === conv.id && (
-        <MenuConversacion conversacion={conv} onClose={() => setMenuAbierto(null)} />
+        <div className="absolute right-0 top-12 z-50">
+          {renderMenuConversacion(conv)}
+        </div>
       )}
     </div>
   );
 
-  const MenuConversacion = ({ conversacion, onClose }) => (
+  const renderMenuConversacion = (conversacion) => (
     <div className="absolute right-0 top-12 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-50 w-52">
       <button
         onClick={() => toggleDestacar(conversacion.id)}
@@ -678,9 +604,9 @@ const Mensajes = ({ user: propUser }) => {
     </div>
   );
 
-  const ListaConversaciones = () => (
+  const renderListaConversaciones = () => (
     <div className="w-full lg:w-96 bg-white border-r border-gray-200 flex flex-col h-full">
-      <HeaderConversaciones />
+      {renderHeaderConversaciones()}
       
       <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {cargando ? (
@@ -704,7 +630,9 @@ const Mensajes = ({ user: propUser }) => {
         ) : (
           <div className="divide-y divide-gray-100">
             {conversacionesFiltradas.map((conv) => (
-              <ConversacionItem key={conv.id} conv={conv} />
+              <div key={conv.id}>
+                {renderConversacionItem(conv)}
+              </div>
             ))}
           </div>
         )}
@@ -712,7 +640,7 @@ const Mensajes = ({ user: propUser }) => {
     </div>
   );
 
-  const ChatVacio = () => (
+  const renderChatVacio = () => (
     <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 min-h-0">
       <div className="text-center max-w-md px-4">
         <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
@@ -732,7 +660,7 @@ const Mensajes = ({ user: propUser }) => {
     </div>
   );
 
-  const MensajeComponente = ({ mensaje, esConsecutivo, mostrarAvatar }) => {
+  const renderMensajeComponente = (mensaje, esConsecutivo, mostrarAvatar) => {
     const mensajeRespondido = chatSeleccionado?.mensajes.find(m => m.id === mensaje.respondiendo);
     
     return (
@@ -762,19 +690,8 @@ const Mensajes = ({ user: propUser }) => {
                   Respondiendo a:
                 </p>
                 <p className={`text-sm ${mensaje.enviado ? 'text-emerald-50' : 'text-gray-700'} truncate`}>
-                  {mensajeRespondido.texto || '📸 Imagen'}
+                  {mensajeRespondido.texto || 'Sin mensaje'}
                 </p>
-              </div>
-            )}
-            
-            {/* Imagen si existe */}
-            {mensaje.tipo === 'imagen' && (
-              <div className="cursor-pointer" onClick={() => setModalImagen(mensaje.imagen)}>
-                <img
-                  src={mensaje.imagen}
-                  alt="Imagen enviada"
-                  className="w-full h-auto max-w-sm hover:opacity-90 transition-opacity"
-                />
               </div>
             )}
             
@@ -843,8 +760,8 @@ const Mensajes = ({ user: propUser }) => {
     );
   };
 
-  const ChatActivo = () => {
-    if (!chatSeleccionado) return <ChatVacio />;
+  const renderChatActivo = () => {
+    if (!chatSeleccionado) return renderChatVacio();
 
     return (
       <div className="flex-1 flex flex-col bg-white h-full overflow-hidden">
@@ -937,12 +854,9 @@ const Mensajes = ({ user: propUser }) => {
             const mostrarAvatar = !mensaje.enviado && (!esConsecutivo || index === 0);
 
             return (
-              <MensajeComponente 
-                key={mensaje.id} 
-                mensaje={mensaje} 
-                esConsecutivo={esConsecutivo}
-                mostrarAvatar={mostrarAvatar}
-              />
+              <div key={mensaje.id}>
+                {renderMensajeComponente(mensaje, esConsecutivo, mostrarAvatar)}
+              </div>
             );
             })
           )}
@@ -966,7 +880,7 @@ const Mensajes = ({ user: propUser }) => {
             <div className="flex items-center space-x-3">
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-gray-600">Respondiendo a:</p>
-                <p className="text-sm text-gray-900 truncate">{responderA.texto || '📸 Imagen'}</p>
+                <p className="text-sm text-gray-900 truncate">{responderA.texto || 'Sin mensaje'}</p>
               </div>
               <button 
                 onClick={() => setResponderA(null)}
@@ -981,44 +895,15 @@ const Mensajes = ({ user: propUser }) => {
         {/* Input de mensaje mejorado */}
         <div className="flex-shrink-0 p-4 bg-white border-t border-gray-200">
           <div className="flex items-end space-x-3">
-            <input
-              type="file"
-              ref={inputFileRef}
-              onChange={enviarImagen}
-              accept="image/*"
-              className="hidden"
-            />
-            
-            <div className="flex space-x-2 flex-shrink-0">
-              <button 
-                onClick={() => inputFileRef.current?.click()}
-                disabled={enviandoImagen}
-                className="p-3 hover:bg-gray-100 rounded-full text-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Enviar imagen"
-              >
-                {enviandoImagen ? (
-                  <div className="w-5 h-5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                ) : (
-                  <Image className="w-5 h-5" />
-                )}
-              </button>
-              
-              <button 
-                className="p-3 hover:bg-gray-100 rounded-full text-gray-600 transition-colors"
-                title="Adjuntar archivo"
-              >
-                <Paperclip className="w-5 h-5" />
-              </button>
-            </div>
             
             <div className="flex-1 relative min-w-0">
               <textarea
+                key="mensaje-input"
                 ref={mensajeInputRef}
                 placeholder="Escribe un mensaje..."
                 value={mensajeNuevo}
                 onChange={(e) => {
-                  const value = e.target.value;
-                  setMensajeNuevo(value);
+                  setMensajeNuevo(e.target.value);
                   // Ajustar altura automáticamente
                   e.target.style.height = 'auto';
                   e.target.style.height = e.target.scrollHeight + 'px';
@@ -1029,26 +914,11 @@ const Mensajes = ({ user: propUser }) => {
                     enviarMensaje();
                   }
                 }}
-                onFocus={(e) => {
-                  setFocusedInput(true);
-                  // Mantener el cursor donde está
-                  const cursorPos = e.target.selectionStart;
-                  setTimeout(() => {
-                    if (mensajeInputRef.current) {
-                      mensajeInputRef.current.setSelectionRange(cursorPos, cursorPos);
-                    }
-                  }, 0);
-                }}
-                onBlur={() => {
-                  setFocusedInput(false);
-                }}
                 className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none transition-all"
                 rows="1"
                 style={{ minHeight: '48px', maxHeight: '120px' }}
               />
-              <button className="absolute right-3 top-1/2 transform -translate-y-1/2 p-2 hover:bg-gray-100 rounded-full text-gray-600 transition-colors">
-                <Smile className="w-4 h-4" />
-              </button>
+
             </div>
             
             <button
@@ -1066,7 +936,7 @@ const Mensajes = ({ user: propUser }) => {
   };
 
   // Modal de información del cliente
-  const ModalInfoCliente = () => (
+  const renderModalInfoCliente = () => (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-200 p-6 rounded-t-2xl">
@@ -1144,7 +1014,7 @@ const Mensajes = ({ user: propUser }) => {
   );
 
   // Modal de imagen mejorado
-  const ModalImagen = () => (
+  const renderModalImagen = () => (
     <div className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 p-4">
       <div className="max-w-4xl max-h-full relative">
         <div className="flex justify-between items-center mb-4">
@@ -1177,18 +1047,18 @@ const Mensajes = ({ user: propUser }) => {
     <div className="h-[calc(100vh-180px)] flex bg-gray-100 rounded-xl overflow-hidden shadow-lg">
       {/* Vista móvil */}
       <div className="lg:hidden w-full h-full">
-        {chatSeleccionado ? <ChatActivo /> : <ListaConversaciones />}
+        {chatSeleccionado ? renderChatActivo() : renderListaConversaciones()}
       </div>
       
       {/* Vista desktop */}
       <div className="hidden lg:flex w-full h-full">
-        <ListaConversaciones />
-        <ChatActivo />
+        {renderListaConversaciones()}
+        {renderChatActivo()}
       </div>
 
       {/* Modales */}
-      {modalImagen && <ModalImagen />}
-      {modalInfo && <ModalInfoCliente />}
+      {modalImagen && renderModalImagen()}
+      {modalInfo && renderModalInfoCliente()}
       
       {/* Toast de notificaciones */}
       {toast && (

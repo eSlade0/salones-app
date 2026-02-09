@@ -13,7 +13,7 @@ export const iniciarConversacion = async (req, res) => {
 
     // Obtener información del salón y propietario
     const infoSalon = await mensajesService.obtenerInfoSalon(salon_id);
-    
+
     if (!infoSalon) {
       return res.status(404).json({ error: 'Salón no encontrado' });
     }
@@ -54,7 +54,8 @@ export const iniciarConversacion = async (req, res) => {
 export const enviarMensaje = async (req, res) => {
   try {
     const remitenteId = req.user.id;
-    const { conversacion_id, mensaje, tipo = 'texto' } = req.body;
+    const { conversacion_id, mensaje } = req.body;
+    let tipoMensaje = req.body.tipo || 'texto';
 
     if (!conversacion_id) {
       return res.status(400).json({ error: 'conversacion_id es requerido' });
@@ -63,11 +64,11 @@ export const enviarMensaje = async (req, res) => {
     // Si hay un archivo subido, es una imagen
     let urlArchivo = null;
     let nombreArchivo = null;
-    
+
     if (req.file) {
       urlArchivo = getFileUrl(req.file.filename, 'mensajes');
       nombreArchivo = req.file.originalname;
-      tipo = 'imagen';
+      tipoMensaje = 'imagen';
     }
 
     // Si no hay archivo ni mensaje de texto, error
@@ -81,9 +82,9 @@ export const enviarMensaje = async (req, res) => {
       SELECT * FROM conversaciones
       WHERE id = $1 AND (propietario_id = $2 OR cliente_id = $2)
     `;
-    
+
     const verificarResult = await pool.query(verificarQuery, [conversacion_id, remitenteId]);
-    
+
     if (verificarResult.rows.length === 0) {
       return res.status(403).json({ error: 'No tienes permisos para esta conversación' });
     }
@@ -92,7 +93,7 @@ export const enviarMensaje = async (req, res) => {
       conversacion_id,
       remitenteId,
       mensaje || '📸 Imagen',
-      tipo,
+      tipoMensaje,
       urlArchivo,
       nombreArchivo
     );
@@ -109,10 +110,10 @@ export const obtenerConversacionesPropietario = async (req, res) => {
   try {
     const propietarioId = req.user.id;
     console.log('Obteniendo conversaciones para propietario:', propietarioId);
-    
+
     const conversaciones = await mensajesService.obtenerConversacionesPropietario(propietarioId);
     console.log('Conversaciones encontradas:', conversaciones.length);
-    
+
     res.json(conversaciones);
   } catch (error) {
     console.error('Error al obtener conversaciones:', error);
@@ -124,9 +125,9 @@ export const obtenerConversacionesPropietario = async (req, res) => {
 export const obtenerConversacionesCliente = async (req, res) => {
   try {
     const clienteId = req.user.id;
-    
+
     const conversaciones = await mensajesService.obtenerConversacionesCliente(clienteId);
-    
+
     res.json(conversaciones);
   } catch (error) {
     console.error('Error al obtener conversaciones:', error);
@@ -146,15 +147,15 @@ export const obtenerMensajes = async (req, res) => {
       SELECT * FROM conversaciones
       WHERE id = $1 AND (propietario_id = $2 OR cliente_id = $2)
     `;
-    
+
     const verificarResult = await pool.query(verificarQuery, [conversacion_id, usuarioId]);
-    
+
     if (verificarResult.rows.length === 0) {
       return res.status(403).json({ error: 'No tienes permisos para esta conversación' });
     }
 
     const mensajes = await mensajesService.obtenerMensajes(conversacion_id, usuarioId);
-    
+
     res.json(mensajes);
   } catch (error) {
     console.error('Error al obtener mensajes:', error);
@@ -169,7 +170,7 @@ export const toggleDestacar = async (req, res) => {
     const { conversacion_id } = req.params;
 
     const conversacion = await mensajesService.toggleDestacar(conversacion_id, propietarioId);
-    
+
     res.json(conversacion);
   } catch (error) {
     console.error('Error al destacar conversación:', error);
@@ -187,7 +188,7 @@ export const archivarConversacion = async (req, res) => {
     const { conversacion_id } = req.params;
 
     const conversacion = await mensajesService.archivarConversacion(conversacion_id, usuarioId);
-    
+
     res.json(conversacion);
   } catch (error) {
     console.error('Error al archivar conversación:', error);
