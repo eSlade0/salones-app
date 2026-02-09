@@ -15,8 +15,9 @@ import PagoFicticio from "./pages/PagoFicticio"; // 🆕 Página de pago fictici
 // Importar el dashboard admin
 import AdminDashboard from "./components/admin/AdminDashboard";
 
-// Importar contexto de autenticación
+// Importar contextos
 import { useAuth } from "./contexts/AuthContext";
+import { ChatProvider } from "./contexts/ChatContext";
 
 function App() {
   const location = useLocation();
@@ -37,36 +38,38 @@ function App() {
   };
 
   return (
-    <Layout hideHeaderFooter={hideHeaderFooter}>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/salones" element={<SalonesPage />} />
-        <Route path="/perfil" element={<ProfilePage />} />
-        <Route path="/como-funciona" element={<FaqPage />} />
-        <Route path="/pago-exitoso" element={<PagoExitoso />} />
-        <Route path="/pago-fallido" element={<PagoFallido />} />
-        <Route path="/pago-pendiente" element={<PagoPendiente />} />
-        <Route path="/pago-ficticio/:reservaId" element={<PagoFicticio />} /> {/* 🆕 */}
+    <ChatProvider>
+      <Layout hideHeaderFooter={hideHeaderFooter}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/salones" element={<SalonesPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
+          <Route path="/como-funciona" element={<FaqPage />} />
+          <Route path="/pago-exitoso" element={<PagoExitoso />} />
+          <Route path="/pago-fallido" element={<PagoFallido />} />
+          <Route path="/pago-pendiente" element={<PagoPendiente />} />
+          <Route path="/pago-ficticio/:reservaId" element={<PagoFicticio />} /> {/* 🆕 */}
 
-        {/* Ruta para detalles de salón */}
-        <Route path="/salones/:id" element={<DetallesSalones />} />
+          {/* Ruta para detalles de salón */}
+          <Route path="/salones/:id" element={<DetallesSalones />} />
 
-        {/* 🔒 Ruta protegida para el administrador */}
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute roleRequired={1}>
-              <AdminDashboard user={user} />
-            </ProtectedRoute>
-          }
-        />
+          {/* 🔒 Ruta protegida para el administrador */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute roleRequired={1}>
+                <AdminDashboard user={user} />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Redirección por defecto si no se encuentra la ruta */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Layout>
+          {/* Redirección por defecto si no se encuentra la ruta */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Layout>
+    </ChatProvider>
   );
 }
 
