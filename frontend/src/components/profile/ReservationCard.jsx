@@ -5,9 +5,11 @@ import ResenaModal from './ResenaModal';
 // CheckoutMP removido - usando página de pago ficticio
 import { useResenaForm, usePuedeResenar, useResenaUsuario } from '../../hooks/useResenas';
 import { reservasApi } from '../../api/reservasApi';
+import { useChat } from '../../contexts/ChatContext';
 
 const ReservationCard = ({ reserva }) => {
   const navigate = useNavigate();
+  const { openChat } = useChat();
   const [showResenaModal, setShowResenaModal] = useState(false);
 
   // 🆕 Estados para comprobante
@@ -255,7 +257,10 @@ const ReservationCard = ({ reserva }) => {
           >
             Ver Salón
           </button>
-          <button className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm">
+          <button
+            className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm"
+            onClick={() => openChat(reserva.salon_id)}
+          >
             Contactar
           </button>
         </div>

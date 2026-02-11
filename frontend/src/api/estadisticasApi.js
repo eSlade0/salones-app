@@ -11,8 +11,12 @@ const getAuthHeaders = () => {
 
 export const estadisticasApi = {
   // Obtener todas las estadísticas del dashboard
-  getEstadisticasDashboard: async () => {
-    const response = await fetch(`${API_BASE_URL}/estadisticas`, {
+  getEstadisticasDashboard: async (salonId = null) => {
+    const url = salonId
+      ? `${API_BASE_URL}/estadisticas?salonId=${salonId}`
+      : `${API_BASE_URL}/estadisticas`;
+
+    const response = await fetch(url, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -28,8 +32,12 @@ export const estadisticasApi = {
   },
 
   // Obtener solo métricas principales (más rápido)
-  getMetricasPrincipales: async () => {
-    const response = await fetch(`${API_BASE_URL}/estadisticas/metricas`, {
+  getMetricasPrincipales: async (salonId = null) => {
+    const url = salonId
+      ? `${API_BASE_URL}/estadisticas/metricas?salonId=${salonId}`
+      : `${API_BASE_URL}/estadisticas/metricas`;
+
+    const response = await fetch(url, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -42,8 +50,10 @@ export const estadisticasApi = {
   },
 
   // Obtener reservas por mes
-  getReservasPorMes: async (meses = 6) => {
-    const response = await fetch(`${API_BASE_URL}/estadisticas/reservas-por-mes?meses=${meses}`, {
+  getReservasPorMes: async (meses = 6, salonId = null) => {
+    const url = `${API_BASE_URL}/estadisticas/reservas-por-mes?meses=${meses}${salonId ? `&salonId=${salonId}` : ''}`;
+
+    const response = await fetch(url, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -56,8 +66,10 @@ export const estadisticasApi = {
   },
 
   // Obtener reseñas recientes
-  getResenasRecientes: async (limite = 5) => {
-    const response = await fetch(`${API_BASE_URL}/estadisticas/resenas-recientes?limite=${limite}`, {
+  getResenasRecientes: async (limite = 5, salonId = null) => {
+    const url = `${API_BASE_URL}/estadisticas/resenas-recientes?limite=${limite}${salonId ? `&salonId=${salonId}` : ''}`;
+
+    const response = await fetch(url, {
       method: 'GET',
       headers: getAuthHeaders()
     });

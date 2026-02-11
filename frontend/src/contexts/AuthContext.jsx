@@ -1,5 +1,6 @@
 // src/contexts/AuthContext.jsx
 import { createContext, useState, useEffect, useContext } from "react";
+import { useNavigate } from "react-router-dom";
 
 export const AuthContext = createContext();
 
@@ -64,12 +65,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // 🔹 Logout: limpia sesión
+
   const logout = () => {
-    setUser(null);
-    setToken(null);
+
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    setUser(null);
+    setToken(null);
+    
+
+    window.location.href = "/"; 
   };
 
   // 🔹 Persistencia: recargar sesión si había token

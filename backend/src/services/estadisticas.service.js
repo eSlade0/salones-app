@@ -32,7 +32,7 @@ export const estadisticasService = {
   },
 
   // Métricas principales (para las cards superiores)
-  getMetricasPrincipales: async (propietarioId) => {
+  getMetricasPrincipales: async (propietarioId, salonId = null) => {
     const query = `
       WITH mes_actual AS (
         SELECT 
@@ -41,6 +41,7 @@ export const estadisticasService = {
         FROM reservas r
         INNER JOIN salones s ON r.salon_id = s.id
         WHERE s.usuario_id = $1
+          AND ($2::integer IS NULL OR s.id = $2)
           AND DATE_TRUNC('month', r.fecha_evento) = DATE_TRUNC('month', CURRENT_DATE)
       ),
       mes_anterior AS (
@@ -50,6 +51,7 @@ export const estadisticasService = {
         FROM reservas r
         INNER JOIN salones s ON r.salon_id = s.id
         WHERE s.usuario_id = $1
+          AND ($2::integer IS NULL OR s.id = $2)
           AND DATE_TRUNC('month', r.fecha_evento) = DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')
       ),
       totales AS (
@@ -60,6 +62,7 @@ export const estadisticasService = {
         FROM reservas r
         INNER JOIN salones s ON r.salon_id = s.id
         WHERE s.usuario_id = $1
+          AND ($2::integer IS NULL OR s.id = $2)
       )
       SELECT 
         ma.reservas_mes_actual,
@@ -72,7 +75,7 @@ export const estadisticasService = {
       FROM mes_actual ma, mes_anterior man, totales t
     `;
 
-    const result = await pool.query(query, [propietarioId]);
+    const result = await pool.query(query, [propietarioId, salonId]);
     const data = result.rows[0];
 
     // Calcular cambios porcentuales
@@ -114,7 +117,7 @@ export const estadisticasService = {
   },
 
   // Reservas por mes (últimos 6 meses)
-  getReservasPorMes: async (propietarioId) => {
+  getReservasPorMes: async (propietarioId, salonId = null) => {
     const query = `
       SELECT 
         TO_CHAR(fecha_evento, 'Mon') as mes,
@@ -123,13 +126,14 @@ export const estadisticasService = {
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
       WHERE s.usuario_id = $1
+        AND ($2::integer IS NULL OR s.id = $2)
         AND fecha_evento >= CURRENT_DATE - INTERVAL '6 months'
         AND estado IN ('confirmada', 'completada', 'pendiente')
       GROUP BY mes_numero, mes
       ORDER BY mes_numero ASC
     `;
 
-    const result = await pool.query(query, [propietarioId]);
+    const result = await pool.query(query, [propietarioId, salonId]);
 
     // Mapear nombres de meses en español
     const mesesEs = {
@@ -146,7 +150,7 @@ export const estadisticasService = {
   },
 
   // Ingresos mensuales
-  getIngresosMensuales: async (propietarioId) => {
+  getIngresosMensuales: async (propietarioId, salonId = null) => {
     const query = `
       SELECT 
         COALESCE(SUM(CASE WHEN DATE_TRUNC('month', fecha_evento) = DATE_TRUNC('month', CURRENT_DATE) 
@@ -156,9 +160,10 @@ export const estadisticasService = {
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
       WHERE s.usuario_id = $1
+        AND ($2::integer IS NULL OR s.id = $2)
     `;
 
-    const result = await pool.query(query, [propietarioId]);
+    const result = await pool.query(query, [propietarioId, salonId]);
     const data = result.rows[0];
 
     const mesActual = parseFloat(data.mes_actual) || 0;
@@ -175,13 +180,14 @@ export const estadisticasService = {
   },
 
   // Estadísticas de clientes
-  getEstadisticasClientes: async (propietarioId) => {
+  getEstadisticasClientes: async (propietarioId, salonId = null) => {
     const query = `
       WITH clientes_mes_actual AS (
         SELECT DISTINCT r.usuario_id
         FROM reservas r
         INNER JOIN salones s ON r.salon_id = s.id
         WHERE s.usuario_id = $1
+          AND ($2::integer IS NULL OR s.id = $2)
           AND DATE_TRUNC('month', r.created_at) = DATE_TRUNC('month', CURRENT_DATE)
       ),
       clientes_recurrentes AS (
@@ -189,6 +195,7 @@ export const estadisticasService = {
         FROM reservas r
         INNER JOIN salones s ON r.salon_id = s.id
         WHERE s.usuario_id = $1
+          AND ($2::integer IS NULL OR s.id = $2)
         GROUP BY r.usuario_id
         HAVING COUNT(*) > 1
       )
@@ -197,12 +204,12 @@ export const estadisticasService = {
         (SELECT COUNT(*) FROM clientes_recurrentes) as clientes_recurrentes
     `;
 
-    const result = await pool.query(query, [propietarioId]);
+    const result = await pool.query(query, [propietarioId, salonId]);
     return result.rows[0];
   },
 
   // Reseñas por salón del propietario
-  getResenasPorSalon: async (propietarioId) => {
+  getResenasPorSalon: async (propietarioId, salonId = null) => {
     const query = `
       SELECT 
         COUNT(*) as total_resenas,
@@ -210,9 +217,10 @@ export const estadisticasService = {
       FROM resenas r
       INNER JOIN salones s ON r.salon_id = s.id
       WHERE s.usuario_id = $1
+        AND ($2::integer IS NULL OR s.id = $2)
     `;
 
-    const result = await pool.query(query, [propietarioId]);
+    const result = await pool.query(query, [propietarioId, salonId]);
     const data = result.rows[0];
 
     return {
@@ -222,7 +230,7 @@ export const estadisticasService = {
   },
 
   // Reseñas recientes
-  getResenasRecientes: async (propietarioId, limite = 3) => {
+  getResenasRecientes: async (propietarioId, limite = 3, salonId = null) => {
     const query = `
       SELECT 
         r.id,
@@ -235,11 +243,12 @@ export const estadisticasService = {
       INNER JOIN salones s ON r.salon_id = s.id
       INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
       WHERE s.usuario_id = $1
+        AND ($3::integer IS NULL OR s.id = $3)
       ORDER BY r.created_at DESC
       LIMIT $2
     `;
 
-    const result = await pool.query(query, [propietarioId, limite]);
+    const result = await pool.query(query, [propietarioId, limite, salonId]);
 
     return result.rows.map(row => ({
       id: row.id,
@@ -253,7 +262,7 @@ export const estadisticasService = {
   },
 
   // Reservas recientes (últimas 5)
-  getReservasRecientes: async (propietarioId, limite = 5) => {
+  getReservasRecientes: async (propietarioId, limite = 5, salonId = null) => {
     const query = `
       SELECT 
         r.id,
@@ -267,16 +276,17 @@ export const estadisticasService = {
       INNER JOIN salones s ON r.salon_id = s.id
       INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
       WHERE s.usuario_id = $1
+        AND ($3::integer IS NULL OR s.id = $3)
       ORDER BY r.created_at DESC
       LIMIT $2
     `;
 
-    const result = await pool.query(query, [propietarioId, limite]);
+    const result = await pool.query(query, [propietarioId, limite, salonId]);
     return result.rows;
   },
 
   // Rendimiento mensual (eventos realizados, horas ocupadas, ocupación)
-  getRendimientoMensual: async (propietarioId) => {
+  getRendimientoMensual: async (propietarioId, salonId = null) => {
     const query = `
       WITH eventos_mes AS (
         SELECT 
@@ -287,6 +297,7 @@ export const estadisticasService = {
         FROM reservas r
         INNER JOIN salones s ON r.salon_id = s.id
         WHERE s.usuario_id = $1
+          AND ($2::integer IS NULL OR s.id = $2)
           AND DATE_TRUNC('month', r.fecha_evento) = DATE_TRUNC('month', CURRENT_DATE)
           AND estado IN ('confirmada', 'completada')
       )
@@ -296,7 +307,7 @@ export const estadisticasService = {
       FROM eventos_mes
     `;
 
-    const result = await pool.query(query, [propietarioId]);
+    const result = await pool.query(query, [propietarioId, salonId]);
     const data = result.rows[0];
 
     // Calcular ocupación (asumiendo 8 horas disponibles por día, 30 días)

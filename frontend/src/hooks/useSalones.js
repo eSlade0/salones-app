@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { salonesApi } from '../api/salonesApi';
 
-export const useSalones = (filtrosIniciales = {}) => {
+export const useSalones = (filtrosIniciales = {}, autoLoad = true) => {
   const [salones, setSalones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -10,7 +10,7 @@ export const useSalones = (filtrosIniciales = {}) => {
     try {
       setLoading(true);
       setError(null);
-     
+
       // Convertir filtros del formato de tu componente al formato de la API
       const filtrosAPI = {
         localidad: filtros.localidad !== 'Todas las localidades' ? filtros.localidad : null,
@@ -38,17 +38,17 @@ export const useSalones = (filtrosIniciales = {}) => {
       console.log('🔍 Filtros enviados a la API:', filtrosAPI);
 
       const data = await salonesApi.getSalones(filtrosAPI);
-     
+
       // Transformar los datos de la DB al formato que espera tu componente
       const salonesTransformados = data.map(salon => {
         // Obtener la imagen desde salon.fotos
         let imagenUrl = `https://picsum.photos/400/250?random=${salon.id}`; // fallback
-        
+
         if (salon.fotos && salon.fotos.length > 0) {
           // Buscar la foto principal primero
           const fotoPrincipal = salon.fotos.find(foto => foto.es_principal);
           const fotoAUsar = fotoPrincipal || salon.fotos[0];
-          
+
           // Verificar si la URL ya es completa o solo es el nombre del archivo
           if (fotoAUsar.url.startsWith('http')) {
             imagenUrl = fotoAUsar.url;
@@ -71,7 +71,7 @@ export const useSalones = (filtrosIniciales = {}) => {
           rating: salon.calificacion_promedio || 0,
           calificacion_promedio: salon.calificacion_promedio || 0,
           total_resenas: salon.total_resenas || 0,
-          coordenadas: salon.lat && salon.lng ? [parseFloat(salon.lat), parseFloat(salon.lng)] : null,   
+          coordenadas: salon.lat && salon.lng ? [parseFloat(salon.lat), parseFloat(salon.lng)] : null,
           descripcion: salon.descripcion,
           direccion: salon.direccion,
           provincia: salon.provincia,
@@ -93,7 +93,9 @@ export const useSalones = (filtrosIniciales = {}) => {
   };
 
   useEffect(() => {
-    cargarSalones();
+    if (autoLoad) {
+      cargarSalones();
+    }
   }, []);
 
   return {

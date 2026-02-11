@@ -17,15 +17,25 @@ export const reservasService = {
         r.hora_fin,
         r.estado,
         r.precio_total,
+        r.tipo_cliente,
         r.created_at,
         r.updated_at,
         s.nombre as salon_nombre,
-        u.nombre as cliente_nombre,
-        u.email as cliente_email,
-        u.telefono as cliente_telefono
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
+          ELSE r.cliente_nombre_manual
+        END as cliente_nombre,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.email
+          ELSE r.cliente_email_manual
+        END as cliente_email,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.telefono
+          ELSE r.cliente_telefono_manual
+        END as cliente_telefono
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
-      INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
+      LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
       WHERE s.usuario_id = $1
       ORDER BY r.fecha_evento DESC, r.created_at DESC
     `;
@@ -52,17 +62,27 @@ export const reservasService = {
         r.estado,
         r.estado_pago,
         r.precio_total,
+        r.tipo_cliente,
         r.created_at,
         r.updated_at,
         s.nombre as salon_nombre,
         s.direccion as salon_direccion,
         s.capacidad as salon_capacidad,
-        u.nombre as cliente_nombre,
-        u.email as cliente_email,
-        u.telefono as cliente_telefono
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
+          ELSE r.cliente_nombre_manual
+        END as cliente_nombre,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.email
+          ELSE r.cliente_email_manual
+        END as cliente_email,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.telefono
+          ELSE r.cliente_telefono_manual
+        END as cliente_telefono
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
-      INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
+      LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
       WHERE r.id = $1 AND (s.usuario_id = $2 OR r.usuario_id = $2)
     `;
 
@@ -210,7 +230,7 @@ export const reservasService = {
   },
 
   // Obtener reservas próximas (siguientes 7 días)
-  getReservasProximas: async (propietarioId, limite = 5) => {
+  getReservasProximas: async (propietarioId, limite = 5, salonId = null) => {
     const query = `
       SELECT 
         r.id,
@@ -218,12 +238,17 @@ export const reservasService = {
         r.hora_inicio,
         r.hora_fin,
         r.estado,
+        r.tipo_cliente,
         s.nombre as salon_nombre,
-        u.nombre as cliente_nombre
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
+          ELSE r.cliente_nombre_manual
+        END as cliente_nombre
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
-      INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
+      LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
       WHERE s.usuario_id = $1 
+        AND ($3::integer IS NULL OR s.id = $3) 
         AND r.fecha_evento >= CURRENT_DATE 
         AND r.fecha_evento <= CURRENT_DATE + INTERVAL '7 days'
         AND r.estado IN ('confirmada', 'pendiente', 'pendiente_confirmacion', 'pendiente_pago')
@@ -232,7 +257,7 @@ export const reservasService = {
     `;
 
     try {
-      const result = await pool.query(query, [propietarioId, limite]);
+      const result = await pool.query(query, [propietarioId, limite, salonId]);
       return result.rows;
     } catch (error) {
       console.error('Error en getReservasProximas:', error);
@@ -548,10 +573,17 @@ export const reservasService = {
         r.hora_fin,
         r.estado,
         r.precio_total,
-        u.nombre as cliente_nombre,
-        u.email as cliente_email
+        r.tipo_cliente,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
+          ELSE r.cliente_nombre_manual
+        END as cliente_nombre,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.email
+          ELSE r.cliente_email_manual
+        END as cliente_email
       FROM reservas r
-      INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
+      LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
       WHERE r.salon_id = $1 
         AND EXTRACT(YEAR FROM r.fecha_evento) = $2
         AND EXTRACT(MONTH FROM r.fecha_evento) = $3

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  BarChart3, 
-  Building2, 
-  Calendar, 
-  MessageCircle, 
+import {
+  BarChart3,
+  Building2,
+  Calendar,
+  MessageCircle,
   Settings,
   ClipboardList,
   TrendingUp,
@@ -15,6 +15,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { estadisticasApi } from '../../api/estadisticasApi';
+import { salonesApi } from '../../api/salonesApi';
 
 // Importar los componentes de las secciones
 import MiSalon from './salon/MiSalon';
@@ -29,12 +30,33 @@ const OwnerDashboard = ({ user }) => {
 
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [salones, setSalones] = useState([]);
+  const [salonSeleccionado, setSalonSeleccionado] = useState(''); // '' para todos, ID para específico
+
+  // Cargar salones del propietario
+  useEffect(() => {
+    const fetchSalones = async () => {
+      try {
+        const data = await salonesApi.getSalonesPropietario();
+        setSalones(data);
+
+        // Si solo tiene un salón, seleccionarlo por defecto
+        if (data.length === 1) {
+          setSalonSeleccionado(data[0].id);
+        }
+      } catch (error) {
+        console.error('Error al cargar salones:', error);
+      }
+    };
+    fetchSalones();
+  }, []);
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
         setLoading(true);
-        const data = await estadisticasApi.getEstadisticasDashboard();
+        const salonId = salonSeleccionado === '' ? null : salonSeleccionado;
+        const data = await estadisticasApi.getEstadisticasDashboard(salonId);
         setStats(data);
       } catch (error) {
         console.error('Error al cargar estadísticas:', error);
@@ -46,7 +68,7 @@ const OwnerDashboard = ({ user }) => {
     if (activeTab === 'dashboard') {
       fetchStats();
     }
-  }, [activeTab]);
+  }, [activeTab, salonSeleccionado]);
 
   if (loading && activeTab === 'dashboard') {
     return (
@@ -98,9 +120,26 @@ const OwnerDashboard = ({ user }) => {
     return (
       <div className="space-y-6">
         {/* Título */}
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-gray-600">Resumen de tu actividad y rendimiento</p>
+        {/* Título y Selector */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+            <p className="text-gray-600">Resumen de tu actividad y rendimiento</p>
+          </div>
+
+          <div className="flex items-center space-x-3 bg-white p-2 rounded-lg border border-gray-200 shadow-sm">
+            <Building2 className="w-5 h-5 text-gray-400" />
+            <select
+              value={salonSeleccionado}
+              onChange={(e) => setSalonSeleccionado(e.target.value ? parseInt(e.target.value) : '')}
+              className="border-none text-sm font-medium text-gray-700 focus:ring-0 cursor-pointer bg-transparent outline-none min-w-[200px]"
+            >
+              <option value="">Todos los salones</option>
+              {salones.map(salon => (
+                <option key={salon.id} value={salon.id}>{salon.nombre}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {/* Tarjetas de estadísticas */}
@@ -193,11 +232,10 @@ const OwnerDashboard = ({ user }) => {
                   </div>
                   <div className="text-right">
                     <p className="font-semibold text-gray-900">${reserva.monto}</p>
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                      reserva.estado === 'confirmada' 
-                        ? 'bg-green-100 text-green-800' 
+                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${reserva.estado === 'confirmada'
+                        ? 'bg-green-100 text-green-800'
                         : 'bg-yellow-100 text-yellow-800'
-                    }`}>
+                      }`}>
                       {reserva.estado === 'confirmada' ? 'Confirmada' : 'Pendiente'}
                     </span>
                   </div>
@@ -230,25 +268,25 @@ const OwnerDashboard = ({ user }) => {
   };
 
   const renderContent = () => {
-  switch (activeTab) {
-    case 'dashboard':
-      return renderDashboardContent();
-    case 'salon':
-      return <MiSalon user={user} />; // ✅ Componente real
-    case 'reservas':
-      return <Reservas user={user} />; // ✅ Componente real
-    case 'calendario':
-      return <Calendario user={user} />; // ✅ Componente real
-    case 'estadisticas':
-      return <Estadisticas user={user} />; // ✅ Componente real nuevo
-    case 'mensajes':
-      return <Mensajes user={user} />; // ✅ Componente real nuevo
-    case 'configuracion':
-     return <Configuracion user={user} />;
+    switch (activeTab) {
+      case 'dashboard':
+        return renderDashboardContent();
+      case 'salon':
+        return <MiSalon user={user} />; // ✅ Componente real
+      case 'reservas':
+        return <Reservas user={user} />; // ✅ Componente real
+      case 'calendario':
+        return <Calendario user={user} />; // ✅ Componente real
+      case 'estadisticas':
+        return <Estadisticas user={user} salonId={salonSeleccionado === '' ? null : salonSeleccionado} salones={salones} onSalonChange={setSalonSeleccionado} />;
+      case 'mensajes':
+        return <Mensajes user={user} />; // ✅ Componente real nuevo
+      case 'configuracion':
+        return <Configuracion user={user} />;
       default:
         return renderDashboardContent();
-      }
-    };
+    }
+  };
 
   return (
     <div className="pt-16 min-h-screen bg-gray-50">
@@ -290,11 +328,10 @@ const OwnerDashboard = ({ user }) => {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center space-x-3 px-6 py-3 text-left transition-colors ${
-                    activeTab === item.id
+                  className={`w-full flex items-center space-x-3 px-6 py-3 text-left transition-colors ${activeTab === item.id
                       ? 'bg-emerald-50 border-r-2 border-emerald-500 text-emerald-700'
                       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  }`}
+                    }`}
                 >
                   <Icon className="w-5 h-5" />
                   <span className="font-medium">{item.label}</span>

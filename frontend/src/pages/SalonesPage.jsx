@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import FiltrosSalones from "../components/FiltrosSalones";
 import OrdenarVista from "../components/OrdenarVista";
 import SalonCard from "../components/SalonCard";
@@ -10,6 +10,7 @@ import { useSalones } from "../hooks/useSalones";
 
 export default function SalonesPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [mapaActivo, setMapaActivo] = useState(false);
   const [vistaGrid, setVistaGrid] = useState(true); // 🔹 NUEVO: Vista grid/list
   const [ordenar, setOrdenar] = useState('recientes'); // 🔹 NUEVO: Ordenamiento
@@ -24,8 +25,8 @@ export default function SalonesPage() {
     ordenar: 'recientes' // 🔹 NUEVO
   });
 
-  // 🔹 Hook personalizado para manejar salones
-  const { salones, loading, error, cargarSalones } = useSalones();
+  // 🔹 Hook personalizado para manejar salones (autoLoad = false para manejar filtros por URL)
+  const { salones, loading, error, cargarSalones } = useSalones({}, false);
 
   // 🔹 Salones del mapa (se actualizan dinámicamente por zona)
   const [salonesDelMapa, setSalonesDelMapa] = useState([]);
@@ -63,16 +64,59 @@ export default function SalonesPage() {
     setFiltros(filtrosLimpios);
     setOrdenar('recientes');
     await cargarSalones(filtrosLimpios);
+
+    // Limpiar URL params
+    navigate('/salones', { replace: true });
   };
 
   // 🔹 Efecto para aplicar ordenamiento cuando cambia
   useEffect(() => {
     if (ordenar !== filtros.ordenar) {
       const filtrosActualizados = { ...filtros, ordenar };
-      setFiltros(filtrosActualizados);
-      cargarSalones(filtrosActualizados);
+      // Solo actualizar si no estamos cargando inicialmente por URL
+      if (!loading) {
+        setFiltros(filtrosActualizados);
+        cargarSalones(filtrosActualizados);
+      }
     }
   }, [ordenar]);
+
+  // 🔹 Efecto inicial para leer URL params
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const fecha = params.get('fecha');
+    const ubicacion = params.get('ubicacion');
+    const invitados = params.get('invitados');
+    // Para filtros futuros si se usa share URL
+    const precioMax = params.get('precioMax');
+
+    // Si hay params, usarlos
+    if (fecha || ubicacion || invitados || precioMax) {
+      let capacidadFiltro = "";
+
+      // Mapear invitados a rango de capacidad
+      if (invitados) {
+        const inv = parseInt(invitados);
+        if (inv <= 50) capacidadFiltro = "Hasta 50 personas";
+        else if (inv <= 100) capacidadFiltro = "50 - 100 personas";
+        else if (inv <= 200) capacidadFiltro = "100 - 200 personas";
+        else capacidadFiltro = "Más de 200 personas";
+      }
+
+      const nuevosFiltros = {
+        ...filtros,
+        fecha: fecha || "",
+        localidad: ubicacion || "Todas las localidades",
+        capacidad: capacidadFiltro,
+      };
+
+      setFiltros(nuevosFiltros);
+      cargarSalones(nuevosFiltros);
+    } else {
+      // Carga inicial sin params
+      cargarSalones();
+    }
+  }, [location.search]);
 
   // 🔹 Manejo de estados de carga
   if (loading) {
@@ -93,7 +137,7 @@ export default function SalonesPage() {
           <div className="text-red-600 text-6xl mb-4">⚠️</div>
           <h2 className="text-2xl font-bold text-gray-800 mb-2">Error al cargar salones</h2>
           <p className="text-gray-600 mb-6">{error}</p>
-          <button 
+          <button
             onClick={() => cargarSalones()}
             className="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700 transition font-medium"
           >
@@ -154,7 +198,7 @@ export default function SalonesPage() {
               </div>
 
               {/* Ordenar y Vista */}
-              <OrdenarVista 
+              <OrdenarVista
                 ordenar={ordenar}
                 setOrdenar={setOrdenar}
                 vistaGrid={vistaGrid}
@@ -181,14 +225,14 @@ export default function SalonesPage() {
                 </div>
               ) : (
                 <div className={
-                  vistaGrid 
-                    ? "grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3" 
+                  vistaGrid
+                    ? "grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
                     : "flex flex-col gap-4"
                 }>
                   {salones.map((salon) => (
-                    <SalonCard 
-                      key={salon.id} 
-                      salon={salon} 
+                    <SalonCard
+                      key={salon.id}
+                      salon={salon}
                       small={!vistaGrid}
                     />
                   ))}
@@ -211,9 +255,9 @@ export default function SalonesPage() {
                 <h1 className="text-2xl font-bold text-gray-800">
                   {salonesDelMapa.length} Salones en esta Zona
                 </h1>
-                
+
               </div>
-              
+
               {salonesDelMapa.length === 0 ? (
                 <div className="text-center py-12 bg-white rounded-xl shadow-sm">
                   <div className="text-gray-400 text-6xl mb-4">🗺️</div>
@@ -240,7 +284,7 @@ export default function SalonesPage() {
               </button>
 
               <div className="sticky top-20 h-[70vh] rounded-xl overflow-hidden shadow-lg">
-                <MapaSalones 
+                <MapaSalones
                   center={[-28.4696, -65.7852]}
                   zoom={13}
                   onVerDetalles={handleVerDetalles}

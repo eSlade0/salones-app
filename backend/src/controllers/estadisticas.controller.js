@@ -5,6 +5,7 @@ import { reservasService } from '../services/reservas.service.js';
 export const getEstadisticasDashboard = async (req, res) => {
     try {
         const propietarioId = req.user.id;
+        const salonId = req.query.salonId ? parseInt(req.query.salonId) : null;
 
         const [
             metricas,
@@ -17,15 +18,15 @@ export const getEstadisticasDashboard = async (req, res) => {
             reservasRecientes,
             proximosEventos
         ] = await Promise.all([
-            estadisticasService.getMetricasPrincipales(propietarioId),
-            estadisticasService.getReservasPorMes(propietarioId),
-            estadisticasService.getIngresosMensuales(propietarioId),
-            estadisticasService.getResenasPorSalon(propietarioId),
-            estadisticasService.getResenasRecientes(propietarioId, 3),
-            estadisticasService.getRendimientoMensual(propietarioId),
-            estadisticasService.getEstadisticasClientes(propietarioId),
-            estadisticasService.getReservasRecientes(propietarioId, 5),
-            reservasService.getReservasProximas(propietarioId, 5)
+            estadisticasService.getMetricasPrincipales(propietarioId, salonId),
+            estadisticasService.getReservasPorMes(propietarioId, salonId),
+            estadisticasService.getIngresosMensuales(propietarioId, salonId),
+            estadisticasService.getResenasPorSalon(propietarioId, salonId),
+            estadisticasService.getResenasRecientes(propietarioId, 3, salonId),
+            estadisticasService.getRendimientoMensual(propietarioId, salonId),
+            estadisticasService.getEstadisticasClientes(propietarioId, salonId),
+            estadisticasService.getReservasRecientes(propietarioId, 5, salonId),
+            reservasService.getReservasProximas(propietarioId, 5, salonId)
         ]);
 
         res.json({
@@ -68,7 +69,8 @@ export const getEstadisticasDashboard = async (req, res) => {
 export const getMetricasPrincipales = async (req, res) => {
     try {
         const propietarioId = req.user.id;
-        const metricas = await estadisticasService.getMetricasPrincipales(propietarioId);
+        const salonId = req.query.salonId ? parseInt(req.query.salonId) : null;
+        const metricas = await estadisticasService.getMetricasPrincipales(propietarioId, salonId);
         res.json(metricas);
     } catch (error) {
         console.error('Error en getMetricasPrincipales:', error);
@@ -80,8 +82,9 @@ export const getMetricasPrincipales = async (req, res) => {
 export const getReservasPorMes = async (req, res) => {
     try {
         const propietarioId = req.user.id;
+        const salonId = req.query.salonId ? parseInt(req.query.salonId) : null;
         const meses = parseInt(req.query.meses) || 6;
-        const reservas = await estadisticasService.getReservasPorMes(propietarioId, meses);
+        const reservas = await estadisticasService.getReservasPorMes(propietarioId, salonId);
         res.json(reservas);
     } catch (error) {
         console.error('Error en getReservasPorMes:', error);
@@ -93,8 +96,9 @@ export const getReservasPorMes = async (req, res) => {
 export const getResenasRecientes = async (req, res) => {
     try {
         const propietarioId = req.user.id;
+        const salonId = req.query.salonId ? parseInt(req.query.salonId) : null;
         const limite = parseInt(req.query.limite) || 5;
-        const resenas = await estadisticasService.getResenasRecientes(propietarioId, limite);
+        const resenas = await estadisticasService.getResenasRecientes(propietarioId, limite, salonId);
         res.json(resenas);
     } catch (error) {
         console.error('Error en getResenasRecientes:', error);

@@ -340,6 +340,22 @@ export const reservasApi = {
     return response.json();
   },
 
+  // 🆕 Crear reserva manual (SISTEMA HÍBRIDO - propietarios)
+  createReservaManual: async (reservaData) => {
+    const response = await fetch(`${API_BASE_URL}/reservas/propietario/manual`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(reservaData)
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Error al crear la reserva manual');
+    }
+
+    return response.json();
+  },
+
   // 🆕 Procesar pago ficticio
   procesarPagoFicticio: async (reservaId) => {
     const response = await fetch(`${API_BASE_URL}/reservas/pago-ficticio/${reservaId}`, {

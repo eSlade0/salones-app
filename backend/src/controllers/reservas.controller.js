@@ -511,7 +511,7 @@ export const procesarPagoFicticio = async (req, res) => {
   }
 };
 
-// 🆕 Crear reserva manual (solo para propietarios)
+// 🆕 Crear reserva manual (solo para propietarios) - Sistema Híbrido
 export const createReservaManual = async (req, res) => {
   try {
     const {
@@ -520,18 +520,40 @@ export const createReservaManual = async (req, res) => {
       hora_inicio,
       hora_fin,
       precio_total,
-      cliente_nombre,
-      cliente_email,
-      cliente_telefono,
+      tipo_cliente, // 'usuario_registrado' o 'cliente_externo'
+      usuario_id, // Solo para tipo_cliente='usuario_registrado'
+      cliente_nombre, // Solo para tipo_cliente='cliente_externo'
+      cliente_email, // Solo para tipo_cliente='cliente_externo'
+      cliente_telefono, // Solo para tipo_cliente='cliente_externo'
       notas
     } = req.body;
 
     const propietario_id = req.user.id;
 
     // Validaciones básicas
-    if (!salon_id || !fecha_evento || !hora_inicio || !hora_fin || !precio_total || !cliente_nombre) {
+    if (!salon_id || !fecha_evento || !hora_inicio || !hora_fin || !precio_total || !tipo_cliente) {
       return res.status(400).json({
-        error: 'Faltan campos obligatorios: salon_id, fecha_evento, hora_inicio, hora_fin, precio_total, cliente_nombre'
+        error: 'Faltan campos obligatorios: salon_id, fecha_evento, hora_inicio, hora_fin, precio_total, tipo_cliente'
+      });
+    }
+
+    // Validar tipo_cliente
+    if (!['usuario_registrado', 'cliente_externo'].includes(tipo_cliente)) {
+      return res.status(400).json({
+        error: 'tipo_cliente debe ser "usuario_registrado" o "cliente_externo"'
+      });
+    }
+
+    // Validar según tipo_cliente
+    if (tipo_cliente === 'usuario_registrado' && !usuario_id) {
+      return res.status(400).json({
+        error: 'Se requiere usuario_id para tipo_cliente="usuario_registrado"'
+      });
+    }
+
+    if (tipo_cliente === 'cliente_externo' && !cliente_nombre) {
+      return res.status(400).json({
+        error: 'Se requiere cliente_nombre para tipo_cliente="cliente_externo"'
       });
     }
 
@@ -546,6 +568,18 @@ export const createReservaManual = async (req, res) => {
       return res.status(403).json({
         error: 'No tienes permiso para crear reservas en este salón'
       });
+    }
+
+    // Si es usuario registrado, verificar que existe
+    if (tipo_cliente === 'usuario_registrado') {
+      const usuarioResult = await pool.query(
+        'SELECT usuario_id, nombre, email, telefono FROM usuarios WHERE usuario_id = $1',
+        [usuario_id]
+      );
+
+      if (usuarioResult.rows.length === 0) {
+        return res.status(404).json({ error: 'Usuario no encontrado' });
+      }
     }
 
     // Validar que la fecha sea presente o futura
@@ -564,7 +598,7 @@ export const createReservaManual = async (req, res) => {
 
     // Verificar si el día está bloqueado
     const diaBloqueadoResult = await pool.query(
-      'SELECT id FROM dias_bloqueados WHERE salon_id = $1 AND fecha = $2 AND activo = true',
+      'SELECT id FROM salon_dias_bloqueados WHERE salon_id = $1 AND fecha = $2',
       [salon_id, fecha_evento]
     );
 
@@ -587,36 +621,91 @@ export const createReservaManual = async (req, res) => {
       });
     }
 
-    // Crear la reserva manual con ambos campos: estado y estado_pago
-    const insertQuery = `
-      INSERT INTO reservas 
-      (salon_id, usuario_id, fecha_evento, hora_inicio, hora_fin, precio_total, 
-       estado, estado_pago, cliente_nombre, cliente_email, cliente_telefono, notas, tipo_reserva, created_at) 
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
-      RETURNING *
-    `;
+    // Crear la reserva manual según tipo_cliente
+    let insertQuery, queryParams;
 
-    const result = await pool.query(insertQuery, [
-      salon_id,
-      propietario_id, // El propietario es quien crea la reserva
-      fecha_evento,
-      hora_inicio,
-      hora_fin,
-      precio_total,
-      'confirmada', // Estado de la reserva
-      'pagado', // Estado de pago (asumimos que las reservas manuales están pagadas)
-      cliente_nombre,
-      cliente_email || null,
-      cliente_telefono || null,
-      notas || null,
-      'manual' // Tipo de reserva
-    ]);
+    if (tipo_cliente === 'usuario_registrado') {
+      insertQuery = `
+        INSERT INTO reservas 
+        (salon_id, usuario_id, fecha_evento, hora_inicio, hora_fin, precio_total, 
+         estado, estado_pago, tipo_cliente, created_at) 
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+        RETURNING *
+      `;
 
-    // Obtener la reserva completa con información del salón
+      queryParams = [
+        salon_id,
+        usuario_id,
+        fecha_evento,
+        hora_inicio,
+        hora_fin,
+        precio_total,
+        'confirmada', // Estado de la reserva
+        'pagado', // Estado de pago (asumimos que las reservas manuales están pagadas)
+        'usuario_registrado'
+      ];
+    } else {
+      // cliente_externo
+      insertQuery = `
+        INSERT INTO reservas 
+        (salon_id, fecha_evento, hora_inicio, hora_fin, precio_total, 
+         estado, estado_pago, cliente_nombre_manual, cliente_email_manual, 
+         cliente_telefono_manual, tipo_cliente, created_at) 
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
+        RETURNING *
+      `;
+
+      queryParams = [
+        salon_id,
+        fecha_evento,
+        hora_inicio,
+        hora_fin,
+        precio_total,
+        'confirmada', // Estado de la reserva
+        'pagado', // Estado de pago
+        cliente_nombre,
+        cliente_email || null,
+        cliente_telefono || null,
+        'cliente_externo'
+      ];
+    }
+
+    const result = await pool.query(insertQuery, queryParams);
+
+    // Obtener la reserva completa con información del salón y usuario (si aplica)
     const reservaCompleta = await pool.query(
-      `SELECT r.*, s.nombre as salon_nombre, s.direccion as salon_direccion
+      `SELECT 
+        r.id,
+        r.salon_id,
+        r.usuario_id,
+        r.fecha_evento,
+        r.hora_inicio,
+        r.hora_fin,
+        r.precio_total,
+        r.estado,
+        r.estado_pago,
+        r.tipo_cliente,
+        r.cliente_nombre_manual,
+        r.cliente_email_manual,
+        r.cliente_telefono_manual,
+        r.created_at,
+        s.nombre as salon_nombre, 
+        s.direccion as salon_direccion,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
+          ELSE r.cliente_nombre_manual
+        END as cliente_nombre,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.email
+          ELSE r.cliente_email_manual
+        END as cliente_email,
+        CASE 
+          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.telefono
+          ELSE r.cliente_telefono_manual
+        END as cliente_telefono
        FROM reservas r 
        JOIN salones s ON r.salon_id = s.id 
+       LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id AND r.tipo_cliente = 'usuario_registrado'
        WHERE r.id = $1`,
       [result.rows[0].id]
     );
@@ -626,7 +715,11 @@ export const createReservaManual = async (req, res) => {
       reserva: reservaCompleta.rows[0]
     });
 
-    console.log(`✅ Reserva manual creada: ID ${result.rows[0].id} para ${cliente_nombre}`);
+    const nombreCliente = tipo_cliente === 'usuario_registrado'
+      ? reservaCompleta.rows[0].cliente_nombre
+      : cliente_nombre;
+
+    console.log(`✅ Reserva manual creada: ID ${result.rows[0].id} para ${nombreCliente} (${tipo_cliente})`);
 
   } catch (error) {
     console.error('Error al crear reserva manual:', error);

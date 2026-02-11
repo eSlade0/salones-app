@@ -29,14 +29,8 @@ const router = express.Router();
 router.get('/by-bounds', getSalonesByBounds); // NUEVA RUTA - ANTES de /:id
 router.get('/etiquetas', getAllEtiquetas);
 router.get('/', getSalones);
+router.get('/propietario/mis-salones', verifyToken, getSalonesByPropietario); // Rutas protegidas - requieren autenticación
 router.get('/:id', getSalonById); // Esta debe ser la ÚLTIMA ruta GET
-
-// Rutas públicas de turnos
-router.get('/:salonId/turnos', getTurnosBySalon);
-router.get('/:salonId/turnos/disponibilidad/:fecha', getTurnosDisponiblesPorFecha);
-
-// Rutas protegidas - requieren autenticación
-router.get('/propietario/mis-salones', verifyToken, getSalonesByPropietario);
 router.post('/', verifyToken, createSalon);
 router.put('/:id', verifyToken, updateSalon);
 router.delete('/:id', verifyToken, deleteSalon);
@@ -49,9 +43,11 @@ router.post('/:id/fotos', verifyToken, addFotoToSalon);
 router.delete('/:id/fotos/:fotoId', verifyToken, deleteFotoFromSalon);
 router.put('/:id/fotos/:fotoId/principal', verifyToken, updateFotoPrincipal);
 
-// Rutas para turnos (protegidas - solo propietario)
-router.post('/:salonId/turnos', verifyToken, createTurno);
-router.put('/:salonId/turnos/:turnoId', verifyToken, updateTurno);
-router.delete('/:salonId/turnos/:turnoId', verifyToken, deleteTurno);
+// Rutas para turnos
+router.get('/:salonId/turnos', getTurnosBySalon); // Obtener todos los turnos de un salón
+router.get('/:salonId/turnos/disponibilidad/:fecha', getTurnosDisponiblesPorFecha); // Obtener turnos disponibles para una fecha
+router.post('/:salonId/turnos', verifyToken, createTurno); // Crear turno (protegido - solo propietario)
+router.put('/:salonId/turnos/:turnoId', verifyToken, updateTurno); // Actualizar turno (protegido)
+router.delete('/:salonId/turnos/:turnoId', verifyToken, deleteTurno); // Eliminar turno (protegido)
 
 export default router;

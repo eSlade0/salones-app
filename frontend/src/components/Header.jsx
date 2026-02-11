@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState, useContext } from "react";
 import logo from "../assets/logo.png";
 import { AuthContext } from "../contexts/AuthContext";
@@ -6,10 +6,16 @@ import { AuthContext } from "../contexts/AuthContext";
 function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
 
   // 🔹 Determinar ruta según rol del usuario
   const userDestination =
     user?.rol === 1 ? "/admin" : "/perfil";
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
 
   return (
     <header className="bg-white shadow-lg fixed w-full top-0 z-50 border-b border-emerald-100">
@@ -67,7 +73,7 @@ function Header() {
                 </Link>
 
                 <button
-                  onClick={logout}
+                  onClick={handleLogout}
                   className="bg-emerald-600 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg"
                 >
                   Cerrar sesión
@@ -149,7 +155,7 @@ function Header() {
                     </Link>
                     <button
                       onClick={() => {
-                        logout();
+                        handleLogout();
                         setIsMenuOpen(false);
                       }}
                       className="bg-emerald-600 text-white block px-3 py-2 rounded-md text-base font-medium mt-2 text-center hover:bg-emerald-700 transition-colors duration-200"

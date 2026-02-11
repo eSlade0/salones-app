@@ -15,6 +15,7 @@ import serviciosRoutes from './routes/servicios.routes.js';
 import diasBloqueadosRoutes from './routes/diasBloqueados.routes.js';
 import mensajesRoutes from './routes/mensajes.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import usuariosRoutes from './routes/usuarios.routes.js';
 
 
 const app = express();
@@ -54,5 +55,6 @@ app.use('/api/pagos', pagosRoutes);
 app.use('/api/dias-bloqueados', diasBloqueadosRoutes);
 app.use('/api/mensajes', mensajesRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/usuarios', usuariosRoutes);
 
 export default app;

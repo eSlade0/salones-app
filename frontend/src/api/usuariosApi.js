@@ -135,5 +135,20 @@ export const usuariosApi = {
     }
 
     return response.json();
+  },
+
+  // Buscar usuarios por nombre o email (para propietarios en reservas manuales)
+  buscarUsuarios: async (query) => {
+    const response = await fetch(`${API_BASE_URL}/usuarios/buscar?query=${encodeURIComponent(query)}`, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Error al buscar usuarios');
+    }
+
+    return response.json();
   }
 };
