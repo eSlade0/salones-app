@@ -8,20 +8,20 @@ export const mensajesService = {
       SELECT * FROM conversaciones
       WHERE salon_id = $1 AND cliente_id = $2 AND propietario_id = $3
     `;
-    
+
     const resultExistente = await pool.query(queryExistente, [salonId, clienteId, propietarioId]);
-    
+
     if (resultExistente.rows.length > 0) {
       return resultExistente.rows[0];
     }
-    
+
     // Si no existe, crear una nueva
     const queryCrear = `
       INSERT INTO conversaciones (salon_id, cliente_id, propietario_id)
       VALUES ($1, $2, $3)
       RETURNING *
     `;
-    
+
     const resultCrear = await pool.query(queryCrear, [salonId, clienteId, propietarioId]);
     return resultCrear.rows[0];
   },
@@ -33,16 +33,16 @@ export const mensajesService = {
       VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING *
     `;
-    
+
     const result = await pool.query(query, [conversacionId, remitenteId, mensaje, tipo, urlArchivo, nombreArchivo]);
-    
+
     // Actualizar último mensaje en la conversación
     await pool.query(`
       UPDATE conversaciones
       SET ultimo_mensaje = $1, fecha_ultimo_mensaje = CURRENT_TIMESTAMP
       WHERE id = $2
     `, [mensaje, conversacionId]);
-    
+
     return result.rows[0];
   },
 
@@ -79,7 +79,7 @@ export const mensajesService = {
       WHERE c.propietario_id = $1 AND (c.archivado_propietario = false OR c.archivado_propietario IS NULL)
       ORDER BY c.fecha_ultimo_mensaje DESC NULLS LAST, c.updated_at DESC
     `;
-    
+
     try {
       console.log('Ejecutando query para propietario ID:', propietarioId);
       const result = await pool.query(query, [propietarioId]);
@@ -124,7 +124,7 @@ export const mensajesService = {
       WHERE c.cliente_id = $1 AND c.archivado_cliente = false
       ORDER BY c.fecha_ultimo_mensaje DESC NULLS LAST, c.updated_at DESC
     `;
-    
+
     const result = await pool.query(query, [clienteId]);
     return result.rows;
   },
@@ -161,9 +161,28 @@ export const mensajesService = {
       WHERE m.conversacion_id = $1
       ORDER BY m.created_at ASC
     `;
-    
+
     const result = await pool.query(query, [conversacionId]);
     return result.rows;
+  },
+
+  // Marcar mensajes como leídos
+  marcarMensajesComoLeidos: async (conversacionId, usuarioId) => {
+    const query = `
+      UPDATE mensajes
+      SET leido = true
+      WHERE conversacion_id = $1
+      AND remitente_id != $2
+      AND leido = false
+    `;
+
+    try {
+      const result = await pool.query(query, [conversacionId, usuarioId]);
+      return result.rowCount;
+    } catch (error) {
+      console.error('Error en marcarMensajesComoLeidos:', error);
+      throw error;
+    }
   },
 
   // Marcar conversación como destacada/no destacada
@@ -173,22 +192,22 @@ export const mensajesService = {
       SELECT destacado_propietario FROM conversaciones
       WHERE id = $1 AND propietario_id = $2
     `;
-    
+
     const verificarResult = await pool.query(verificarQuery, [conversacionId, propietarioId]);
-    
+
     if (verificarResult.rows.length === 0) {
       throw new Error('Conversación no encontrada o sin permisos');
     }
-    
+
     const nuevoEstado = !verificarResult.rows[0].destacado_propietario;
-    
+
     const updateQuery = `
       UPDATE conversaciones
       SET destacado_propietario = $1, updated_at = CURRENT_TIMESTAMP
       WHERE id = $2 AND propietario_id = $3
       RETURNING *
     `;
-    
+
     const result = await pool.query(updateQuery, [nuevoEstado, conversacionId, propietarioId]);
     return result.rows[0];
   },
@@ -200,19 +219,19 @@ export const mensajesService = {
       SELECT propietario_id, cliente_id FROM conversaciones
       WHERE id = $1
     `;
-    
+
     const verificarResult = await pool.query(verificarQuery, [conversacionId]);
-    
+
     if (verificarResult.rows.length === 0) {
       throw new Error('Conversación no encontrada');
     }
-    
+
     const { propietario_id, cliente_id } = verificarResult.rows[0];
-    
+
     if (usuarioId !== propietario_id && usuarioId !== cliente_id) {
       throw new Error('Sin permisos para esta conversación');
     }
-    
+
     // Actualizar el campo de archivado correspondiente
     let updateQuery;
     if (usuarioId === propietario_id) {
@@ -230,7 +249,7 @@ export const mensajesService = {
         RETURNING *
       `;
     }
-    
+
     const result = await pool.query(updateQuery, [conversacionId]);
     return result.rows[0];
   },
@@ -250,7 +269,7 @@ export const mensajesService = {
       INNER JOIN usuarios u ON s.usuario_id = u.usuario_id
       WHERE s.id = $1
     `;
-    
+
     const result = await pool.query(query, [salonId]);
     return result.rows[0];
   }

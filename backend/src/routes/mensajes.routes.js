@@ -7,7 +7,8 @@ import {
   obtenerConversacionesCliente,
   obtenerMensajes,
   toggleDestacar,
-  archivarConversacion
+  archivarConversacion,
+  marcarComoLeido
 } from '../controllers/mensajes.controller.js';
 import { uploadMensajeImagen, handleUploadError } from '../middlewares/uploadMiddleware.js';
 
@@ -36,6 +37,9 @@ router.patch('/conversacion/:conversacion_id/destacar', toggleDestacar);
 
 // Archivar conversación
 router.patch('/conversacion/:conversacion_id/archivar', archivarConversacion);
+
+// Marcar mensajes como leídos
+router.patch('/conversacion/:conversacion_id/leido', marcarComoLeido);
 
 export default router;
 

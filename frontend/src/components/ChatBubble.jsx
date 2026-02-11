@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, ChevronLeft, Sparkles } from 'lucide-react';
+import { MessageCircle, X, Send, ChevronLeft, Sparkles, Check, CheckCheck } from 'lucide-react';
 import { mensajesApi } from '../api/mensajesApi';
 import { useAuth } from '../contexts/AuthContext';
 import { useChat } from '../contexts/ChatContext';
@@ -22,6 +22,16 @@ const ChatBubble = () => {
     return null;
   }
 
+  // Cargar conversaciones al montar si hay usuario (para mostrar badge)
+  useEffect(() => {
+    if (user) {
+      cargarConversaciones(true);
+      // Recargar cada 30 segundos para actualizar badge
+      const interval = setInterval(() => cargarConversaciones(true), 30000);
+      return () => clearInterval(interval);
+    }
+  }, [user]);
+
   // Manejar apertura del chat desde el contexto
   useEffect(() => {
     if (chatState.shouldOpen) {
@@ -43,7 +53,7 @@ const ChatBubble = () => {
       setConversaciones(convs);
       
       // Buscar si ya existe una conversación con este salón
-      const conversacionExistente = convs.find(conv => conv.salon_id === salonId);
+      const conversacionExistente = convs.find(conv => conv.salon_id == salonId);
       
       if (conversacionExistente) {
         // Si existe, abrir esa conversación
@@ -58,7 +68,7 @@ const ChatBubble = () => {
         // Recargar conversaciones y abrir la nueva
         const nuevasConvs = await mensajesApi.obtenerConversacionesCliente();
         setConversaciones(nuevasConvs);
-        const nuevaConv = nuevasConvs.find(conv => conv.salon_id === salonId);
+        const nuevaConv = nuevasConvs.find(conv => conv.salon_id == salonId);
         if (nuevaConv) {
           setChatSeleccionado({
             id: nuevaConv.id,
@@ -66,6 +76,15 @@ const ChatBubble = () => {
             propietario_nombre: `${nuevaConv.propietario_nombre || ''} ${nuevaConv.propietario_apellido || ''}`.trim()
           });
         }
+      } else if (chatState.salon) {
+        // Si no existe pero tenemos datos del salón, abrir frame vacío
+        setChatSeleccionado({
+          id: 'new',
+          salon_id: salonId,
+          salon_nombre: chatState.salon.nombre,
+          propietario_nombre: 'Propietario' // Nombre genérico hasta que se cree la conversación
+        });
+        setMensajes([]);
       }
     } catch (error) {
       console.error('Error al abrir chat para salón:', error);
@@ -85,8 +104,23 @@ const ChatBubble = () => {
   useEffect(() => {
     if (chatSeleccionado) {
       cargarMensajes();
+      
+      // Marcar como leído si no es nuevo
+      if (chatSeleccionado.id !== 'new') {
+        mensajesApi.marcarComoLeido(chatSeleccionado.id)
+          .then(() => cargarConversaciones()) // Actualizar contadores
+          .catch(err => console.error('Error al marcar como leído:', err));
+      }
+
       // Recargar mensajes cada 10 segundos
-      const interval = setInterval(cargarMensajes, 10000);
+      const interval = setInterval(() => {
+        cargarMensajes();
+        // También marcar como leído en cada intervalo si el chat sigue abierto
+        if (chatSeleccionado.id !== 'new') {
+           mensajesApi.marcarComoLeido(chatSeleccionado.id).catch(console.error);
+        }
+      }, 10000);
+      
       return () => clearInterval(interval);
     }
   }, [chatSeleccionado?.id]);
@@ -98,20 +132,20 @@ const ChatBubble = () => {
     }
   }, [mensajes]);
 
-  const cargarConversaciones = async () => {
+  const cargarConversaciones = async (background = false) => {
     try {
-      setCargando(true);
+      if (!background) setCargando(true);
       const data = await mensajesApi.obtenerConversacionesCliente();
       setConversaciones(data);
     } catch (error) {
       console.error('Error al cargar conversaciones:', error);
     } finally {
-      setCargando(false);
+      if (!background) setCargando(false);
     }
   };
 
   const cargarMensajes = async () => {
-    if (!chatSeleccionado) return;
+    if (!chatSeleccionado || chatSeleccionado.id === 'new') return;
     
     try {
       setCargandoMensajes(true);
@@ -129,18 +163,45 @@ const ChatBubble = () => {
 
     try {
       setEnviando(true);
-      await mensajesApi.enviarMensaje(
-        chatSeleccionado.id,
-        mensajeNuevo,
-        'texto',
-        null
-      );
+      if (chatSeleccionado.id === 'new') {
+        // Es una nueva conversación
+        await mensajesApi.iniciarConversacion(
+            chatSeleccionado.salon_id,
+            mensajeNuevo
+        );
+      } else {
+        // Conversación existente
+        await mensajesApi.enviarMensaje(
+            chatSeleccionado.id,
+            mensajeNuevo,
+            'texto',
+            null
+        );
+      }
       
       setMensajeNuevo('');
-      // Recargar mensajes después de enviar
-      await cargarMensajes();
-      // Recargar conversaciones para actualizar último mensaje
-      await cargarConversaciones();
+      
+      // Recargar conversaciones para actualizar último mensaje y obtener ID real si era nuevo
+      await cargarConversaciones(true);
+      
+      // Si era nuevo, necesitamos encontrar la conversación creada para actualizar el ID
+      if (chatSeleccionado.id === 'new') {
+          const convs = await mensajesApi.obtenerConversacionesCliente();
+          const nuevaConv = convs.find(c => c.salon_id == chatSeleccionado.salon_id);
+          if (nuevaConv) {
+              setChatSeleccionado({
+                  id: nuevaConv.id,
+                  salon_nombre: nuevaConv.salon_nombre,
+                  propietario_nombre: `${nuevaConv.propietario_nombre || ''} ${nuevaConv.propietario_apellido || ''}`.trim()
+              });
+              // Ahora sí cargar mensajes
+              const msgs = await mensajesApi.obtenerMensajes(nuevaConv.id);
+              setMensajes(msgs);
+          }
+      } else {
+          // Recargar mensajes después de enviar
+          await cargarMensajes();
+      }
     } catch (error) {
       console.error('Error al enviar mensaje:', error);
       alert('Error al enviar el mensaje. Por favor, intenta nuevamente.');
@@ -276,9 +337,8 @@ const ChatBubble = () => {
                           </div>
                           <p className="text-xs text-gray-600 truncate mb-1">{ultimoMensaje}</p>
                           {noLeidos > 0 && (
-                            <span className="inline-flex items-center gap-1 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold rounded-full px-3 py-1 shadow-sm">
-                              <Sparkles className="w-3 h-3" />
-                              {noLeidos} nuevo{noLeidos > 1 ? 's' : ''}
+                            <span className="bg-green-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow-sm">
+                              {noLeidos}
                             </span>
                           )}
                         </div>
@@ -347,11 +407,18 @@ const ChatBubble = () => {
                         }`}
                       >
                         <p className="text-sm whitespace-pre-wrap leading-relaxed">{mensajeTexto}</p>
-                        <p className={`text-xs mt-1 ${
+                        <div className={`text-xs mt-1 flex items-center justify-end gap-1 ${
                           esCliente ? 'text-blue-100' : 'text-gray-400'
                         }`}>
-                          {formatearFecha(msg.created_at)}
-                        </p>
+                          <span>{formatearFecha(msg.created_at)}</span>
+                          {esCliente && (
+                            msg.leido ? (
+                              <CheckCheck className="w-3 h-3 text-blue-200" />
+                            ) : (
+                              <Check className="w-3 h-3 text-blue-200/70" />
+                            )
+                          )}
+                        </div>
                       </div>
                     </div>
                   );

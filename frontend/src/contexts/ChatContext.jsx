@@ -7,13 +7,15 @@ export const ChatProvider = ({ children }) => {
     shouldOpen: false,
     salonId: null,
     initialMessage: null,
+    salon: null
   });
 
-  const openChat = (salonId, initialMessage = null) => {
+  const openChat = (salonId, initialMessage = null, salon = null) => {
     setChatState({
       shouldOpen: true,
       salonId,
       initialMessage,
+      salon
     });
   };
 
@@ -22,6 +24,7 @@ export const ChatProvider = ({ children }) => {
       shouldOpen: false,
       salonId: null,
       initialMessage: null,
+      salon: null
     });
   };
 

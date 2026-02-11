@@ -16,7 +16,7 @@ export default function ContactoDirecto({ salon }) {
     }
 
     // Abrir el chat bubble con este salón
-    openChat(salon.id);
+    openChat(salon.id, null, salon);
   };
 
   return (

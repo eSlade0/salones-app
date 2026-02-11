@@ -198,3 +198,30 @@ export const archivarConversacion = async (req, res) => {
     res.status(500).json({ error: 'Error al archivar conversación' });
   }
 };
+// Marcar mensajes como leídos
+export const marcarComoLeido = async (req, res) => {
+  try {
+    const usuarioId = req.user.id;
+    const { conversacion_id } = req.params;
+
+    // Verificar permisos
+    const { pool } = await import('../db.js');
+    const verificarQuery = `
+      SELECT * FROM conversaciones
+      WHERE id = $1 AND (propietario_id = $2 OR cliente_id = $2)
+    `;
+
+    const verificarResult = await pool.query(verificarQuery, [conversacion_id, usuarioId]);
+
+    if (verificarResult.rows.length === 0) {
+      return res.status(403).json({ error: 'No tienes permisos para esta conversación' });
+    }
+
+    const cantidadLeidos = await mensajesService.marcarMensajesComoLeidos(conversacion_id, usuarioId);
+
+    res.json({ message: 'Mensajes marcados como leídos', count: cantidadLeidos });
+  } catch (error) {
+    console.error('Error al marcar como leído:', error);
+    res.status(500).json({ error: 'Error al marcar mensajes como leídos' });
+  }
+};

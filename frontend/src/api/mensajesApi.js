@@ -41,7 +41,7 @@ export const mensajesApi = {
   // Enviar un mensaje (con soporte para imágenes)
   enviarMensaje: async (conversacionId, mensaje, tipo = 'texto', archivo = null) => {
     const token = localStorage.getItem('token');
-    
+
     // Si hay archivo, usar FormData
     if (archivo) {
       const formData = new FormData();
@@ -50,7 +50,7 @@ export const mensajesApi = {
         formData.append('mensaje', mensaje);
       }
       formData.append('imagen', archivo);
-      
+
       const response = await fetch(`${API_BASE_URL}/mensajes/enviar`, {
         method: 'POST',
         headers: {
@@ -73,7 +73,7 @@ export const mensajesApi = {
 
       return response.json();
     }
-    
+
     // Si no hay archivo, usar JSON normal
     const response = await fetch(`${API_BASE_URL}/mensajes/enviar`, {
       method: 'POST',
@@ -181,6 +181,20 @@ export const mensajesApi = {
         throw new Error('Conversación no encontrada');
       }
       throw new Error(errorData.error || 'Error al archivar conversación');
+    }
+
+    return response.json();
+  },
+
+  // Marcar conversación como leída
+  marcarComoLeido: async (conversacionId) => {
+    const response = await fetch(`${API_BASE_URL}/mensajes/conversacion/${conversacionId}/leido`, {
+      method: 'PATCH',
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al marcar como leído');
     }
 
     return response.json();
