@@ -64,7 +64,7 @@ const AdminDashboard = ({ user }) => {
   return (
     <div className="flex min-h-screen bg-gray-50">
       {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-200 fixed top-16 left-0 bottom-0 shadow-sm">
+      <aside className="w-64 bg-white border-r border-gray-200 fixed top-16 left-0 bottom-0 shadow-sm z-30">
         {/* Logo */}
         <div className="flex items-center space-x-3 px-6 py-5 border-b border-gray-100">
           <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
@@ -124,8 +124,7 @@ const AdminDashboard = ({ user }) => {
         </nav>
       </aside>
 
-      {/* Contenido principal */}
-      <main className="flex-1 ml-64 pt-24 px-8 pb-10">
+      <main className="flex-1 ml-64 pt-24 px-8 pb-10 min-h-screen">
         <header className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
@@ -137,7 +136,7 @@ const AdminDashboard = ({ user }) => {
           </div>
         </header>
 
-        <section>{renderContent()}</section>
+        <section className="animate-in fade-in duration-500">{renderContent()}</section>
       </main>
     </div>
   );

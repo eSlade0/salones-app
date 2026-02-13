@@ -655,57 +655,54 @@ export class AdminService {
       const lastMonth = currentMonth === 1 ? 12 : currentMonth - 1;
       const lastMonthYear = currentMonth === 1 ? currentYear - 1 : currentYear;
 
-      // Consulta principal de estadísticas
+      // Consulta principal de estadísticas optimizada con subconsultas
       const statsQuery = `
         SELECT 
           -- Usuarios
-          COUNT(DISTINCT CASE WHEN u.rol_id IN (1, 2, 3) THEN u.usuario_id END) as total_usuarios,
-          COUNT(DISTINCT CASE WHEN u.estado = 'activo' AND u.rol_id IN (1, 2, 3) THEN u.usuario_id END) as usuarios_activos,
-          COUNT(DISTINCT CASE WHEN u.rol_id = 2 THEN u.usuario_id END) as total_propietarios,
+          (SELECT COUNT(*) FROM usuarios WHERE rol_id IN (1, 2, 3)) as total_usuarios,
+          (SELECT COUNT(*) FROM usuarios WHERE estado = 'activo' AND rol_id IN (1, 2, 3)) as usuarios_activos,
+          (SELECT COUNT(*) FROM usuarios WHERE rol_id = 2) as total_propietarios,
           
           -- Usuarios mes anterior
-          COUNT(DISTINCT CASE WHEN u.rol_id IN (1, 2, 3) AND EXTRACT(MONTH FROM u.created_at) = $1 AND EXTRACT(YEAR FROM u.created_at) = $2 THEN u.usuario_id END) as usuarios_mes_anterior,
+          (SELECT COUNT(*) FROM usuarios WHERE rol_id IN (1, 2, 3) AND EXTRACT(MONTH FROM created_at) = $1 AND EXTRACT(YEAR FROM created_at) = $2) as usuarios_mes_anterior,
           
           -- Propietarios mes anterior
-          COUNT(DISTINCT CASE WHEN u.rol_id = 2 AND EXTRACT(MONTH FROM u.created_at) = $1 AND EXTRACT(YEAR FROM u.created_at) = $2 THEN u.usuario_id END) as propietarios_mes_anterior,
+          (SELECT COUNT(*) FROM usuarios WHERE rol_id = 2 AND EXTRACT(MONTH FROM created_at) = $1 AND EXTRACT(YEAR FROM created_at) = $2) as propietarios_mes_anterior,
           
           -- Salones
-          COUNT(DISTINCT s.id) as total_salones,
-          COUNT(DISTINCT CASE WHEN s.estado_aprobacion = 'aprobado' THEN s.id END) as salones_activos,
+          (SELECT COUNT(*) FROM salones) as total_salones,
+          (SELECT COUNT(*) FROM salones WHERE estado_aprobacion = 'aprobado') as salones_activos,
           
           -- Solicitudes pendientes
-          COUNT(DISTINCT CASE WHEN s.estado_aprobacion = 'pendiente' THEN s.id END) as solicitudes_pendientes,
+          (SELECT COUNT(*) FROM salones WHERE estado_aprobacion = 'pendiente') as solicitudes_pendientes,
           
           -- Reservas del mes actual
-          COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 AND r.estado != 'cancelada' THEN r.id END) as reservas_mes,
+          (SELECT COUNT(*) FROM reservas WHERE EXTRACT(MONTH FROM created_at) = $3 AND EXTRACT(YEAR FROM created_at) = $4 AND estado != 'cancelada') as reservas_mes,
           
           -- Reservas mes anterior
-          COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $1 AND EXTRACT(YEAR FROM r.created_at) = $2 AND r.estado != 'cancelada' THEN r.id END) as reservas_mes_anterior,
+          (SELECT COUNT(*) FROM reservas WHERE EXTRACT(MONTH FROM created_at) = $1 AND EXTRACT(YEAR FROM created_at) = $2 AND estado != 'cancelada') as reservas_mes_anterior,
           
           -- Ingresos del mes actual
-          COALESCE(SUM(CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 AND r.estado IN ('confirmada', 'completada') THEN r.precio_total ELSE 0 END), 0) as ingresos_mes,
+          (SELECT COALESCE(SUM(precio_total), 0) FROM reservas WHERE EXTRACT(MONTH FROM created_at) = $3 AND EXTRACT(YEAR FROM created_at) = $4 AND estado IN ('confirmada', 'completada')) as ingresos_mes,
           
           -- Ingresos mes anterior
-          COALESCE(SUM(CASE WHEN EXTRACT(MONTH FROM r.created_at) = $1 AND EXTRACT(YEAR FROM r.created_at) = $2 AND r.estado IN ('confirmada', 'completada') THEN r.precio_total ELSE 0 END), 0) as ingresos_mes_anterior,
+          (SELECT COALESCE(SUM(precio_total), 0) FROM reservas WHERE EXTRACT(MONTH FROM created_at) = $1 AND EXTRACT(YEAR FROM created_at) = $2 AND estado IN ('confirmada', 'completada')) as ingresos_mes_anterior,
           
           -- Reportes sin resolver
-          COUNT(DISTINCT CASE WHEN rep.estado = 'pendiente' THEN rep.id END) as reportes_sin_resolver,
+          (SELECT COUNT(*) FROM reportes WHERE estado = 'pendiente') as reportes_sin_resolver,
           
           -- Tasa de conversión (reservas confirmadas vs totales del mes)
-          CASE 
-            WHEN COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 THEN r.id END) > 0
-            THEN ROUND((COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 AND r.estado IN ('confirmada', 'completada') THEN r.id END)::numeric / 
-                  COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 THEN r.id END)::numeric * 100), 0)
-            ELSE 0
-          END as tasa_conversion,
+          (SELECT 
+            CASE 
+              WHEN COUNT(*) > 0 THEN ROUND((COUNT(*) FILTER (WHERE estado IN ('confirmada', 'completada'))::numeric / COUNT(*)::numeric * 100), 0)
+              ELSE 0 
+            END 
+           FROM reservas 
+           WHERE EXTRACT(MONTH FROM created_at) = $3 AND EXTRACT(YEAR FROM created_at) = $4
+          ) as tasa_conversion,
           
           -- Usuarios nuevos hoy
-          COUNT(DISTINCT CASE WHEN DATE(u.created_at) = CURRENT_DATE THEN u.usuario_id END) as usuarios_nuevos_hoy
-          
-        FROM usuarios u
-        LEFT JOIN salones s ON u.usuario_id = s.usuario_id AND u.rol_id = 2
-        LEFT JOIN reservas r ON s.id = r.salon_id
-        LEFT JOIN reportes rep ON TRUE
+          (SELECT COUNT(*) FROM usuarios WHERE DATE(created_at) = CURRENT_DATE) as usuarios_nuevos_hoy
       `;
 
       const statsResult = await pool.query(statsQuery, [lastMonth, lastMonthYear, currentMonth, currentYear]);
@@ -802,6 +799,23 @@ export class AdminService {
         };
       });
 
+      // Obtener top salones para evitar llamadas extra (robusto ante falta de reinicio)
+      const topSalonesQuery = `
+        SELECT 
+          s.nombre,
+          COUNT(r.id) as total_reservas
+        FROM salones s
+        LEFT JOIN reservas r ON s.id = r.salon_id
+        GROUP BY s.id, s.nombre
+        ORDER BY total_reservas DESC
+        LIMIT 5
+      `;
+      const topSalonesResult = await pool.query(topSalonesQuery);
+      const topSalones = topSalonesResult.rows.map(row => ({
+        nombre: row.nombre,
+        reservas: parseInt(row.total_reservas)
+      }));
+
       // Retornar estadísticas completas
       return {
         totalUsuarios: parseInt(stats.total_usuarios),
@@ -819,7 +833,8 @@ export class AdminService {
         cambioReservas: cambioReservas,
         cambioIngresos: cambioIngresos,
         usuariosNuevosHoy: parseInt(stats.usuarios_nuevos_hoy),
-        actividadReciente: actividadReciente
+        actividadReciente: actividadReciente,
+        topSalones: topSalones
       };
     } catch (error) {
       console.error('Error al obtener estadísticas del dashboard:', error);
@@ -849,7 +864,8 @@ export class AdminService {
           TO_CHAR(ms.mes, 'Mon') as mes_nombre,
           EXTRACT(MONTH FROM ms.mes) as mes_numero,
           EXTRACT(YEAR FROM ms.mes) as año,
-          COALESCE(COUNT(r.id), 0) as total_reservas
+          COALESCE(COUNT(r.id), 0) as total_reservas,
+          COALESCE(SUM(CASE WHEN r.estado IN ('confirmada', 'completada') THEN r.precio_total ELSE 0 END), 0) as total_ingresos
         FROM meses_serie ms
         LEFT JOIN reservas r ON 
           date_trunc('month', r.created_at) = ms.mes
@@ -869,12 +885,43 @@ export class AdminService {
 
       return result.rows.map(row => ({
         mes: mesesES[row.mes_nombre] || row.mes_nombre,
-        total: parseInt(row.total_reservas),
+        total: parseInt(row.total_reservas), // Para compatibilidad con DashboardAdmin
+        reservas: parseInt(row.total_reservas),
+        ingresos: parseFloat(row.total_ingresos),
         mesNumero: parseInt(row.mes_numero),
         año: parseInt(row.año)
       }));
     } catch (error) {
       console.error('Error al obtener tendencia de reservas:', error);
+      throw error;
+    }
+  }
+
+  // Obtener top salones más reservados
+  static async getTopSalones(limit = 5) {
+    try {
+      const query = `
+        SELECT 
+          s.nombre,
+          COUNT(r.id) as total_reservas,
+          COALESCE(SUM(r.precio_total) FILTER (WHERE r.estado IN ('confirmada', 'completada')), 0) as total_ingresos
+        FROM salones s
+        LEFT JOIN reservas r ON s.id = r.salon_id
+        WHERE r.created_at >= CURRENT_DATE - INTERVAL '12 months'
+        GROUP BY s.id, s.nombre
+        ORDER BY total_reservas DESC
+        LIMIT $1
+      `;
+
+      const result = await pool.query(query, [limit]);
+
+      return result.rows.map(row => ({
+        nombre: row.nombre,
+        reservas: parseInt(row.total_reservas),
+        ingresos: parseFloat(row.total_ingresos)
+      }));
+    } catch (error) {
+      console.error('Error al obtener top salones:', error);
       throw error;
     }
   }

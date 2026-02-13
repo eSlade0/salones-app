@@ -320,26 +320,37 @@ const ReservaItem = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-gray-600">
-        <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4" />
-          <span>{formatearFecha(reserva.fecha_evento)}</span>
+      <div className="flex flex-wrap items-center gap-y-4 gap-x-8 text-sm text-gray-600 bg-gray-50/50 p-4 rounded-xl border border-gray-100">
+        <div className="flex items-center gap-2.5 min-w-[180px]">
+          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center border border-gray-200 shadow-sm text-emerald-600">
+            <Calendar className="w-4 h-4" />
+          </div>
+          <div>
+            <p className="text-[10px] uppercase font-bold text-gray-400 leading-none mb-1">Fecha Evento</p>
+            <p className="font-semibold text-gray-900">{formatearFecha(reserva.fecha_evento)}</p>
+          </div>
         </div>
 
         {reserva.hora_inicio && (
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4" />
-            <span>
-              {formatearHora(reserva.hora_inicio)}
-              {reserva.hora_fin && ` - ${formatearHora(reserva.hora_fin)}`}
-            </span>
+          <div className="flex items-center gap-2.5 min-w-[140px]">
+            <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center border border-gray-200 shadow-sm text-blue-600">
+              <Clock className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-[10px] uppercase font-bold text-gray-400 leading-none mb-1">Horario</p>
+              <p className="font-semibold text-gray-900">
+                {formatearHora(reserva.hora_inicio)}
+                {reserva.hora_fin && ` - ${formatearHora(reserva.hora_fin)}`}
+              </p>
+            </div>
           </div>
         )}
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500">
-            Reservado el {formatearFecha(reserva.created_at)}
-          </span>
+        <div className="flex items-center gap-2.5 ml-auto">
+          <div className="text-right">
+            <p className="text-[10px] uppercase font-bold text-gray-400 leading-none mb-1">Solicitado el</p>
+            <p className="text-xs font-medium text-gray-500">{formatearFecha(reserva.created_at)}</p>
+          </div>
         </div>
       </div>
 

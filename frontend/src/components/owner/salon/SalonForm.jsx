@@ -49,6 +49,7 @@ const SalonForm = ({
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGeocoding, setIsGeocoding] = useState(false);
   const [savedSalonId, setSavedSalonId] = useState(salon?.id || null);
 
   useEffect(() => {
@@ -129,12 +130,49 @@ const SalonForm = ({
     }));
   };
 
+  const reverseGeocode = async (lat, lng) => {
+    if (!lat || !lng) return;
+    setIsGeocoding(true);
+    
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+        {
+          headers: {
+            'Accept-Language': 'es'
+          }
+        }
+      );
+      const data = await response.json();
+      
+      if (data && data.address) {
+        const { road, house_number } = data.address;
+        if (road) {
+          const fullAddress = house_number ? `${road} ${house_number}` : road;
+          setFormData(prev => ({
+            ...prev,
+            direccion: fullAddress
+          }));
+        }
+      }
+    } catch (error) {
+      console.error('Error in reverse geocoding:', error);
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
+
   const handleLocationChange = (lat, lng) => {
     setFormData((prev) => ({
       ...prev,
       lat,
       lng,
     }));
+    
+    // Auto-completar dirección si se selecciona en el mapa
+    if (lat && lng) {
+      reverseGeocode(lat, lng);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -498,18 +536,25 @@ const SalonForm = ({
                   {!formData.departamento && <p className="text-xs text-gray-500 mt-1">Selecciona un departamento primero</p>}
                 </div>
 
-                <div>
+                <div className="relative">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Dirección
                   </label>
-                  <input
-                    type="text"
-                    name="direccion"
-                    value={formData.direccion}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="Calle y número"
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      name="direccion"
+                      value={formData.direccion}
+                      onChange={handleInputChange}
+                      className={`w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 ${isGeocoding ? 'bg-gray-50' : ''}`}
+                      placeholder="Calle y número"
+                    />
+                    {isGeocoding && (
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-emerald-600"></div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <MapSelector

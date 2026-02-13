@@ -1,89 +1,157 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Users, Building2, DollarSign, TrendingUp, 
-  Calendar, CheckCircle, Clock
+  Calendar, CheckCircle, Clock, Loader2, AlertCircle
 } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { adminApi } from '../../api/adminApi.js';
 
 const EstadisticasAdmin = () => {
+  const [stats, setStats] = useState(null);
+  const [tendencia, setTendencia] = useState([]);
+  const [topSalones, setTopSalones] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [periodo, setPeriodo] = useState(6);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        // Ejecutamos las peticiones necesarias.
+        const results = await Promise.allSettled([
+          adminApi.getDashboardStats(),
+          adminApi.getTendenciaReservas(periodo)
+        ]);
+
+        const statsRes = results[0];
+        const tendenciaRes = results[1];
+
+        if (statsRes.status === 'fulfilled' && statsRes.value.success) {
+          setStats(statsRes.value.data);
+          if (statsRes.value.data.topSalones) {
+            setTopSalones(statsRes.value.data.topSalones);
+          }
+        } else {
+          const reason = statsRes.status === 'rejected' ? statsRes.reason.message : statsRes.value?.message;
+          console.error('Error fetching dashboard stats:', reason);
+          if (reason?.includes('403')) setError('Tu sesión podría haber expirado o no tienes permisos suficientes.');
+        }
+
+        if (tendenciaRes.status === 'fulfilled' && tendenciaRes.value.success) {
+          setTendencia(tendenciaRes.value.data);
+        } else if (tendenciaRes.status === 'rejected') {
+          console.error('Error fetching trend:', tendenciaRes.reason.message);
+        }
+
+        // Si falló la métrica principal, mostramos error
+        if (statsRes.status === 'rejected' || (statsRes.status === 'fulfilled' && !statsRes.value.success)) {
+          setError(prev => prev || 'No se pudieron cargar algunas estadísticas principales');
+        }
+
+      } catch (err) {
+        console.error('Error fetching stats:', err);
+        setError('Error de conexión con el servidor');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [periodo]);
+
+  if (loading && !stats) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 text-purple-600 animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">Cargando estadísticas detalladas...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-50 p-6 rounded-xl border border-red-200 flex items-center gap-3">
+        <AlertCircle className="text-red-600 w-6 h-6" />
+        <div>
+           <p className="font-semibold text-red-900">Error</p>
+           <p className="text-red-700 text-sm">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
   const cards = [
     { 
       label: "Usuarios Totales", 
-      valor: "1,247", 
-      cambio: "+12%",
+      valor: stats?.totalUsuarios?.toLocaleString() || "0", 
+      cambio: `${stats?.cambioUsuarios >= 0 ? '+' : ''}${stats?.cambioUsuarios}%`,
       icon: Users, 
       color: "bg-purple-500",
-      tendencia: "up"
+      tendencia: stats?.cambioUsuarios >= 0 ? 'up' : 'down'
     },
     { 
       label: "Salones Activos", 
-      valor: "243", 
-      cambio: "+8%",
+      valor: stats?.salonesActivos || "0", 
+      cambio: `${stats?.totalSalones || 0} registrados`,
       icon: Building2, 
       color: "bg-blue-500",
-      tendencia: "up"
+      tendencia: 'up'
     },
     { 
       label: "Ingresos Mensuales", 
-      valor: "$285k", 
-      cambio: "+15%",
+      valor: `$${(stats?.ingresosMes || 0).toLocaleString()}`, 
+      cambio: `${stats?.cambioIngresos >= 0 ? '+' : ''}${stats?.cambioIngresos}%`,
       icon: DollarSign, 
       color: "bg-green-500",
-      tendencia: "up"
+      tendencia: stats?.cambioIngresos >= 0 ? 'up' : 'down'
     },
     { 
       label: "Reservas del Mes", 
-      valor: "189", 
-      cambio: "+23%",
+      valor: stats?.reservasMes || "0", 
+      cambio: `${stats?.cambioReservas >= 0 ? '+' : ''}${stats?.cambioReservas}%`,
       icon: Calendar, 
       color: "bg-orange-500",
-      tendencia: "up"
+      tendencia: stats?.cambioReservas >= 0 ? 'up' : 'down'
     },
     { 
-      label: "Tasa de Ocupación", 
-      valor: "78%", 
-      cambio: "+5%",
+      label: "Tasa de Conversión", 
+      valor: `${stats?.tasaConversion || 0}%`, 
+      cambio: "Aprobadas vs Totales",
       icon: CheckCircle, 
       color: "bg-teal-500",
-      tendencia: "up"
+      tendencia: 'up'
     },
     { 
-      label: "Tiempo Promedio", 
-      valor: "4.2h", 
-      cambio: "-2%",
+      label: "Usuarios Hoy", 
+      valor: stats?.usuariosNuevosHoy || "0", 
+      cambio: "Registros 24h",
       icon: Clock, 
       color: "bg-indigo-500",
-      tendencia: "down"
+      tendencia: "up"
     },
-  ];
-
-  const datosLinea = [
-    { mes: 'May', ingresos: 180, reservas: 120 },
-    { mes: 'Jun', ingresos: 195, reservas: 135 },
-    { mes: 'Jul', ingresos: 210, reservas: 150 },
-    { mes: 'Ago', ingresos: 240, reservas: 165 },
-    { mes: 'Sep', ingresos: 265, reservas: 178 },
-    { mes: 'Oct', ingresos: 285, reservas: 189 },
-  ];
-
-  const datosSalones = [
-    { nombre: 'Espacio Elegante', reservas: 45 },
-    { nombre: 'Villa Festiva', reservas: 38 },
-    { nombre: 'Salón Imperial', reservas: 32 },
-    { nombre: 'Quinta Los Álamos', reservas: 28 },
-    { nombre: 'Paradise', reservas: 22 },
   ];
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">Estadísticas</h1>
-        <select className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-500">
-          <option>Últimos 30 días</option>
-          <option>Últimos 3 meses</option>
-          <option>Últimos 6 meses</option>
-          <option>Este año</option>
-        </select>
+        <h1 className="text-2xl font-bold text-gray-900">Centro de Estadísticas</h1>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-500">Filtrar por:</span>
+          <select 
+            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none bg-white font-medium shadow-sm transition-all"
+            value={periodo}
+            onChange={(e) => setPeriodo(Number(e.target.value))}
+          >
+            <option value={1}>Este mes</option>
+            <option value={3}>Últimos 3 meses</option>
+            <option value={6}>Últimos 6 meses</option>
+            <option value={12}>Último año</option>
+          </select>
+        </div>
       </div>
 
       {/* KPI Cards */}
@@ -99,10 +167,10 @@ const EstadisticasAdmin = () => {
                   <span className={`text-sm font-medium ${c.tendencia === 'up' ? 'text-green-600' : 'text-red-600'}`}>
                     {c.cambio}
                   </span>
-                  <span className="text-xs text-gray-500">vs mes anterior</span>
+                  <span className="text-xs text-gray-400 ml-1">vs mes anterior</span>
                 </div>
               </div>
-              <div className={`${c.color} p-4 rounded-full text-white`}>
+              <div className={`${c.color} p-4 rounded-full text-white shadow-lg`}>
                 <c.icon className="w-8 h-8" />
               </div>
             </div>
@@ -112,92 +180,140 @@ const EstadisticasAdmin = () => {
 
       {/* Gráficos */}
       <div className="grid lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Tendencia de Ingresos y Reservas</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={datosLinea}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="mes" stroke="#6b7280" style={{ fontSize: '12px' }} />
-              <YAxis stroke="#6b7280" style={{ fontSize: '12px' }} />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: '#fff', 
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  fontSize: '12px'
-                }}
-              />
-              <Line 
-                type="monotone" 
-                dataKey="ingresos" 
-                stroke="#10b981" 
-                strokeWidth={3}
-                name="Ingresos (k)"
-                dot={{ fill: '#10b981', r: 4 }}
-              />
-              <Line 
-                type="monotone" 
-                dataKey="reservas" 
-                stroke="#3b82f6" 
-                strokeWidth={3}
-                name="Reservas"
-                dot={{ fill: '#3b82f6', r: 4 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 min-h-[400px]">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-semibold text-gray-900">Tendencia Histórica</h3>
+            <div className="flex gap-4">
+              <div className="flex items-center gap-1">
+                <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+                <span className="text-xs text-gray-500">Ingresos</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                <span className="text-xs text-gray-500">Reservas</span>
+              </div>
+            </div>
+          </div>
+          <div className="h-[300px] w-full">
+            {tendencia && tendencia.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={tendencia}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+                  <XAxis dataKey="mes" stroke="#6b7280" style={{ fontSize: '12px' }} axisLine={false} tickLine={false} />
+                  <YAxis stroke="#6b7280" style={{ fontSize: '12px' }} axisLine={false} tickLine={false} />
+                  <Tooltip 
+                    contentStyle={{ 
+                      backgroundColor: '#fff', 
+                      border: 'none',
+                      borderRadius: '12px',
+                      boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                      fontSize: '12px'
+                    }}
+                    formatter={(value, name) => [
+                      name === 'ingresos' ? `$${(Number(value) || 0).toLocaleString()}` : value,
+                      name === 'ingresos' ? 'Ingresos' : 'Reservas'
+                    ]}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="ingresos" 
+                    stroke="#10b981" 
+                    strokeWidth={3}
+                    name="ingresos"
+                    dot={{ fill: '#10b981', r: 4, strokeWidth: 2, stroke: '#fff' }}
+                    activeDot={{ r: 6, strokeWidth: 0 }}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="reservas" 
+                    stroke="#3b82f6" 
+                    strokeWidth={3}
+                    name="reservas"
+                    dot={{ fill: '#3b82f6', r: 4, strokeWidth: 2, stroke: '#fff' }}
+                    activeDot={{ r: 6, strokeWidth: 0 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-gray-400">
+                <Activity className="w-8 h-8 mb-2 opacity-20" />
+                <p>No hay datos de tendencia para este periodo</p>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Top 5 Salones Más Reservados</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={datosSalones}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis 
-                dataKey="nombre" 
-                stroke="#6b7280" 
-                style={{ fontSize: '11px' }}
-                angle={-15}
-                textAnchor="end"
-                height={80}
-              />
-              <YAxis stroke="#6b7280" style={{ fontSize: '12px' }} />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: '#fff', 
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  fontSize: '12px'
-                }}
-              />
-              <Bar 
-                dataKey="reservas" 
-                fill="#10b981" 
-                radius={[8, 8, 0, 0]}
-                name="Reservas"
-              />
-            </BarChart>
-          </ResponsiveContainer>
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 min-h-[400px]">
+          <h3 className="text-lg font-semibold text-gray-900 mb-6">Top 5 Salones Más Reservados</h3>
+          <div className="h-[300px] w-full">
+            {topSalones && topSalones.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={topSalones} layout="vertical" margin={{ left: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
+                  <XAxis type="number" hide />
+                  <YAxis 
+                    dataKey="nombre" 
+                    type="category" 
+                    stroke="#4b5563" 
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    width={120}
+                  />
+                  <Tooltip 
+                    cursor={{ fill: '#f9fafb' }}
+                    contentStyle={{ 
+                      backgroundColor: '#fff', 
+                      border: 'none',
+                      borderRadius: '12px',
+                      boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                      fontSize: '11px'
+                    }}
+                  />
+                  <Bar 
+                    dataKey="reservas" 
+                    fill="#8b5cf6" 
+                    radius={[0, 4, 4, 0]}
+                    barSize={20}
+                    name="Total Reservas"
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-gray-400">
+                <Building2 className="w-8 h-8 mb-2 opacity-20" />
+                <p>No hay registros de salones disponibles</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Resumen adicional */}
       <div className="grid md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
-          <h3 className="text-sm font-medium text-green-800 mb-2">Crecimiento Anual</h3>
-          <p className="text-3xl font-bold text-green-900 mb-1">+42%</p>
-          <p className="text-sm text-green-700">Comparado con 2024</p>
+        <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200 shadow-sm">
+          <h3 className="text-sm font-medium text-green-800 mb-2">Ingresos Mes Actual</h3>
+          <p className="text-3xl font-bold text-green-900 mb-1">
+            ${(stats?.ingresosMes || 0).toLocaleString()}
+          </p>
+          <p className="text-sm text-green-700 flex items-center">
+            <TrendingUp className="w-4 h-4 mr-1" />
+            {stats?.cambioIngresos >= 0 ? '+' : ''}{stats?.cambioIngresos}% vs mes ant.
+          </p>
         </div>
         
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
-          <h3 className="text-sm font-medium text-blue-800 mb-2">Satisfacción Cliente</h3>
-          <p className="text-3xl font-bold text-blue-900 mb-1">4.8/5.0</p>
-          <p className="text-sm text-blue-700">Basado en 1,247 reseñas</p>
+        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200 shadow-sm">
+          <h3 className="text-sm font-medium text-blue-800 mb-2">Salones Solicitantes</h3>
+          <p className="text-3xl font-bold text-blue-900 mb-1">{stats?.solicitudesPendientes}</p>
+          <p className="text-sm text-blue-700">Esperando revisión administrativa</p>
         </div>
         
-        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
+        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200 shadow-sm">
           <h3 className="text-sm font-medium text-purple-800 mb-2">Ticket Promedio</h3>
-          <p className="text-3xl font-bold text-purple-900 mb-1">$28,500</p>
-          <p className="text-sm text-purple-700">Por reserva</p>
+          <p className="text-3xl font-bold text-purple-900 mb-1">
+            ${stats?.reservasMes > 0 ? Math.round(stats.ingresosMes / stats.reservasMes).toLocaleString() : '0'}
+          </p>
+          <p className="text-sm text-purple-700">Por reserva este mes</p>
         </div>
       </div>
     </div>

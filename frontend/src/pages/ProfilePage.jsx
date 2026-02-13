@@ -27,20 +27,13 @@ const ProfilePage = () => {
   // Si no hay usuario, mostrar mensaje de acceso restringido
   if (!user) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <Header />
-        <div className="pt-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="text-center">
-              <h1 className="text-2xl font-bold text-gray-900 mb-4">
-                Acceso restringido
-              </h1>
-              <p className="text-gray-600">
-                Necesitas estar logueado para ver tu perfil.
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 mb-4">
+          Acceso restringido
+        </h1>
+        <p className="text-gray-600">
+          Necesitas estar logueado para ver tu perfil.
+        </p>
       </div>
     );
   }
@@ -127,19 +120,16 @@ const ProfilePage = () => {
   };
   
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="pt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <WelcomeSection userName={user.nombre || 'Usuario'} />
-         
-          <ProfileStatsCards stats={stats} />
-         
-          <div className="bg-white rounded-lg shadow-sm border border-emerald-100 hover:shadow-lg transition-all duration-200">
-            <ProfileTabs activeTab={activeTab} setActiveTab={setActiveTab} />
-            <div className="p-6">
-              {renderTabContent()}
-            </div>
+    <div className="pt-20 min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <WelcomeSection userName={user.nombre || 'Usuario'} />
+        
+        <ProfileStatsCards stats={stats} />
+        
+        <div className="bg-white rounded-lg shadow-sm border border-emerald-100 hover:shadow-lg transition-all duration-200">
+          <ProfileTabs activeTab={activeTab} setActiveTab={setActiveTab} />
+          <div className="p-6">
+            {renderTabContent()}
           </div>
         </div>
       </div>

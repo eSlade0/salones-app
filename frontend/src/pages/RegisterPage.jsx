@@ -151,9 +151,9 @@ function Register() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center">
+    <div className="min-h-[calc(100vh-64px)] relative flex items-center justify-center py-10">
       {/* Fondo decorativo */}
-      <div className="fixed inset-0 z-0">
+      <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-green-50"></div>
 
         <div className="absolute inset-0 overflow-hidden">

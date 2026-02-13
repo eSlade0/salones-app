@@ -3,22 +3,22 @@ import Header from "./Header";
 import Footer from "./Footer";
 import ChatBubble from "./ChatBubble";
 
-function Layout({ children, hideHeaderFooter }) { // agregamos la prop
+function Layout({ children, hideHeader, hideFooter }) { // agregamos la prop
   return (
     <div className="flex flex-col min-h-screen">
       {/* Header arriba */}
-      {!hideHeaderFooter && <Header />}
+      {!hideHeader && <Header />}
 
       {/* Contenido dinámico */}
-      <main className="flex-1 container mx-auto px-4 py-6">
+      <main className={`flex-1 ${hideFooter ? "" : "container mx-auto px-4 py-6"}`}>
         {children}
       </main>
 
       {/* Footer abajo */}
-      {!hideHeaderFooter && <Footer />}
+      {!hideFooter && <Footer />}
       
       {/* Chat Bubble para clientes */}
-      {!hideHeaderFooter && <ChatBubble />}
+      {!hideFooter && <ChatBubble />}
     </div>
   );
 }

@@ -24,7 +24,8 @@ import {
 
   // 🆕 Funciones de dashboard
   getDashboardStats,
-  getTendenciaReservas
+  getTendenciaReservas,
+  getTopSalones
 } from "../controllers/admin.controller.js";
 
 const router = Router();
@@ -63,5 +64,6 @@ router.post('/solicitudes/:id/en-revision', marcarEnRevision);
 // ========================================
 router.get('/dashboard/stats', getDashboardStats);
 router.get('/dashboard/tendencia-reservas', getTendenciaReservas);
+router.get('/dashboard/top-salones', getTopSalones);
 
 export default router;

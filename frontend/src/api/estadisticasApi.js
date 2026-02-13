@@ -11,10 +11,9 @@ const getAuthHeaders = () => {
 
 export const estadisticasApi = {
   // Obtener todas las estadísticas del dashboard
-  getEstadisticasDashboard: async (salonId = null) => {
-    const url = salonId
-      ? `${API_BASE_URL}/estadisticas?salonId=${salonId}`
-      : `${API_BASE_URL}/estadisticas`;
+  getEstadisticasDashboard: async (salonId = null, periodo = '6meses') => {
+    let url = `${API_BASE_URL}/estadisticas?periodo=${periodo}`;
+    if (salonId) url += `&salonId=${salonId}`;
 
     const response = await fetch(url, {
       method: 'GET',
@@ -31,11 +30,36 @@ export const estadisticasApi = {
     return response.json();
   },
 
+  // Exportar reporte PDF
+  exportarReportePdf: async (salonId = null, periodo = '6meses') => {
+    let url = `${API_BASE_URL}/estadisticas/pdf?periodo=${periodo}`;
+    if (salonId) url += `&salonId=${salonId}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al generar el PDF');
+    }
+
+    // Convertir respuesta a Blob para descargar
+    const blob = await response.blob();
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `Reporte_Estadisticas_${new Date().toISOString().split('T')[0]}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(downloadUrl);
+  },
+
   // Obtener solo métricas principales (más rápido)
-  getMetricasPrincipales: async (salonId = null) => {
-    const url = salonId
-      ? `${API_BASE_URL}/estadisticas/metricas?salonId=${salonId}`
-      : `${API_BASE_URL}/estadisticas/metricas`;
+  getMetricasPrincipales: async (salonId = null, periodo = '6meses') => {
+    let url = `${API_BASE_URL}/estadisticas/metricas?periodo=${periodo}`;
+    if (salonId) url += `&salonId=${salonId}`;
 
     const response = await fetch(url, {
       method: 'GET',
@@ -50,8 +74,9 @@ export const estadisticasApi = {
   },
 
   // Obtener reservas por mes
-  getReservasPorMes: async (meses = 6, salonId = null) => {
-    const url = `${API_BASE_URL}/estadisticas/reservas-por-mes?meses=${meses}${salonId ? `&salonId=${salonId}` : ''}`;
+  getReservasPorMes: async (periodo = '6meses', salonId = null) => {
+    let url = `${API_BASE_URL}/estadisticas/reservas-por-mes?periodo=${periodo}`;
+    if (salonId) url += `&salonId=${salonId}`;
 
     const response = await fetch(url, {
       method: 'GET',

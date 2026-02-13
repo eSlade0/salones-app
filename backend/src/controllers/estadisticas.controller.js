@@ -1,11 +1,13 @@
 import { estadisticasService } from '../services/estadisticas.service.js';
 import { reservasService } from '../services/reservas.service.js';
+import { pdfService } from '../services/pdf.service.js';
 
 // Obtener estadísticas completas del dashboard
 export const getEstadisticasDashboard = async (req, res) => {
     try {
         const propietarioId = req.user.id;
         const salonId = req.query.salonId ? parseInt(req.query.salonId) : null;
+        const periodo = req.query.periodo || '6meses';
 
         const [
             metricas,
@@ -18,8 +20,8 @@ export const getEstadisticasDashboard = async (req, res) => {
             reservasRecientes,
             proximosEventos
         ] = await Promise.all([
-            estadisticasService.getMetricasPrincipales(propietarioId, salonId),
-            estadisticasService.getReservasPorMes(propietarioId, salonId),
+            estadisticasService.getMetricasPrincipales(propietarioId, salonId, periodo),
+            estadisticasService.getReservasPorMes(propietarioId, salonId, periodo),
             estadisticasService.getIngresosMensuales(propietarioId, salonId),
             estadisticasService.getResenasPorSalon(propietarioId, salonId),
             estadisticasService.getResenasRecientes(propietarioId, 3, salonId),
@@ -61,12 +63,54 @@ export const getEstadisticasDashboard = async (req, res) => {
     }
 };
 
+// Exportar reporte PDF
+export const exportarReportePdf = async (req, res) => {
+    try {
+        const propietarioId = req.user.id;
+        const salonId = req.query.salonId ? parseInt(req.query.salonId) : null;
+        const periodo = req.query.periodo || '6meses';
+
+        // Recolectar toda la información necesaria para el PDF
+        // Reutilizamos la lógica del dashboard para consistencia
+        const [
+            metricas,
+            reservasPorMes,
+            resenas,
+            rendimiento,
+            clientes,
+            reservasRecientes
+        ] = await Promise.all([
+            estadisticasService.getMetricasPrincipales(propietarioId, salonId, periodo),
+            estadisticasService.getReservasPorMes(propietarioId, salonId, periodo),
+            estadisticasService.getResenasPorSalon(propietarioId, salonId),
+            estadisticasService.getRendimientoMensual(propietarioId, salonId),
+            estadisticasService.getEstadisticasClientes(propietarioId, salonId),
+            estadisticasService.getReservasRecientes(propietarioId, 20, salonId) // Más para el reporte
+        ]);
+
+        const data = {
+            metricas,
+            reservasPorMes,
+            resenas,
+            rendimiento,
+            clientes,
+            reservasRecientes
+        };
+
+        await pdfService.generateStatsReport(data, res);
+    } catch (error) {
+        console.error('Error al exportar PDF:', error);
+        res.status(500).json({ error: 'Error al generar el reporte PDF' });
+    }
+};
+
 // Obtener solo métricas principales (más rápido)
 export const getMetricasPrincipales = async (req, res) => {
     try {
         const propietarioId = req.user.id;
         const salonId = req.query.salonId ? parseInt(req.query.salonId) : null;
-        const metricas = await estadisticasService.getMetricasPrincipales(propietarioId, salonId);
+        const periodo = req.query.periodo || '6meses';
+        const metricas = await estadisticasService.getMetricasPrincipales(propietarioId, salonId, periodo);
         res.json(metricas);
     } catch (error) {
         console.error('Error en getMetricasPrincipales:', error);
@@ -79,8 +123,8 @@ export const getReservasPorMes = async (req, res) => {
     try {
         const propietarioId = req.user.id;
         const salonId = req.query.salonId ? parseInt(req.query.salonId) : null;
-        const meses = parseInt(req.query.meses) || 6;
-        const reservas = await estadisticasService.getReservasPorMes(propietarioId, salonId);
+        const periodo = req.query.periodo || '6meses';
+        const reservas = await estadisticasService.getReservasPorMes(propietarioId, salonId, periodo);
         res.json(reservas);
     } catch (error) {
         console.error('Error en getReservasPorMes:', error);

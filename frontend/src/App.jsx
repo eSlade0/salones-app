@@ -23,9 +23,15 @@ function App() {
   const location = useLocation();
   const { user } = useAuth(); // obtenemos el usuario logueado del contexto
 
-  // Ocultar Header y Footer en login y register
-  const hideHeaderFooter =
-    location.pathname === "/login" || location.pathname === "/register";
+  // No ocultamos el header en ninguna página por ahora (solicitud del usuario)
+  const hideHeader = false;
+  
+  // Ocultar Footer en login, register y rutas de admin
+  const hideFooter = 
+    location.pathname === "/login" || 
+    location.pathname === "/register" || 
+    location.pathname.startsWith("/admin") ||
+    (location.pathname === "/perfil" && user?.rol === 2);
 
   // Componente de ruta protegida
   const ProtectedRoute = ({ children, roleRequired }) => {
@@ -39,7 +45,7 @@ function App() {
 
   return (
     <ChatProvider>
-      <Layout hideHeaderFooter={hideHeaderFooter}>
+      <Layout hideHeader={hideHeader} hideFooter={hideFooter}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />

@@ -18,10 +18,16 @@ export const adminApi = {
         });
 
         if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            const message = errorData.error || errorData.message || 'Error desconocido';
+
             if (response.status === 403) {
-                throw new Error('No tienes permiso para acceder a esta sección');
+                throw new Error(`Acceso denegado (403): ${message}`);
             }
-            throw new Error('Error al obtener estadísticas del dashboard');
+            if (response.status === 401) {
+                throw new Error('Sesión expirada o no autorizada (401). Por favor, inicia sesión de nuevo.');
+            }
+            throw new Error(`Error ${response.status}: ${message}`);
         }
 
         return response.json();
@@ -35,10 +41,32 @@ export const adminApi = {
         });
 
         if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            const message = errorData.error || errorData.message || 'Error desconocido';
+
             if (response.status === 403) {
-                throw new Error('No tienes permiso para acceder a esta sección');
+                throw new Error(`Acceso denegado (403): ${message}`);
             }
-            throw new Error('Error al obtener tendencia de reservas');
+            if (response.status === 401) {
+                throw new Error('Sesión expirada o no autorizada (401). Por favor, inicia sesión de nuevo.');
+            }
+            throw new Error(`Error ${response.status}: ${message}`);
+        }
+
+        return response.json();
+    },
+
+    // Obtener top salones
+    getTopSalones: async (limit = 5) => {
+        const response = await fetch(`${API_BASE_URL}/admin/dashboard/top-salones?limit=${limit}`, {
+            method: 'GET',
+            headers: getAuthHeaders()
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            const message = errorData.error || errorData.message || 'Error desconocido';
+            throw new Error(`Error ${response.status}: ${message}`);
         }
 
         return response.json();

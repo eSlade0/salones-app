@@ -1,7 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import {
   Search, Building2, Eye, XCircle, Trash2, Edit,
-  Users, MapPin, DollarSign, Calendar, Loader
+  Users, MapPin, DollarSign, Calendar, Loader,
+  Mail, Phone, Info, Clock, CheckCircle, ExternalLink,
+  ChevronRight, Map as MapIcon
 } from 'lucide-react';
 import { useSalonesAdmin } from '../../hooks/useSalonesAdmin';
 
@@ -200,112 +202,255 @@ const SalonesAdmin = () => {
 
           {/* Modal mejorado */}
           {modal && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-              <div className="bg-white p-6 rounded-xl shadow-xl max-w-lg w-full">
-                <h3 className="text-xl font-semibold mb-4 text-gray-900">
-                  {modal.tipo === "ver" && `Detalles de ${modal.salon.nombre}`}
-                  {modal.tipo === "editar" && "Editar salón"}
-                  {modal.tipo === "desactivar" && "Desactivar salón"}
-                  {modal.tipo === "eliminar" && "Eliminar salón"}
-                </h3>
-
-                {modal.tipo === "ver" && (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="bg-gray-50 p-3 rounded-lg">
-                        <p className="text-xs text-gray-600 mb-1">Capacidad</p>
-                        <p className="font-semibold text-gray-900">{modal.salon.capacidad} personas</p>
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                {/* Header del Modal */}
+                <div className="relative h-40 bg-gradient-to-r from-green-500 to-emerald-600 rounded-t-2xl overflow-hidden">
+                  {modal.salon.foto_principal ? (
+                    <img 
+                      src={modal.salon.foto_principal} 
+                      alt={modal.salon.nombre} 
+                      className="w-full h-full object-cover opacity-60"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Building2 className="w-20 h-20 text-white/30" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-6">
+                    <div className="flex justify-between items-end">
+                      <div>
+                        <span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md mb-2 inline-block ${
+                          modal.salon.estado === "Activo" ? "bg-green-500 text-white" :
+                          modal.salon.estado === "Pendiente" ? "bg-yellow-500 text-white" : "bg-red-500 text-white"
+                        }`}>
+                          {modal.salon.estado}
+                        </span>
+                        <h3 className="text-2xl font-bold text-white">{modal.salon.nombre}</h3>
                       </div>
-                      <div className="bg-gray-50 p-3 rounded-lg">
-                        <p className="text-xs text-gray-600 mb-1">Precio base</p>
-                        <p className="font-semibold text-green-600">${modal.salon.precio.toLocaleString()}</p>
-                      </div>
-                    </div>
-                    <div className="bg-gray-50 p-3 rounded-lg">
-                      <p className="text-xs text-gray-600 mb-1">Ubicación</p>
-                      <p className="font-semibold text-gray-900">{modal.salon.ubicacion}</p>
-                    </div>
-                    <div className="bg-gray-50 p-3 rounded-lg">
-                      <p className="text-xs text-gray-600 mb-1">Propietario</p>
-                      <p className="font-semibold text-gray-900">{modal.salon.propietario}</p>
-                    </div>
-                    <div className="bg-gray-50 p-3 rounded-lg">
-                      <p className="text-xs text-gray-600 mb-1">Reservas este mes</p>
-                      <p className="font-semibold text-gray-900">{modal.salon.reservas}</p>
                     </div>
                   </div>
-                )}
-
-                {modal.tipo === "editar" && (
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Nombre del salón
-                      </label>
-                      <input
-                        type="text"
-                        defaultValue={modal.salon.nombre}
-                        className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Capacidad
-                      </label>
-                      <input
-                        type="number"
-                        defaultValue={modal.salon.capacidad}
-                        className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Precio base
-                      </label>
-                      <input
-                        type="number"
-                        defaultValue={modal.salon.precio}
-                        className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {modal.tipo === "desactivar" && (
-                  <p className="text-gray-600">
-                    ¿Deseas desactivar <span className="font-semibold text-gray-900">{modal.salon.nombre}</span>?
-                    El salón no aparecerá en búsquedas hasta que lo reactives.
-                  </p>
-                )}
-
-                {modal.tipo === "eliminar" && (
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                    <p className="text-red-800 font-medium mb-2">⚠️ Acción irreversible</p>
-                    <p className="text-red-700 text-sm">
-                      Se eliminará permanentemente <span className="font-semibold">{modal.salon.nombre}</span> y
-                      todas sus {modal.salon.reservas} reservas asociadas.
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex gap-3 mt-6">
-                  <button
+                  <button 
                     onClick={() => setModal(null)}
-                    className="flex-1 px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 font-medium transition-colors"
+                    className="absolute top-4 right-4 bg-white/20 hover:bg-white/40 text-white p-2 rounded-full transition-colors"
                   >
-                    {modal.tipo === "ver" ? "Cerrar" : "Cancelar"}
+                    <XCircle className="w-6 h-6" />
                   </button>
-                  {modal.tipo !== "ver" && (
+                </div>
+
+                <div className="p-8">
+                  {modal.tipo === "ver" && (
+                    <div className="space-y-8">
+                      {/* Grid de Información Principal */}
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 italic">
+                          <p className="text-[10px] uppercase text-gray-500 font-bold mb-1 flex items-center gap-1">
+                            <Users className="w-3 h-3" /> Capacidad
+                          </p>
+                          <p className="text-lg font-bold text-gray-900">{modal.salon.capacidad} <span className="text-xs font-normal">pax</span></p>
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                          <p className="text-[10px] uppercase text-gray-500 font-bold mb-1 flex items-center gap-1">
+                            <DollarSign className="w-3 h-3" /> Precio Base
+                          </p>
+                          <p className="text-lg font-bold text-green-600">${modal.salon.precio.toLocaleString()}</p>
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                          <p className="text-[10px] uppercase text-gray-500 font-bold mb-1 flex items-center gap-1">
+                            <Calendar className="w-3 h-3" /> Mes Actual
+                          </p>
+                          <p className="text-lg font-bold text-purple-600">{modal.salon.reservas} <span className="text-xs font-normal">res</span></p>
+                        </div>
+                        <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                          <p className="text-[10px] uppercase text-gray-500 font-bold mb-1 flex items-center gap-1">
+                            <CheckCircle className="w-3 h-3" /> Histórico
+                          </p>
+                          <p className="text-lg font-bold text-blue-600">{modal.salon.total_reservas} <span className="text-xs font-normal">total</span></p>
+                        </div>
+                      </div>
+
+                      {/* Descripción */}
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                          <Info className="w-4 h-4 text-green-600" /> Descripción del Salón
+                        </h4>
+                        <p className="text-sm text-gray-600 leading-relaxed bg-gray-50/50 p-4 rounded-xl border border-dashed">
+                          {modal.salon.descripcion || "Sin descripción proporcionada."}
+                        </p>
+                      </div>
+
+                      <div className="grid md:grid-cols-2 gap-8 pt-4">
+                        {/* Ubicación Detallada */}
+                        <div className="space-y-4">
+                          <h4 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <MapIcon className="w-4 h-4 text-green-600" /> Ubicación y Dirección
+                          </h4>
+                          <div className="space-y-3 bg-white border rounded-xl p-4 shadow-sm">
+                            <div className="flex items-start gap-3">
+                              <MapPin className="w-4 h-4 text-red-500 mt-1 shrink-0" />
+                              <div>
+                                <p className="text-xs text-gray-500">Dirección Exacta</p>
+                                <p className="text-sm font-medium">{modal.salon.direccion}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-start gap-3 pl-7">
+                              <div>
+                                <p className="text-xs text-gray-500">Localidad / Zona</p>
+                                <p className="text-sm font-medium">{modal.salon.localidad}, {modal.salon.departamento}</p>
+                                <p className="text-xs text-gray-400">{modal.salon.provincia}</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Propietario */}
+                        <div className="space-y-4">
+                          <h4 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <Users className="w-4 h-4 text-green-600" /> Información del Propietario
+                          </h4>
+                          <div className="space-y-4 bg-white border rounded-xl p-4 shadow-sm">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-700 font-bold">
+                                {modal.salon.propietario_nombre?.[0]}{modal.salon.propietario_apellido?.[0]}
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold">{modal.salon.propietario}</p>
+                                <p className="text-[10px] text-gray-500 uppercase tracking-tighter">Propietario Verificado</p>
+                              </div>
+                            </div>
+                            <div className="space-y-2 pt-2 border-t text-sm">
+                              <div className="flex items-center gap-2 text-gray-600">
+                                <Mail className="w-3.5 h-3.5" /> {modal.salon.propietario_email}
+                              </div>
+                              <div className="flex items-center gap-2 text-gray-600">
+                                <Phone className="w-3.5 h-3.5" /> {modal.salon.propietario_telefono || 'No proporcionado'}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Footer Info */}
+                      <div className="flex items-center justify-between pt-6 border-t text-[11px] text-gray-400">
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-3.5 h-3.5" /> 
+                          Registrado el {new Date(modal.salon.created_at).toLocaleDateString()}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          ID: {modal.salon.id}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {modal.tipo === "editar" && (
+                    <div className="space-y-5">
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
+                            Nombre del salón
+                          </label>
+                          <input
+                            type="text"
+                            defaultValue={modal.salon.nombre}
+                            className="w-full border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all outline-none border"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
+                            Capacidad Máxima
+                          </label>
+                          <div className="relative">
+                            <Users className="absolute left-3 top-3.5 w-4 h-4 text-gray-400" />
+                            <input
+                              type="number"
+                              defaultValue={modal.salon.capacidad}
+                              className="w-full border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all outline-none border"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
+                            Precio Base ($)
+                          </label>
+                          <div className="relative">
+                            <DollarSign className="absolute left-3 top-3.5 w-4 h-4 text-gray-400" />
+                            <input
+                              type="number"
+                              defaultValue={modal.salon.precio}
+                              className="w-full border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all outline-none border"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
+                          Estado del Salón
+                        </label>
+                        <select className="w-full border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all outline-none border appearance-none bg-white">
+                          <option value="aprobado" selected={modal.salon.estado === 'Activo'}>Activo / Aprobado</option>
+                          <option value="pendiente" selected={modal.salon.estado === 'Pendiente'}>Pendiente de Revisión</option>
+                          <option value="rechazado" selected={modal.salon.estado === 'Inactivo'}>Inactivo / Rechazado</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {modal.tipo === "desactivar" && (
+                    <div className="py-4 text-center">
+                      <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <XCircle className="w-10 h-10" />
+                      </div>
+                      <h4 className="text-xl font-bold text-gray-900 mb-2">¿Confirmar Desactivación?</h4>
+                      <p className="text-gray-600 max-w-sm mx-auto">
+                        Al desactivar <span className="font-bold text-gray-900">{modal.salon.nombre}</span>, 
+                        dejará de ser visible para los clientes pero mantendrá toda su información y reservas.
+                      </p>
+                    </div>
+                  )}
+
+                  {modal.tipo === "eliminar" && (
+                    <div className="py-4 text-center">
+                      <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Trash2 className="w-10 h-10" />
+                      </div>
+                      <h4 className="text-xl font-bold text-gray-900 mb-2 font-mono">⚠️ ACCIÓN CRÍTICA ⚠️</h4>
+                      <div className="bg-red-50 border border-red-200 rounded-2xl p-6 mt-4 text-left">
+                        <p className="text-red-800 text-sm leading-relaxed">
+                          Estás a punto de eliminar permanentemente el salón <span className="font-black underline">{modal.salon.nombre}</span>.
+                          Esta acción:
+                        </p>
+                        <ul className="list-disc pl-5 mt-3 text-red-700 text-xs space-y-1">
+                          <li>Borrará todas las fotos y galerías asociadas.</li>
+                          <li>Eliminará el historial de {modal.salon.total_reservas} reservas.</li>
+                          <li>No se puede deshacer de ninguna manera.</li>
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Acciones principales del Modal */}
+                  <div className="flex gap-4 mt-10">
                     <button
                       onClick={() => setModal(null)}
-                      className={`flex-1 px-4 py-2 rounded-lg text-white font-medium transition-colors ${modal.tipo === "eliminar" ? "bg-red-600 hover:bg-red-700" :
-                        modal.tipo === "desactivar" ? "bg-yellow-500 hover:bg-yellow-600" :
-                          "bg-green-600 hover:bg-green-700"
-                        }`}
+                      className="flex-1 px-6 py-4 bg-gray-100 text-gray-600 rounded-2xl hover:bg-gray-200 font-bold transition-all"
                     >
-                      Confirmar
+                      {modal.tipo === "ver" ? "Entendido" : "Cancelar"}
                     </button>
-                  )}
+                    {modal.tipo !== "ver" && (
+                      <button
+                        onClick={() => setModal(null)}
+                        className={`flex-1 px-6 py-4 rounded-2xl text-white font-bold shadow-lg transform hover:-translate-y-1 transition-all ${
+                          modal.tipo === "eliminar" ? "bg-red-600 shadow-red-200" :
+                          modal.tipo === "desactivar" ? "bg-yellow-500 shadow-yellow-200" :
+                          "bg-green-600 shadow-green-200"
+                        }`}
+                      >
+                        Confirmar Acción
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

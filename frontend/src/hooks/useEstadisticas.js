@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { estadisticasApi } from '../api/estadisticasApi';
 
-export const useEstadisticas = (salonId = null) => {
+export const useEstadisticas = (salonId = null, periodo = '6meses') => {
   const [estadisticas, setEstadisticas] = useState({
     metricas: {
       visitasTotales: { valor: 0, cambio: 0, periodo: 'este mes' },
@@ -39,7 +39,7 @@ export const useEstadisticas = (salonId = null) => {
     try {
       setLoading(true);
       setError(null);
-      const data = await estadisticasApi.getEstadisticasDashboard(salonId);
+      const data = await estadisticasApi.getEstadisticasDashboard(salonId, periodo);
       setEstadisticas(data);
     } catch (err) {
       setError(err.message);
@@ -52,7 +52,7 @@ export const useEstadisticas = (salonId = null) => {
   // Cargar solo métricas (más rápido)
   const cargarMetricas = async () => {
     try {
-      const metricas = await estadisticasApi.getMetricasPrincipales(salonId);
+      const metricas = await estadisticasApi.getMetricasPrincipales(salonId, periodo);
       setEstadisticas(prev => ({
         ...prev,
         metricas
@@ -70,7 +70,7 @@ export const useEstadisticas = (salonId = null) => {
   // Cargar datos iniciales
   useEffect(() => {
     cargarEstadisticas();
-  }, [salonId]);
+  }, [salonId, periodo]);
 
   return {
     // Estados

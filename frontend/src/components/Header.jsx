@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useContext } from "react";
 import logo from "../assets/logo.png";
 import { AuthContext } from "../contexts/AuthContext";
@@ -7,6 +7,15 @@ function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // 🔹 Determinar si una ruta está activa
+  const isActive = (path) => location.pathname === path;
+
+  // 🔹 Estilos base para links
+  const linkBaseClass = "px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200";
+  const activeClass = "text-emerald-600 border-b-2 border-emerald-600";
+  const inactiveClass = "text-gray-700 hover:text-emerald-600 hover:border-b-2 hover:border-emerald-600";
 
   // 🔹 Determinar ruta según rol del usuario
   const userDestination =
@@ -40,20 +49,20 @@ function Header() {
             <div className="ml-10 flex items-baseline space-x-4">
               <Link
                 to="/"
-                className="text-emerald-600 hover:text-emerald-800 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 border-b-2 border-emerald-600"
+                className={`${linkBaseClass} ${isActive('/') ? activeClass : inactiveClass}`}
               >
                 Inicio
               </Link>
               <Link
                 to="/salones"
-                className="text-gray-700 hover:text-emerald-600 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 hover:border-b-2 hover:border-emerald-600"
+                className={`${linkBaseClass} ${isActive('/salones') ? activeClass : inactiveClass}`}
               >
                 Salones
               </Link>
 
               <Link
                 to="/como-funciona"
-                className="text-gray-700 hover:text-emerald-600 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 hover:border-b-2 hover:border-emerald-600"
+                className={`${linkBaseClass} ${isActive('/como-funciona') ? activeClass : inactiveClass}`}
               >
                 Cómo Funciona
               </Link>
@@ -116,7 +125,9 @@ function Header() {
             <div className="px-2 pt-2 pb-3 space-y-1 bg-white border-t border-gray-200">
               <Link
                 to="/"
-                className="text-emerald-600 block px-3 py-2 rounded-md text-base font-medium bg-emerald-50"
+                className={`block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200 ${
+                  isActive('/') ? 'text-emerald-600 bg-emerald-50' : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
+                }`}
                 onClick={() => setIsMenuOpen(false)}
               >
                 <i className="fas fa-home mr-3"></i>
@@ -124,7 +135,9 @@ function Header() {
               </Link>
               <Link
                 to="/salones"
-                className="text-gray-700 hover:text-emerald-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
+                className={`block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200 ${
+                  isActive('/salones') ? 'text-emerald-600 bg-emerald-50' : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
+                }`}
                 onClick={() => setIsMenuOpen(false)}
               >
                 <i className="fas fa-building mr-3"></i>
@@ -133,7 +146,9 @@ function Header() {
               
               <Link
                 to="/como-funciona"
-                className="text-gray-700 hover:text-emerald-600 hover:bg-gray-50 block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200"
+                className={`block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200 ${
+                  isActive('/como-funciona') ? 'text-emerald-600 bg-emerald-50' : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
+                }`}
                 onClick={() => setIsMenuOpen(false)}
               >
                 <i className="fas fa-info-circle mr-3"></i>

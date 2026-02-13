@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { 
+import {
   getEstadisticasDashboard,
   getMetricasPrincipales,
   getReservasPorMes,
-  getResenasRecientes
+  getResenasRecientes,
+  exportarReportePdf
 } from '../controllers/estadisticas.controller.js';
 import { verifyToken } from '../middlewares/authMiddleware.js';
 
@@ -11,6 +12,9 @@ const router = Router();
 
 // Todas las rutas requieren autenticación
 router.use(verifyToken);
+
+// GET /api/estadisticas/pdf - Exportar reporte en PDF
+router.get('/pdf', exportarReportePdf);
 
 // GET /api/estadisticas - Obtener todas las estadísticas del dashboard
 router.get('/', getEstadisticasDashboard);

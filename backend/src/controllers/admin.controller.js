@@ -402,3 +402,24 @@ export const getTendenciaReservas = async (req, res) => {
     });
   }
 };
+
+export const getTopSalones = async (req, res) => {
+  try {
+    const { limit } = req.query;
+    const limitNum = limit ? parseInt(limit) : 5;
+
+    const topSalones = await AdminService.getTopSalones(limitNum);
+
+    res.json({
+      success: true,
+      data: topSalones
+    });
+  } catch (error) {
+    console.error('Error al obtener top salones:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener top salones',
+      error: error.message
+    });
+  }
+};

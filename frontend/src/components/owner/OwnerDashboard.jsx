@@ -145,67 +145,80 @@ const OwnerDashboard = ({ user }) => {
         {/* Tarjetas de estadísticas */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Reservas Este Mes */}
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 group">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-500 text-sm">Reservas Este Mes</p>
-                <p className="text-3xl font-bold text-gray-900">{dashboardStats.reservasEsteMes}</p>
-                <p className="text-green-600 text-sm font-medium">
-                  +{dashboardStats.porcentajeCambioReservas}% vs mes anterior
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Reservas Mes</p>
+                <div className="flex items-baseline space-x-2 mt-1">
+                  <p className="text-3xl font-bold text-gray-900">{dashboardStats.reservasEsteMes}</p>
+                </div>
+                <p className="text-emerald-600 text-xs font-bold mt-2 flex items-center">
+                  <TrendingUp className="w-3 h-3 mr-1" />
+                  +{dashboardStats.porcentajeCambioReservas}%
                 </p>
               </div>
-              <div className="p-3 bg-emerald-100 rounded-full">
+              <div className="p-3 bg-emerald-50 rounded-2xl group-hover:bg-emerald-100 transition-colors">
                 <ClipboardList className="w-6 h-6 text-emerald-600" />
               </div>
             </div>
           </div>
 
           {/* Ingresos */}
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 group">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-500 text-sm">Ingresos</p>
-                <p className="text-3xl font-bold text-gray-900">${dashboardStats.ingresosMes.toLocaleString()}</p>
-                <p className="text-green-600 text-sm font-medium">
-                  +{dashboardStats.porcentajeCambioIngresos}% vs mes anterior
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Ingresos</p>
+                <div className="flex items-baseline space-x-1 mt-1">
+                  <p className="text-3xl font-bold text-gray-900">${dashboardStats.ingresosMes.toLocaleString()}</p>
+                </div>
+                <p className="text-blue-600 text-xs font-bold mt-2 flex items-center">
+                  <TrendingUp className="w-3 h-3 mr-1" />
+                  +{dashboardStats.porcentajeCambioIngresos}%
                 </p>
               </div>
-              <div className="p-3 bg-blue-100 rounded-full">
+              <div className="p-3 bg-blue-50 rounded-2xl group-hover:bg-blue-100 transition-colors">
                 <DollarSign className="w-6 h-6 text-blue-600" />
               </div>
             </div>
           </div>
 
           {/* Calificación */}
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 group">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-500 text-sm">Calificación</p>
-                <p className="text-3xl font-bold text-gray-900">{dashboardStats.calificacion}</p>
-                <div className="flex items-center space-x-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                  ))}
-                  <span className="text-gray-500 text-sm">({dashboardStats.totalResenas} reseñas)</span>
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Calificación</p>
+                <div className="flex items-center space-x-2 mt-1">
+                  <p className="text-3xl font-bold text-gray-900">{dashboardStats.calificacion}</p>
+                  <div className="flex">
+                    {[...Array(1)].map((_, i) => (
+                      <Star key={i} className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+                    ))}
+                  </div>
                 </div>
+                <p className="text-gray-400 text-xs font-medium mt-2">
+                  Basado en {dashboardStats.totalResenas} reseñas
+                </p>
               </div>
-              <div className="p-3 bg-yellow-100 rounded-full">
+              <div className="p-3 bg-yellow-50 rounded-2xl group-hover:bg-yellow-100 transition-colors">
                 <Star className="w-6 h-6 text-yellow-600" />
               </div>
             </div>
           </div>
 
           {/* Visitas al Perfil */}
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 group">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-500 text-sm">Visitas al Perfil</p>
-                <p className="text-3xl font-bold text-gray-900">{dashboardStats.visitasPerfil.toLocaleString()}</p>
-                <p className="text-green-600 text-sm font-medium">
-                  +{dashboardStats.porcentajeCambioVisitas}% esta semana
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">Visitas</p>
+                <div className="flex items-baseline space-x-2 mt-1">
+                  <p className="text-3xl font-bold text-gray-900">{dashboardStats.visitasPerfil.toLocaleString()}</p>
+                </div>
+                <p className="text-purple-600 text-xs font-bold mt-2 flex items-center">
+                  <TrendingUp className="w-3 h-3 mr-1" />
+                  +{dashboardStats.porcentajeCambioVisitas}% semana
                 </p>
               </div>
-              <div className="p-3 bg-purple-100 rounded-full">
+              <div className="p-3 bg-purple-50 rounded-2xl group-hover:bg-purple-100 transition-colors">
                 <Eye className="w-6 h-6 text-purple-600" />
               </div>
             </div>
@@ -289,18 +302,18 @@ const OwnerDashboard = ({ user }) => {
   };
 
   return (
-    <div className="pt-16 min-h-screen bg-gray-50">
-      <div className="flex">
-        {/* Sidebar */}
-        <div className="w-64 bg-white shadow-sm border-r border-gray-200 min-h-screen">
-          <div className="p-6">
+    <div className="h-screen bg-gray-50 flex flex-col overflow-hidden pt-16">
+      <div className="flex flex-1 w-full relative overflow-hidden">
+        <aside className="w-64 bg-white border-r border-gray-200 fixed top-16 left-0 bottom-0 z-30 overflow-y-auto shadow-sm">
+          {/* Cabecera del Sidebar */}
+          <div className="px-6 py-5 border-b border-gray-100">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-emerald-500 rounded-lg flex items-center justify-center">
-                <Building2 className="w-6 h-6 text-white" />
+              <div className="w-9 h-9 bg-emerald-100 rounded-lg flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-emerald-600" />
               </div>
               <div>
-                <h2 className="font-semibold text-gray-900">Eventum</h2>
-                <p className="text-sm text-gray-500">Perfil de Propietario</p>
+                <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider">Panel Propietario</h2>
+                <p className="text-[10px] text-gray-500 font-medium">EVENTUM MANAGEMENT</p>
               </div>
             </div>
           </div>
@@ -321,35 +334,43 @@ const OwnerDashboard = ({ user }) => {
           </div>
 
           {/* Navegación */}
-          <nav className="mt-6">
+          <nav className="p-4 space-y-1">
             {menuItems.map((item) => {
               const Icon = item.icon;
+              const isActive = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center space-x-3 px-6 py-3 text-left transition-colors ${activeTab === item.id
-                      ? 'bg-emerald-50 border-r-2 border-emerald-500 text-emerald-700'
+                  className={`w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                    isActive
+                      ? 'bg-emerald-50 text-emerald-700 shadow-sm'
                       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                    }`}
+                  }`}
                 >
-                  <Icon className="w-5 h-5" />
-                  <span className="font-medium">{item.label}</span>
+                  <Icon className={`w-5 h-5 ${isActive ? 'text-emerald-600' : 'text-gray-400'}`} />
+                  <span>{item.label}</span>
                   {item.id === 'mensajes' && (
-                    <span className="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1">2</span>
+                    <span className="ml-auto bg-red-500 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                      2
+                    </span>
                   )}
                 </button>
               );
             })}
           </nav>
-        </div>
-
-        {/* Contenido principal */}
-        <div className="flex-1 p-8 overflow-hidden flex flex-col">
-          <div className="h-full flex-1 min-h-0">
-            {renderContent()}
+        </aside>
+ 
+        {/* Contenido principal con margen del sidebar */}
+        <main className="flex-1 ml-64 overflow-y-auto bg-gray-50">
+          <div className="p-8 pb-10">
+            <div className="animate-in fade-in duration-500">
+              {renderContent()}
+            </div>
+            {/* Espaciador final para que no quede pegado abajo */}
+            <div className="h-20 w-full"></div>
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

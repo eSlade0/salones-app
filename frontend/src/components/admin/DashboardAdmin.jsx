@@ -15,6 +15,9 @@ import {
   Loader2
 } from 'lucide-react';
 import { adminApi } from '../../api/adminApi.js';
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
+} from 'recharts';
 
 
 const DashboardAdmin = ({ user }) => {
@@ -349,7 +352,7 @@ const DashboardAdmin = ({ user }) => {
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900">Tendencia de Reservas</h3>
           <div className="flex space-x-2">
-            {[3, 6, 12].map((periodo) => (
+            {[1, 3, 6, 12].map((periodo) => (
               <button
                 key={periodo}
                 onClick={() => setPeriodoSeleccionado(periodo)}
@@ -358,40 +361,56 @@ const DashboardAdmin = ({ user }) => {
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
               >
-                {periodo === 12 ? '1 Año' : `${periodo} Meses`}
+                {periodo === 12 ? '1 Año' : periodo === 1 ? 'Este Mes' : `${periodo} Meses`}
               </button>
             ))}
           </div>
         </div>
 
         {loadingTendencia ? (
-          <div className="h-64 flex items-center justify-center">
+          <div className="h-72 flex items-center justify-center">
             <Loader2 className="w-8 h-8 text-purple-600 animate-spin" />
           </div>
         ) : (
-          <div className="flex items-end justify-between h-64 space-x-4">
+          <div className="h-72 w-full">
             {tendenciaReservas.length > 0 ? (
-              tendenciaReservas.map((item, index) => {
-                const maxTotal = Math.max(...tendenciaReservas.map(t => t.total), 1);
-                const heightPercentage = (item.total / maxTotal) * 100;
-                const displayHeight = Math.max(heightPercentage, 5); // Minimum 5% height
-
-                return (
-                  <div key={index} className="flex-1 flex flex-col items-center group relative">
-                    <div
-                      className="w-full bg-gradient-to-t from-purple-500 to-purple-400 rounded-t-lg hover:from-purple-600 hover:to-purple-500 transition-all cursor-pointer relative"
-                      style={{ height: `${displayHeight}%` }}
-                    >
-                      <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
-                        {item.total} reservas
-                      </div>
-                    </div>
-                    <p className="text-xs text-gray-600 mt-2 font-medium truncate w-full text-center" title={`${item.mes} ${item.año}`}>
-                      {item.mes}
-                    </p>
-                  </div>
-                );
-              })
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={tendenciaReservas} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
+                  <XAxis 
+                    dataKey="mes" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fill: '#6b7280', fontSize: 12 }} 
+                    dy={10}
+                  />
+                  <YAxis 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fill: '#6b7280', fontSize: 12 }} 
+                  />
+                  <Tooltip 
+                    cursor={{ fill: '#f9fafb' }}
+                    contentStyle={{ 
+                      borderRadius: '12px', 
+                      border: 'none', 
+                      boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
+                      fontSize: '12px'
+                    }}
+                  />
+                  <Bar 
+                    dataKey="total" 
+                    fill="#8b5cf6" 
+                    radius={[6, 6, 0, 0]} 
+                    barSize={32}
+                    name="Reservas"
+                  >
+                    {tendenciaReservas.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={index === tendenciaReservas.length - 1 ? '#7c3aed' : '#8b5cf6'} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
             ) : (
               <div className="w-full flex items-center justify-center text-gray-400 h-full">
                 No hay datos disponibles
