@@ -33,12 +33,12 @@ const config = {
 // 🔹 FUNCIÓN HELPER PARA FORMATEAR FECHAS
 const formatearFechaEmail = (fecha) => {
   if (!fecha) return 'Fecha no disponible';
-  
+
   try {
     const fechaStr = fecha.toString().split('T')[0];
     const [year, month, day] = fechaStr.split('-');
     const fechaObj = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-    
+
     return fechaObj.toLocaleDateString('es-AR', {
       weekday: 'long',
       year: 'numeric',
@@ -789,7 +789,7 @@ export const enviarEmailCambiosRequeridos = async ({ email, nombrePropietario, n
 
 export const enviarEmailNuevaSolicitud = async ({ emailsAdmins, nombreSalon, nombrePropietario, salonId }) => {
   const asunto = '🆕 Nueva solicitud de salón pendiente de aprobación';
-  
+
   const html = `
     <!DOCTYPE html>
     <html>
@@ -860,6 +860,185 @@ export const enviarEmailNuevaSolicitud = async ({ emailsAdmins, nombreSalon, nom
   }
 };
 
+
+
+/**
+ * Enviar email de advertencia por reporte
+ */
+export const enviarEmailAdvertencia = async ({ email, nombreUsuario, motivo, detalles }) => {
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+        .warning-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>⚠️ Advertencia de Comportamiento</h1>
+        </div>
+        <div class="content">
+          <p>Hola <strong>${nombreUsuario}</strong>,</p>
+          
+          <p>Te contactamos porque hemos recibido reportes sobre tu actividad reciente en la plataforma.</p>
+          
+          <div class="warning-box">
+            <strong>Motivo:</strong> ${motivo}<br>
+            <strong>Detalles:</strong> <p>${detalles || 'Comportamiento inapropiado en chats.'}</p>
+          </div>
+          
+          <p>Por favor, revisa nuestras normas de comunidad. Continuar con este comportamiento podría resultar en la suspensión de tu cuenta.</p>
+          
+          <p>Si crees que esto es un error, por favor contáctanos.</p>
+          
+          <p>Saludos,<br><strong>Equipo de Moderación</strong></p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const mailOptions = {
+    from: `"${config.email.fromName}" <${config.email.from}>`,
+    to: email,
+    subject: `⚠️ Advertencia: ${motivo}`,
+    html: htmlContent
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log('✅ Email de advertencia enviado:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('❌ Error al enviar email de advertencia:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
+ * Enviar email de suspensión de cuenta
+ */
+export const enviarEmailSuspension = async ({ email, nombreUsuario, motivo, tipo, duracion }) => {
+  const isPermanent = tipo === 'permanente';
+  const titulo = isPermanent ? '⛔ Cuenta Suspendida Permanentemente' : '⏸️ Cuenta Suspendida Temporalmente';
+  const color = isPermanent ? '#ef4444' : '#f59e0b';
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, ${color} 0%, ${isPermanent ? '#b91c1c' : '#d97706'} 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+        .alert-box { background: ${isPermanent ? '#fef2f2' : '#fffbeb'}; border-left: 4px solid ${color}; padding: 15px; margin: 20px 0; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>${titulo}</h1>
+        </div>
+        <div class="content">
+          <p>Hola <strong>${nombreUsuario}</strong>,</p>
+          
+          <p>Tu cuenta ha sido suspendida debido a violaciones repetidas o graves de nuestras normas.</p>
+          
+          <div class="alert-box">
+            <strong>Motivo:</strong> ${motivo}<br>
+            ${!isPermanent ? `<strong>Duración:</strong> ${duracion || '7 días'}` : ''}
+          </div>
+          
+          <p>Si consideras que esta decisión es injusta, puedes apelar respondiendo a este correo.</p>
+          
+          <p>Saludos,<br><strong>Equipo de Seguridad</strong></p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const mailOptions = {
+    from: `"${config.email.fromName}" <${config.email.from}>`,
+    to: email,
+    subject: `${titulo}`,
+    html: htmlContent
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log('✅ Email de suspensión enviado:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('❌ Error al enviar email de suspensión:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
+ * Enviar email de resolución de reporte (al reportante)
+ */
+export const enviarEmailResolucionReporte = async ({ email, nombreUsuario, reporteId, resolucion }) => {
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+        .info-box { background: #ecfdf5; border-left: 4px solid #10b981; padding: 15px; margin: 20px 0; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>✅ Reporte Resuelto</h1>
+        </div>
+        <div class="content">
+          <p>Hola <strong>${nombreUsuario}</strong>,</p>
+          
+          <p>Te informamos que hemos revisado tu reporte #${reporteId}.</p>
+          
+          <div class="info-box">
+            <strong>Resolución:</strong>
+            <p>${resolucion}</p>
+          </div>
+          
+          <p>Gracias por ayudarnos a mantener segura nuestra comunidad.</p>
+          
+          <p>Saludos,<br><strong>Equipo de Moderación</strong></p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const mailOptions = {
+    from: `"${config.email.fromName}" <${config.email.from}>`,
+    to: email,
+    subject: `Actualización sobre tu reporte #${reporteId}`,
+    html: htmlContent
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log('✅ Email de resolución enviado:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('❌ Error al enviar email de resolución:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 // Export default con TODAS las funciones
 export default {
   enviarEmailNuevaReserva,
@@ -868,5 +1047,8 @@ export default {
   enviarEmailAprobacionSalon,
   enviarEmailRechazoSalon,
   enviarEmailCambiosRequeridos,
-  enviarEmailNuevaSolicitud
+  enviarEmailNuevaSolicitud,
+  enviarEmailAdvertencia,
+  enviarEmailSuspension,
+  enviarEmailResolucionReporte
 };

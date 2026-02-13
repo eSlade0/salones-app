@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import { pool } from "../db.js";
 
 export class AuthService {
-  
+
   // Verificar si el email ya existe
   static async checkEmailExists(email) {
     const result = await pool.query(
@@ -61,7 +61,7 @@ export class AuthService {
   // Crear usuario propietario (rol_id = 2) + registro en tabla propietarios
   static async createPropietario(userData, archivos) {
     const client = await pool.connect();
-    
+
     try {
       await client.query('BEGIN');
 
@@ -137,6 +137,18 @@ export class AuthService {
   static async updateLastLogin(usuario_id) {
     await pool.query(
       "UPDATE usuarios SET last_login = NOW(), updated_at = NOW() WHERE usuario_id = $1",
+      [usuario_id]
+    );
+  }
+
+  // Reactivar usuario (limpiar suspensión)
+  static async reactivateUser(usuario_id) {
+    await pool.query(
+      `UPDATE usuarios 
+       SET estado = 'activo', 
+           suspension_end_date = NULL, 
+           suspension_reason = NULL 
+       WHERE usuario_id = $1`,
       [usuario_id]
     );
   }

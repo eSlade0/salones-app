@@ -77,6 +77,32 @@ export default function LoginForm() {
 
       // Verificar si hay error
       if (data.error) {
+        if (data.error === "Cuenta suspendida") {
+          Swal.fire({
+            icon: 'error',
+            title: 'Cuenta Suspendida',
+            html: `
+              <div class="text-left">
+                <p class="mb-2">Tu cuenta ha sido suspendida por violar nuestros términos.</p>
+                <p class="mb-1"><strong>Razón:</strong> ${data.reason || 'No especificada'}</p>
+                <p><strong>Disponible nuevamente:</strong> ${
+                  data.endDate === 'permanente' 
+                    ? '<span class="text-red-600 font-bold">Nunca (Suspensión Permanente)</span>' 
+                    : new Date(data.endDate).toLocaleDateString() + ' ' + new Date(data.endDate).toLocaleTimeString()
+                }</p>
+              </div>
+            `,
+            confirmButtonText: 'Entendido',
+            customClass: {
+              popup: 'rounded-2xl',
+              confirmButton: 'bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 transition-colors font-semibold shadow-md'
+            },
+            buttonsStyling: false,
+          });
+          setLoading(false);
+          return;
+        }
+
         const backendErrors = {};
         
         if (data.error.includes("Usuario") || data.error.includes("email")) {

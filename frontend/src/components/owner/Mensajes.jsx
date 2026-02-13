@@ -50,6 +50,7 @@ import { mensajesApi } from '../../api/mensajesApi.js';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useToast } from '../../hooks/useToast.js';
 import Toast from '../Toast.jsx';
+import ReportModal from '../ReportModal.jsx';
 
 const Mensajes = ({ user: propUser }) => {
   const { user } = useAuth();
@@ -61,6 +62,7 @@ const Mensajes = ({ user: propUser }) => {
   const [menuAbierto, setMenuAbierto] = useState(null);
   const [modalImagen, setModalImagen] = useState(null);
   const [modalInfo, setModalInfo] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [notificaciones, setNotificaciones] = useState(true);
   const [escribiendo, setEscribiendo] = useState(false);
   const [mensajeSeleccionado, setMensajeSeleccionado] = useState(null);
@@ -548,7 +550,7 @@ const Mensajes = ({ user: propUser }) => {
           e.stopPropagation();
           setMenuAbierto(menuAbierto === conv.id ? null : conv.id);
         }}
-        className="absolute top-2 right-2 p-1 opacity-0 group-hover:opacity-100 hover:bg-gray-200 rounded transition-all"
+        className="absolute top-2 right-2 p-1 hover:bg-gray-200 rounded transition-all text-gray-500"
       >
         <MoreVertical className="w-4 h-4" />
       </button>
@@ -599,6 +601,17 @@ const Mensajes = ({ user: propUser }) => {
         <button className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center space-x-3 text-red-600 transition-colors">
           <Trash2 className="w-4 h-4" />
           <span className="font-medium">Eliminar chat</span>
+        </button>
+        <button 
+          onClick={() => {
+            setChatSeleccionado(conversacion);
+            setShowReportModal(true);
+            setMenuAbierto(null);
+          }}
+          className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center space-x-3 text-orange-600 transition-colors"
+        >
+          <AlertCircle className="w-4 h-4" />
+          <span className="font-medium">Reportar usuario</span>
         </button>
       </div>
     </div>
@@ -1067,6 +1080,16 @@ const Mensajes = ({ user: propUser }) => {
           type={toast.type}
           onClose={hideToast}
           duration={toast.duration || 3000}
+        />
+      )}
+      {chatSeleccionado && (
+        <ReportModal
+          isOpen={showReportModal}
+          onClose={() => setShowReportModal(false)}
+          conversacionId={chatSeleccionado.id}
+          reportadoId={chatSeleccionado.cliente_id}
+          mensajes={chatSeleccionado.mensajes} // Pasar mensajes para selección
+          tipoUsuario="cliente"
         />
       )}
     </div>

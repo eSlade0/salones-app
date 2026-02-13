@@ -1,4 +1,8 @@
 import React, { useState } from 'react';
+import { reportesApi } from '../../api/reportesApi';
+import { mensajesApi } from '../../api/mensajesApi';
+import { useToast } from '../../hooks/useToast';
+import { useAuth } from '../../contexts/AuthContext';
 import { 
   MessageSquare,
   Flag,
@@ -19,6 +23,7 @@ import {
 } from 'lucide-react';
 
 const ModeracionAdmin = ({ user }) => {
+  const { showToast } = useToast();
   const [selectedReporte, setSelectedReporte] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [showConversacionModal, setShowConversacionModal] = useState(false);
@@ -26,140 +31,86 @@ const ModeracionAdmin = ({ user }) => {
   const [filterStatus, setFilterStatus] = useState('pendiente');
   const [accionSeleccionada, setAccionSeleccionada] = useState('');
   const [notasAccion, setNotasAccion] = useState('');
+  const [reportes, setReportes] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [conversacionData, setConversacionData] = useState(null);
 
-  // Datos simulados de reportes
-  const reportes = [
-    {
-      id: 1,
-      reportante: "María González",
-      reportanteId: 1,
-      reportanteEmail: "maria@email.com",
-      reportado: "Carlos Ruiz",
-      reportadoId: 2,
-      reportadoEmail: "carlos@email.com",
-      tipoReportado: "propietario",
-      motivo: "Lenguaje inapropiado",
-      descripcion: "El propietario usó lenguaje ofensivo durante la negociación del precio del salón. Me sentí intimidada y creo que esto va contra las políticas de la plataforma.",
-      fecha: "2024-12-15T14:30:00",
-      estado: "pendiente",
-      prioridad: "alta",
-      conversacionId: "conv_123",
-      mensajesReportados: 3,
-      evidencia: ["Captura 1", "Captura 2"]
-    },
-    {
-      id: 2,
-      reportante: "Laura Díaz",
-      reportanteId: 5,
-      reportanteEmail: "laura@email.com",
-      reportado: "Pedro Sánchez",
-      reportadoId: 10,
-      reportadoEmail: "pedro@email.com",
-      tipoReportado: "cliente",
-      motivo: "Spam",
-      descripcion: "El usuario envía mensajes repetitivos sin sentido y no relacionados con el servicio. Parece ser un bot o alguien intentando molestar.",
-      fecha: "2024-12-14T10:15:00",
-      estado: "en_revision",
-      prioridad: "media",
-      conversacionId: "conv_456",
-      mensajesReportados: 8,
-      evidencia: []
-    },
-    {
-      id: 3,
-      reportante: "Ana Martín",
-      reportanteId: 3,
-      reportanteEmail: "ana@email.com",
-      reportado: "Juan Pérez",
-      reportadoId: 15,
-      reportadoEmail: "juan@email.com",
-      tipoReportado: "propietario",
-      motivo: "Información engañosa",
-      descripcion: "El propietario prometió servicios que no están disponibles en el salón. Las fotos no coinciden con la realidad.",
-      fecha: "2024-12-13T16:45:00",
-      estado: "resuelto",
-      prioridad: "alta",
-      conversacionId: "conv_789",
-      mensajesReportados: 5,
-      resolucion: "Se suspendió temporalmente al propietario y se le solicitó actualizar la información del salón",
-      fechaResolucion: "2024-12-14T10:00:00",
-      accionTomada: "suspension_temporal",
-      evidencia: ["Foto falsa 1", "Foto falsa 2"]
-    },
-    {
-      id: 4,
-      reportante: "Roberto García",
-      reportanteId: 20,
-      reportanteEmail: "roberto@email.com",
-      reportado: "Sofía López",
-      reportadoId: 25,
-      reportadoEmail: "sofia@email.com",
-      tipoReportado: "cliente",
-      motivo: "Acoso",
-      descripcion: "La usuaria envía mensajes inapropiados con contenido de acoso después de que le informé que el salón no estaba disponible.",
-      fecha: "2024-12-15T09:20:00",
-      estado: "pendiente",
-      prioridad: "alta",
-      conversacionId: "conv_101",
-      mensajesReportados: 6,
-      evidencia: ["Mensajes inapropiados"]
+  React.useEffect(() => {
+    cargarReportes();
+  }, []);
+
+  const parsearReporte = (descripcion) => {
+    if (!descripcion) return { contexto: '', mensajes: [], tieneMensajes: false };
+
+    const separador = '--- MENSAJES REPORTADOS ---';
+    const partes = descripcion.split(separador);
+    
+    if (partes.length > 1) {
+      const contexto = partes[0].trim();
+      const mensajesRaw = partes[1].trim();
+      // Filtrar líneas vacías usando regex para saltos de línea
+      const mensajes = mensajesRaw.split(/\r?\n/).filter(m => m.trim().length > 0);
+      return { contexto, mensajes, tieneMensajes: true };
     }
-  ];
+    
+    return { contexto: descripcion, mensajes: [], tieneMensajes: false };
+  };
 
-  // Conversaciones simuladas
-  const conversaciones = {
-    conv_123: {
-      id: "conv_123",
-      participantes: ["María González", "Carlos Ruiz"],
-      mensajes: [
-        { id: 1, usuario: "María González", texto: "Hola, quisiera reservar para el 20 de diciembre", fecha: "14:25", tipo: "normal" },
-        { id: 2, usuario: "Carlos Ruiz", texto: "Hola María, claro que sí. ¿Para cuántas personas?", fecha: "14:26", tipo: "normal" },
-        { id: 3, usuario: "María González", texto: "Para 80 personas aproximadamente. ¿Cuál sería el precio?", fecha: "14:28", tipo: "normal" },
-        { id: 4, usuario: "Carlos Ruiz", texto: "El precio base es $3500 pero como veo que sos medio exigente te lo dejo en $4000", fecha: "14:30", tipo: "reportado", flagged: true },
-        { id: 5, usuario: "María González", texto: "Disculpe, no entiendo por qué sube el precio", fecha: "14:31", tipo: "normal" },
-        { id: 6, usuario: "Carlos Ruiz", texto: "Porque la gente como vos siempre reclama todo", fecha: "14:32", tipo: "reportado", flagged: true },
-        { id: 7, usuario: "María González", texto: "Me parece una falta de respeto", fecha: "14:33", tipo: "normal" }
-      ]
-    },
-    conv_456: {
-      id: "conv_456",
-      participantes: ["Laura Díaz", "Pedro Sánchez"],
-      mensajes: [
-        { id: 1, usuario: "Pedro Sánchez", texto: "Hola hola hola", fecha: "10:10", tipo: "reportado", flagged: true },
-        { id: 2, usuario: "Laura Díaz", texto: "Hola, ¿en qué puedo ayudarte?", fecha: "10:12", tipo: "normal" },
-        { id: 3, usuario: "Pedro Sánchez", texto: "Reserva reserva reserva", fecha: "10:13", tipo: "reportado", flagged: true },
-        { id: 4, usuario: "Laura Díaz", texto: "Por favor, necesito que seas más específico", fecha: "10:15", tipo: "normal" },
-        { id: 5, usuario: "Pedro Sánchez", texto: "Si si si si si", fecha: "10:16", tipo: "reportado", flagged: true },
-        { id: 6, usuario: "Pedro Sánchez", texto: "Cuando cuando cuando", fecha: "10:17", tipo: "reportado", flagged: true },
-        { id: 7, usuario: "Laura Díaz", texto: "Si no me explicas qué necesitas, no puedo ayudarte", fecha: "10:18", tipo: "normal" },
-        { id: 8, usuario: "Pedro Sánchez", texto: "Jajajaja jajaja", fecha: "10:19", tipo: "reportado", flagged: true }
-      ]
-    },
-    conv_789: {
-      id: "conv_789",
-      participantes: ["Ana Martín", "Juan Pérez"],
-      mensajes: [
-        { id: 1, usuario: "Ana Martín", texto: "Hola, vi su salón y me interesa", fecha: "16:40", tipo: "normal" },
-        { id: 2, usuario: "Juan Pérez", texto: "Perfecto! Tenemos todo incluido: DJ, catering, decoración premium", fecha: "16:41", tipo: "reportado", flagged: true },
-        { id: 3, usuario: "Ana Martín", texto: "Excelente! ¿El DJ está incluido en el precio base?", fecha: "16:43", tipo: "normal" },
-        { id: 4, usuario: "Juan Pérez", texto: "Sí, todo incluido. Las fotos que ves son del último evento", fecha: "16:44", tipo: "reportado", flagged: true },
-        { id: 5, usuario: "Ana Martín", texto: "Perfecto, voy a reservar entonces", fecha: "16:45", tipo: "normal" }
-      ]
-    },
-    conv_101: {
-      id: "conv_101",
-      participantes: ["Roberto García", "Sofía López"],
-      mensajes: [
-        { id: 1, usuario: "Sofía López", texto: "Hola! Me interesa tu salón para febrero", fecha: "09:15", tipo: "normal" },
-        { id: 2, usuario: "Roberto García", texto: "Hola Sofía, lamentablemente febrero está completo", fecha: "09:17", tipo: "normal" },
-        { id: 3, usuario: "Sofía López", texto: "Pero yo sé que puedes hacer una excepción para mí", fecha: "09:18", tipo: "reportado", flagged: true },
-        { id: 4, usuario: "Roberto García", texto: "Lo siento, no puedo cancelar reservas confirmadas", fecha: "09:20", tipo: "normal" },
-        { id: 5, usuario: "Sofía López", texto: "Sos muy lindo, seguro podemos arreglar algo más personal", fecha: "09:21", tipo: "reportado", flagged: true },
-        { id: 6, usuario: "Roberto García", texto: "Por favor, mantengamos esto profesional", fecha: "09:22", tipo: "normal" },
-        { id: 7, usuario: "Sofía López", texto: "Dale, no seas así, te puedo mandar fotos mías", fecha: "09:23", tipo: "reportado", flagged: true }
-      ]
+  const cargarReportes = async () => {
+    try {
+      setLoading(true);
+      const data = await reportesApi.obtenerReportes();
+      
+      const reportesFormateados = data.map(r => {
+        // Calcular conteo de mensajes basado en la descripción
+        let count = 0;
+        if (r.descripcion && r.descripcion.includes('--- MENSAJES REPORTADOS ---')) {
+           const partes = r.descripcion.split('--- MENSAJES REPORTADOS ---');
+           if (partes[1]) {
+             const contenidoMensajes = partes[1].trim();
+             // Usar regex para soportar diferentes saltos de línea y filtrar líneas vacías
+             const lineas = contenidoMensajes.split(/\r?\n/).filter(m => m.trim().length > 0);
+             count = lineas.length;
+           }
+        }
+
+        return {
+          ...r,
+          fecha: r.created_at,
+          mensajesReportados: count
+        };
+      });
+      setReportes(reportesFormateados);
+    } catch (error) {
+      console.error('Error al cargar reportes:', error);
+      showToast('Error al cargar los reportes', 'error');
+    } finally {
+      setLoading(false);
     }
   };
+
+  const cargarConversacion = async (conversacionId) => {
+    try {
+      const msgs = await mensajesApi.obtenerMensajes(conversacionId);
+      setConversacionData({
+        id: conversacionId,
+        mensajes: msgs.map(m => ({
+          id: m.id,
+          usuario: `${m.remitente_nombre || ''} ${m.remitente_apellido || ''}`.trim(),
+          texto: m.mensaje,
+          fecha: new Date(m.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+          flagged: false, 
+          tipo: 'normal'
+        })),
+        participantes: [] 
+      });
+    } catch (error) {
+       console.error('Error al cargar conversación:', error);
+       showToast('No se pudo cargar la conversación completa', 'error');
+       setConversacionData(null);
+    }
+  };
+
 
   const reportesFiltrados = reportes.filter(r => 
     filterStatus === 'todos' || r.estado === filterStatus
@@ -173,23 +124,46 @@ const ModeracionAdmin = ({ user }) => {
     prioridadAlta: reportes.filter(r => r.prioridad === 'alta' && r.estado !== 'resuelto').length
   };
 
-  const handleResolverReporte = () => {
+  const handleResolverReporte = async () => {
     if (!accionSeleccionada) {
-      alert('Debes seleccionar una acción');
+      showToast('Debes seleccionar una acción', 'error');
       return;
     }
-    console.log('Resolviendo reporte:', selectedReporte.id, accionSeleccionada, notasAccion);
-    alert('Reporte resuelto exitosamente');
-    setShowModal(false);
-    setAccionSeleccionada('');
-    setNotasAccion('');
+    
+    try {
+      await reportesApi.resolverReporte(selectedReporte.id, {
+        estado: 'resuelto',
+        resolucion: notasAccion || accionSeleccionada,
+        accion_tomada: accionSeleccionada
+      });
+      
+      showToast('Reporte resuelto exitosamente', 'success');
+      setShowModal(false);
+      setAccionSeleccionada('');
+      setNotasAccion('');
+      cargarReportes(); 
+    } catch (error) {
+      console.error('Error al resolver reporte:', error);
+      showToast('Error al resolver el reporte', 'error');
+    }
   };
 
-  const handleRechazarReporte = () => {
+  const handleRechazarReporte = async () => {
     if (window.confirm('¿Estás seguro de rechazar este reporte? Esto indicará que no se encontró evidencia de violación.')) {
-      console.log('Rechazando reporte:', selectedReporte.id);
-      alert('Reporte rechazado');
-      setShowModal(false);
+      try {
+        await reportesApi.resolverReporte(selectedReporte.id, {
+          estado: 'resuelto', 
+          resolucion: 'Reporte rechazado: Sin evidencia suficiente',
+          accion_tomada: 'sin_accion'
+        });
+        
+        showToast('Reporte rechazado', 'success');
+        setShowModal(false);
+        cargarReportes();
+      } catch (error) {
+        console.error('Error al rechazar reporte:', error);
+        showToast('Error al rechazar el reporte', 'error');
+      }
     }
   };
 
@@ -198,9 +172,10 @@ const ModeracionAdmin = ({ user }) => {
   };
 
   const exportarConversacion = () => {
-    const conv = conversaciones[selectedConversacion];
+    const conv =conversacionData;
+    if (!conv) return;
     const texto = conv.mensajes.map(m => 
-      `[${m.fecha}] ${m.usuario}: ${m.texto}${m.flagged ? ' [REPORTADO]' : ''}`
+      `[${m.fecha}] ${m.usuario}: ${m.texto}`
     ).join('\n');
     
     const blob = new Blob([texto], { type: 'text/plain' });
@@ -211,9 +186,11 @@ const ModeracionAdmin = ({ user }) => {
     a.click();
   };
 
-  // Modal de detalles del reporte
-  const ModalDetallesReporte = () => {
+  // Render del modal de detalles del reporte
+  const renderModalDetallesReporte = () => {
     if (!selectedReporte) return null;
+
+    const { contexto, mensajes, tieneMensajes } = parsearReporte(selectedReporte.descripcion);
 
     return (
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -232,6 +209,7 @@ const ModeracionAdmin = ({ user }) => {
                   setNotasAccion('');
                 }}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Cerrar"
               >
                 <X className="w-6 h-6" />
               </button>
@@ -264,16 +242,20 @@ const ModeracionAdmin = ({ user }) => {
                 <h3 className="font-semibold text-gray-900 mb-3">Reportante</h3>
                 <div className="space-y-2 text-sm">
                   <p className="font-medium text-gray-900">{selectedReporte.reportante}</p>
-                  <p className="text-gray-600">{selectedReporte.reportanteEmail}</p>
-                  <p className="text-xs text-gray-500">ID: {selectedReporte.reportanteId}</p>
+                  <p className="text-gray-600">{selectedReporte.reportante_email}</p>
+                  <p className="text-xs text-gray-500">
+                    Tipo: {selectedReporte.tipoReportante === 'propietario' ? 'Propietario' : 'Cliente'}
+                  </p>
                 </div>
               </div>
 
               <div className="bg-orange-50 rounded-xl p-4">
                 <h3 className="font-semibold text-gray-900 mb-3">Reportado</h3>
                 <div className="space-y-2 text-sm">
-                  <p className="font-medium text-gray-900">{selectedReporte.reportado}</p>
-                  <p className="text-gray-600">{selectedReporte.reportadoEmail}</p>
+                  <p className="font-medium text-gray-900">
+                    {selectedReporte.reportado || 'Usuario Desconocido / Eliminado'}
+                  </p>
+                  <p className="text-gray-600">{selectedReporte.reportado_email}</p>
                   <p className="text-xs text-gray-500">
                     Tipo: {selectedReporte.tipoReportado === 'propietario' ? 'Propietario' : 'Cliente'}
                   </p>
@@ -282,16 +264,36 @@ const ModeracionAdmin = ({ user }) => {
             </div>
 
             {/* Motivo y descripción */}
-            <div className="bg-gray-50 rounded-xl p-4">
+            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
               <h3 className="font-semibold text-gray-900 mb-2 flex items-center">
                 <AlertTriangle className="w-5 h-5 mr-2 text-orange-600" />
                 Motivo: {selectedReporte.motivo}
               </h3>
-              <p className="text-gray-700 text-sm leading-relaxed">{selectedReporte.descripcion}</p>
+              
+              <div className="mt-3">
+                 <p className="text-sm font-semibold text-gray-700 mb-1">Descripción del problema:</p>
+                 <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{contexto}</p>
+              </div>
+
+              {tieneMensajes && (
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                   <h4 className="text-xs font-bold text-gray-500 uppercase mb-3 flex items-center">
+                     <MessageSquare className="w-4 h-4 mr-1" />
+                     Mensajes Reportados
+                   </h4>
+                   <div className="space-y-2 max-h-60 overflow-y-auto bg-white rounded-lg border border-gray-200 p-2">
+                     {mensajes.map((msg, i) => (
+                       <div key={i} className="p-3 rounded bg-gray-50 border border-gray-100 text-sm">
+                         <p className="text-gray-800 whitespace-pre-wrap leading-snug">{msg}</p>
+                       </div>
+                     ))}
+                   </div>
+                </div>
+              )}
             </div>
 
             {/* Información adicional */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="bg-blue-50 rounded-lg p-3">
                 <p className="text-xs text-gray-600 mb-1">Fecha del reporte</p>
                 <p className="text-sm font-semibold text-gray-900">
@@ -304,25 +306,20 @@ const ModeracionAdmin = ({ user }) => {
                   {selectedReporte.mensajesReportados}
                 </p>
               </div>
-              <div className="bg-emerald-50 rounded-lg p-3">
-                <p className="text-xs text-gray-600 mb-1">Evidencia adjunta</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {selectedReporte.evidencia.length} archivo(s)
-                </p>
-              </div>
             </div>
 
             {/* Conversación */}
             <div className="border-t border-gray-200 pt-4">
               <button
                 onClick={() => {
-                  setSelectedConversacion(selectedReporte.conversacionId);
+                  setSelectedConversacion(selectedReporte.conversacion_id);
+                  cargarConversacion(selectedReporte.conversacion_id);
                   setShowConversacionModal(true);
                 }}
                 className="w-full bg-purple-100 text-purple-700 px-4 py-3 rounded-lg hover:bg-purple-200 transition-colors flex items-center justify-center font-medium"
               >
                 <MessageSquare className="w-5 h-5 mr-2" />
-                Ver conversación completa
+                Ver conversación completa en contexto
               </button>
             </div>
 
@@ -335,7 +332,7 @@ const ModeracionAdmin = ({ user }) => {
                 </h3>
                 <p className="text-sm text-green-800 mb-2">{selectedReporte.resolucion}</p>
                 <p className="text-xs text-green-700">
-                  Fecha: {new Date(selectedReporte.fechaResolucion).toLocaleString()}
+                  Fecha: {new Date(selectedReporte.fechaResolucion || selectedReporte.updated_at).toLocaleString()}
                 </p>
                 <p className="text-xs text-green-700">
                   Acción: {selectedReporte.accionTomada}
@@ -418,10 +415,11 @@ const ModeracionAdmin = ({ user }) => {
     );
   };
 
-  // Modal de conversación
-  const ModalConversacion = () => {
-    if (!selectedConversacion) return null;
-    const conv = conversaciones[selectedConversacion];
+
+  // Render del modal de conversación
+  const renderModalConversacion = () => {
+    if (!conversacionData) return null;
+    const conv = conversacionData;
 
     return (
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -430,7 +428,7 @@ const ModeracionAdmin = ({ user }) => {
             <div className="flex justify-between items-center">
               <div>
                 <h2 className="text-2xl font-bold text-gray-900">Conversación</h2>
-                <p className="text-gray-600">{conv.participantes.join(' y ')}</p>
+                <p className="text-gray-600">ID: {conv.id}</p>
               </div>
               <div className="flex items-center space-x-2">
                 <button
@@ -629,12 +627,17 @@ const ModeracionAdmin = ({ user }) => {
                     <div className="bg-red-50 rounded-lg p-3">
                       <p className="text-xs text-gray-600 mb-1">Reportante</p>
                       <p className="text-sm font-semibold text-gray-900">{reporte.reportante}</p>
-                      <p className="text-xs text-gray-500">{reporte.reportanteEmail}</p>
+                      <p className="text-xs text-gray-500">{reporte.reportante_email}</p>
+                      <p className="text-xs text-gray-500">
+                        {reporte.tipoReportante === 'propietario' ? 'Propietario' : 'Cliente'}
+                      </p>
                     </div>
                     <div className="bg-orange-50 rounded-lg p-3">
                       <p className="text-xs text-gray-600 mb-1">Reportado ({reporte.tipoReportado})</p>
-                      <p className="text-sm font-semibold text-gray-900">{reporte.reportado}</p>
-                      <p className="text-xs text-gray-500">{reporte.reportadoEmail}</p>
+                      <p className="text-sm font-semibold text-gray-900">
+                        {reporte.reportado || 'Usuario Desconocido / Eliminado'}
+                      </p>
+                      <p className="text-xs text-gray-500">{reporte.reportado_email}</p>
                     </div>
                   </div>
 
@@ -651,12 +654,7 @@ const ModeracionAdmin = ({ user }) => {
                       <MessageSquare className="w-4 h-4 mr-1 text-gray-400" />
                       <span>{reporte.mensajesReportados} mensajes</span>
                     </div>
-                    {reporte.evidencia.length > 0 && (
-                      <div className="flex items-center">
-                        <FileText className="w-4 h-4 mr-1 text-gray-400" />
-                        <span>{reporte.evidencia.length} evidencias</span>
-                      </div>
-                    )}
+
                   </div>
 
                   {reporte.estado === 'resuelto' && reporte.resolucion && (
@@ -672,7 +670,8 @@ const ModeracionAdmin = ({ user }) => {
               <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-200">
                 <button
                   onClick={() => {
-                    setSelectedConversacion(reporte.conversacionId);
+                    setSelectedConversacion(reporte.conversacion_id);
+                    cargarConversacion(reporte.conversacion_id);
                     setShowConversacionModal(true);
                   }}
                   className="px-4 py-2 text-purple-700 bg-purple-100 border border-purple-200 rounded-lg hover:bg-purple-200 transition-colors flex items-center"
@@ -710,8 +709,8 @@ const ModeracionAdmin = ({ user }) => {
       )}
 
       {/* Modales */}
-      {showModal && <ModalDetallesReporte />}
-      {showConversacionModal && <ModalConversacion />}
+      {showModal && renderModalDetallesReporte()}
+      {showConversacionModal && renderModalConversacion()}
     </div>
   );
 };

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, ChevronLeft, Sparkles, Check, CheckCheck } from 'lucide-react';
+import { MessageCircle, X, Send, ChevronLeft, Sparkles, Check, CheckCheck, AlertTriangle } from 'lucide-react';
 import { mensajesApi } from '../api/mensajesApi';
 import { useAuth } from '../contexts/AuthContext';
 import { useChat } from '../contexts/ChatContext';
+import ReportModal from './ReportModal';
 
 const ChatBubble = () => {
   const { user } = useAuth();
@@ -15,6 +16,7 @@ const ChatBubble = () => {
   const [cargando, setCargando] = useState(false);
   const [cargandoMensajes, setCargandoMensajes] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const mensajesRef = useRef(null);
 
   // Solo mostrar para clientes (no propietarios ni admin)
@@ -374,6 +376,13 @@ const ChatBubble = () => {
                   <p className="text-xs text-gray-500">{chatSeleccionado.propietario_nombre}</p>
                 </div>
               </div>
+              <button
+                onClick={() => setShowReportModal(true)}
+                className="p-2 hover:bg-red-50 text-gray-400 hover:text-red-500 rounded-lg transition-colors"
+                title="Reportar usuario"
+              >
+                <AlertTriangle className="w-4 h-4" />
+              </button>
             </div>
 
             {/* Mensajes con diseño mejorado */}
@@ -455,6 +464,18 @@ const ChatBubble = () => {
           </div>
         )}
       </div>
+
+
+      {chatSeleccionado && (
+        <ReportModal
+          isOpen={showReportModal}
+          onClose={() => setShowReportModal(false)}
+          conversacionId={chatSeleccionado.id}
+          reportadoId={chatSeleccionado.propietario_id} // Necesitamos asegurar que este dato esté disponible
+          mensajes={mensajes} // Pasar mensajes para selección
+          tipoUsuario="propietario"
+        />
+      )}
     </div>
   );
 };

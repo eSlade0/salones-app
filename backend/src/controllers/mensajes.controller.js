@@ -150,7 +150,8 @@ export const obtenerMensajes = async (req, res) => {
 
     const verificarResult = await pool.query(verificarQuery, [conversacion_id, usuarioId]);
 
-    if (verificarResult.rows.length === 0) {
+    // Permitir acceso si es el usuario es participante O si es administrador (rol 1)
+    if (verificarResult.rows.length === 0 && req.user.role !== 1) {
       return res.status(403).json({ error: 'No tienes permisos para esta conversación' });
     }
 

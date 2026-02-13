@@ -17,7 +17,7 @@ async function verifyRecaptcha(token) {
         }
       }
     );
-    
+
     console.log('Respuesta de reCAPTCHA:', response.data);
     return response.data.success;
   } catch (error) {
@@ -30,12 +30,12 @@ async function verifyRecaptcha(token) {
 export const registerUser = async (req, res) => {
   try {
     const { rol_id, tipo, recaptchaToken } = req.body;
-    
+
     // Validaciones comunes
     const { nombre, apellido, email, password } = req.body;
     if (!nombre || !apellido || !email || !password) {
-      return res.status(400).json({ 
-        error: "Campos obligatorios: nombre, apellido, email, password" 
+      return res.status(400).json({
+        error: "Campos obligatorios: nombre, apellido, email, password"
       });
     }
 
@@ -73,11 +73,11 @@ export const registerUser = async (req, res) => {
     if (rol_id == 2 || tipo === 'propietario') {
       // REGISTRO DE PROPIETARIO
       const { cuit, direccion_comercial } = req.body;
-      
+
       // Validaciones específicas de propietario
       if (!cuit || !direccion_comercial) {
-        return res.status(400).json({ 
-          error: "Para propietarios: CUIT y dirección comercial son obligatorios" 
+        return res.status(400).json({
+          error: "Para propietarios: CUIT y dirección comercial son obligatorios"
         });
       }
 
@@ -89,8 +89,8 @@ export const registerUser = async (req, res) => {
 
       // Verificar que se hayan subido las fotos del DNI
       if (!req.files || !req.files.foto_dni_frente || !req.files.foto_dni_dorso) {
-        return res.status(400).json({ 
-          error: "Las fotos del DNI (frente y dorso) son obligatorias para propietarios" 
+        return res.status(400).json({
+          error: "Las fotos del DNI (frente y dorso) son obligatorias para propietarios"
         });
       }
 
@@ -123,10 +123,10 @@ export const registerUser = async (req, res) => {
 
   } catch (error) {
     console.error("Error en registerUser:", error);
-    
+
     // Si hay error y se subieron archivos, podrías eliminarlos aquí
     // (opcional, para limpiar archivos huérfanos)
-    
+
     res.status(500).json({ error: "Error en el servidor" });
   }
 };
@@ -145,8 +145,8 @@ export const loginUser = async (req, res) => {
 
     // Validar campos requeridos
     if (!email || !password) {
-      return res.status(400).json({ 
-        error: "Email y contraseña son requeridos" 
+      return res.status(400).json({
+        error: "Email y contraseña son requeridos"
       });
     }
 
@@ -164,7 +164,7 @@ export const loginUser = async (req, res) => {
         error: "Verificación de reCAPTCHA fallida. Por favor intenta nuevamente."
       });
     }
-    
+
     const user = await AuthService.getUserByEmail(email);
     if (!user) {
       return res.status(400).json({ error: "Usuario no encontrado" });
@@ -173,6 +173,24 @@ export const loginUser = async (req, res) => {
     const validPassword = await bcrypt.compare(password, user.password_hash);
     if (!validPassword) {
       return res.status(400).json({ error: "Contraseña incorrecta" });
+    }
+
+    // Verificar si la cuenta está suspendida
+    if (user.estado === 'suspendido') {
+      const now = new Date();
+      const suspensionEnd = user.suspension_end_date ? new Date(user.suspension_end_date) : null;
+
+      if (suspensionEnd && suspensionEnd < now) {
+        // La suspensión ha expirado, reactivar cuenta
+        await AuthService.reactivateUser(user.usuario_id);
+      } else {
+        // Cuenta sigue suspendida
+        return res.status(403).json({
+          error: "Cuenta suspendida",
+          reason: user.suspension_reason,
+          endDate: user.suspension_end_date ? suspensionEnd.toISOString() : 'permanente'
+        });
+      }
     }
 
     // Actualizar last_login

@@ -38,7 +38,12 @@ export const AuthProvider = ({ children }) => {
       console.log("AuthContext - Respuesta del servidor:", data);
 
       if (!res.ok) {
-        return { error: data.error || "Error al iniciar sesión" };
+        // Return full data to handle specific errors like suspension
+        return { 
+          error: data.error || "Error al iniciar sesión",
+          reason: data.reason,
+          endDate: data.endDate
+        };
       }
 
       // Guardar en estado y localStorage
