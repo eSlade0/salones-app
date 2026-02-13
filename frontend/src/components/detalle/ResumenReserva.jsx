@@ -4,6 +4,8 @@ export default function ResumenReserva({
   horario, 
   precioTotal,
   serviciosAdicionales,
+  availableServices,
+  onToggleService,
   onConfirm, 
   loading, 
   error 
@@ -89,7 +91,50 @@ export default function ResumenReserva({
           )}
         </div>
       </div>
-
+      {/* Selección de Servicios Adicionales */}
+      {availableServices && availableServices.length > 0 && (
+        <div className="bg-white border rounded-lg p-4">
+          <h4 className="font-medium text-gray-800 mb-3">Persinaliza tu experiencia</h4>
+          <p className="text-sm text-gray-600 mb-3">Añade servicios extra a tu reserva:</p>
+          <div className="space-y-2">
+            {availableServices.map(servicio => {
+              const esSeleccionado = (serviciosAdicionales || []).some(s => s.id === servicio.id);
+              return (
+                <label key={servicio.id} className={`flex items-center justify-between cursor-pointer p-3 rounded-lg border transition-all ${
+                  esSeleccionado ? 'bg-emerald-50 border-emerald-500' : 'bg-white border-gray-200 hover:border-emerald-300'
+                }`}>
+                  <div className="flex items-center space-x-3">
+                    <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                      esSeleccionado ? 'bg-emerald-600 border-emerald-600' : 'bg-white border-gray-300'
+                    }`}>
+                      {esSeleccionado && (
+                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </div>
+                    {/* Input oculto pero accesible */}
+                    <input
+                      type="checkbox"
+                      className="hidden"
+                      checked={esSeleccionado}
+                      onChange={() => onToggleService && onToggleService(servicio)}
+                    />
+                    <div>
+                      <p className="font-medium text-gray-900">{servicio.nombre}</p>
+                      {servicio.descripcion && <p className="text-xs text-gray-500">{servicio.descripcion}</p>}
+                    </div>
+                  </div>
+                  <span className={`text-sm font-bold ${esSeleccionado ? 'text-emerald-700' : 'text-gray-500'}`}>
+                    + ${parseFloat(servicio.precio_adicional).toLocaleString('es-AR')}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      
       {/* Resumen de costos */}
       <div className="border rounded-lg p-4">
         <h4 className="font-medium text-gray-800 mb-3">Resumen de costos</h4>

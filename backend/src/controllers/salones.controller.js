@@ -65,6 +65,9 @@ export const getSalonById = async (req, res) => {
     if (!salon) {
       return res.status(404).json({ error: 'Salón no encontrado' });
     }
+    // Registrar visita de forma asíncrona (no bloqueante para la respuesta)
+    salonesService.registrarVisita(req.params.id, req.ip, req.headers['user-agent']);
+
     res.json(salon);
   } catch (error) {
     console.error('Error en getSalonById:', error);

@@ -6,6 +6,7 @@ import SalonForm from '../salon/SalonForm';
 import SalonDetail from '../salon/SalonDetail';
 import ErrorAlert from '../salon/ErrorAlert';
 import { useServicios } from '../../../hooks/useServicios';
+import { serviciosApi } from '../../../api/serviciosApi';
 
 const MiSalon = ({ user }) => {
   const [view, setView] = useState('list'); // 'list', 'create', 'detail', 'edit'
@@ -69,20 +70,7 @@ const MiSalon = ({ user }) => {
       // Si hay servicios seleccionados, guardarlos
       if (servicios && servicios.length > 0) {
         try {
-          const token = localStorage.getItem('token');
-          const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-          const url = apiUrl.endsWith('/api')
-            ? `${apiUrl}/servicios/salon/${newSalonId}`
-            : `${apiUrl}/api/servicios/salon/${newSalonId}`;
-
-          await fetch(url, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ servicios })
-          });
+          await serviciosApi.updateSalonServicios(newSalonId, servicios);
         } catch (error) {
           console.error('Error al guardar servicios:', error);
         }
@@ -98,12 +86,21 @@ const MiSalon = ({ user }) => {
 
   // Actualizar salón existente
   const handleUpdateSalon = async (formData) => {
-    const { etiquetas, ...salonData } = formData;
+    const { etiquetas, servicios, ...salonData } = formData;
     const resultado = await actualizarSalon(salonActual.id, salonData);
 
     if (resultado.success) {
       // Actualizar etiquetas
       await actualizarEtiquetasSalon(salonActual.id, etiquetas);
+
+      // Actualizar servicios (FIX: Ahora guardamos los servicios también al editar)
+      if (servicios) {
+        try {
+          await serviciosApi.updateSalonServicios(salonActual.id, servicios);
+        } catch (error) {
+          console.error('Error al actualizar servicios:', error);
+        }
+      }
 
       // Recargar datos del salón y mostrar detalles
       const salonActualizado = await obtenerSalonPorId(salonActual.id);

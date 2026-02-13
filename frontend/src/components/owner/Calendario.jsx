@@ -441,7 +441,6 @@ const Calendario = ({ user }) => {
       hora_inicio: '',
       hora_fin: '',
       precio_total: '',
-      precio_total: '',
       notas: ''
     });
     setTurnoSeleccionadoId('');

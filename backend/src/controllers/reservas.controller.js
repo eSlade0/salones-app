@@ -15,7 +15,8 @@ export const createReserva = async (req, res) => {
       precio_total,
       horas_extension,
       precio_extension,
-      mensaje
+      mensaje,
+      servicios_adicionales
     } = req.body;
 
     // Validaciones básicas
@@ -106,7 +107,8 @@ export const createReserva = async (req, res) => {
       estado: estadoInicial,
       estado_pago: estadoPago,
       mensaje: mensaje || '',
-      modo_reserva: modoReserva
+      modo_reserva: modoReserva,
+      servicios_adicionales: servicios_adicionales || []
     });
 
     // Mensaje de respuesta según el modo

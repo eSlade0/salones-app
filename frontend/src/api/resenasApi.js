@@ -146,10 +146,10 @@ export const resenasApi = {
 
     if (!response.ok) {
       if (response.status === 401) {
-        return { 
-          puedeResenar: false, 
-          tieneReservaCompletada: false, 
-          yaReseno: false 
+        return {
+          puedeResenar: false,
+          tieneReservaCompletada: false,
+          yaReseno: false
         };
       }
       throw new Error('Error al verificar permisos de reseña');

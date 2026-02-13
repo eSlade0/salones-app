@@ -104,8 +104,8 @@ export const pagosApi = {
    */
   obtenerPublicKey: () => {
     const isDev = import.meta.env.MODE === 'development';
-    return isDev 
-      ? import.meta.env.VITE_MP_PUBLIC_KEY_TEST 
+    return isDev
+      ? import.meta.env.VITE_MP_PUBLIC_KEY_TEST
       : import.meta.env.VITE_MP_PUBLIC_KEY_PROD;
   }
 };

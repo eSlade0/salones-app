@@ -54,6 +54,22 @@ export const estadisticasService = {
           AND ($2::integer IS NULL OR s.id = $2)
           AND DATE_TRUNC('month', r.fecha_evento) = DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')
       ),
+      visitas_actual AS (
+        SELECT COUNT(*) as visitas_mes_actual
+        FROM salon_visitas v
+        INNER JOIN salones s ON v.salon_id = s.id
+        WHERE s.usuario_id = $1
+          AND ($2::integer IS NULL OR s.id = $2)
+          AND DATE_TRUNC('month', v.created_at) = DATE_TRUNC('month', CURRENT_DATE)
+      ),
+      visitas_anterior AS (
+        SELECT COUNT(*) as visitas_mes_anterior
+        FROM salon_visitas v
+        INNER JOIN salones s ON v.salon_id = s.id
+        WHERE s.usuario_id = $1
+          AND ($2::integer IS NULL OR s.id = $2)
+          AND DATE_TRUNC('month', v.created_at) = DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')
+      ),
       totales AS (
         SELECT 
           COUNT(*) as total_reservas,
@@ -69,10 +85,12 @@ export const estadisticasService = {
         ma.ingresos_mes_actual,
         man.reservas_mes_anterior,
         man.ingresos_mes_anterior,
+        va.visitas_mes_actual,
+        van.visitas_mes_anterior,
         t.total_reservas,
         t.reservas_confirmadas,
         t.ingreso_promedio
-      FROM mes_actual ma, mes_anterior man, totales t
+      FROM mes_actual ma, mes_anterior man, visitas_actual va, visitas_anterior van, totales t
     `;
 
     const result = await pool.query(query, [propietarioId, salonId]);
@@ -87,6 +105,10 @@ export const estadisticasService = {
       ? ((data.ingresos_mes_actual - data.ingresos_mes_anterior) / data.ingresos_mes_anterior * 100).toFixed(1)
       : 0;
 
+    const cambioVisitas = data.visitas_mes_anterior > 0
+      ? ((data.visitas_mes_actual - data.visitas_mes_anterior) / data.visitas_mes_anterior * 100).toFixed(1)
+      : 0;
+
     // Calcular tasa de conversión (estimada como reservas confirmadas / total)
     const tasaConversion = data.total_reservas > 0
       ? (data.reservas_confirmadas / data.total_reservas * 100).toFixed(1)
@@ -96,6 +118,11 @@ export const estadisticasService = {
       reservasTotales: {
         valor: parseInt(data.reservas_mes_actual) || 0,
         cambio: parseFloat(cambioReservas),
+        periodo: 'este mes'
+      },
+      visitasTotales: {
+        valor: parseInt(data.visitas_mes_actual) || 0,
+        cambio: parseFloat(cambioVisitas),
         periodo: 'este mes'
       },
       ingresosTotales: {

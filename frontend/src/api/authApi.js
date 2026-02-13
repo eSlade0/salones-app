@@ -17,11 +17,11 @@ export const registerUser = async (userData, isFormData = false) => {
 
   const response = await fetch(`${API_URL}/register`, requestConfig);
   const data = await response.json();
-  
+
   if (!response.ok) {
     throw new Error(data.error || "Error en el registro");
   }
-  
+
   return data;
 };
 

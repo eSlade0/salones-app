@@ -12,7 +12,7 @@ export const resenasService = {
         AND fecha_evento < CURRENT_DATE
       LIMIT 1
     `;
-    
+
     try {
       const result = await pool.query(query, [usuarioId, salonId]);
       return result.rows.length > 0;
@@ -30,7 +30,7 @@ export const resenasService = {
       WHERE usuario_id = $1 AND salon_id = $2
       LIMIT 1
     `;
-    
+
     try {
       const result = await pool.query(query, [usuarioId, salonId]);
       return result.rows.length > 0;
@@ -63,7 +63,7 @@ export const resenasService = {
         puntuacion,
         comentario
       ]);
-      
+
       return result.rows[0];
     } catch (error) {
       console.error('Error en createResena:', error);
@@ -89,7 +89,7 @@ export const resenasService = {
       WHERE r.salon_id = $1
       ORDER BY r.created_at DESC
     `;
-    
+
     try {
       const result = await pool.query(query, [salonId]);
       return result.rows;
@@ -113,7 +113,7 @@ export const resenasService = {
       WHERE r.usuario_id = $1 AND r.salon_id = $2
       LIMIT 1
     `;
-    
+
     try {
       const result = await pool.query(query, [usuarioId, salonId]);
       return result.rows[0];
@@ -136,7 +136,7 @@ export const resenasService = {
       FROM resenas
       WHERE id = $1
     `;
-    
+
     try {
       const result = await pool.query(query, [resenaId]);
       return result.rows[0];
@@ -181,14 +181,14 @@ export const resenasService = {
       WHERE id = $1
       RETURNING id
     `;
-    
+
     try {
       const result = await pool.query(query, [resenaId]);
-      
+
       if (result.rows.length === 0) {
         throw new Error('Reseña no encontrada');
       }
-      
+
       return { message: 'Reseña eliminada exitosamente' };
     } catch (error) {
       console.error('Error en deleteResena:', error);
@@ -210,11 +210,11 @@ export const resenasService = {
       FROM resenas
       WHERE salon_id = $1
     `;
-    
+
     try {
       const result = await pool.query(query, [salonId]);
       const stats = result.rows[0];
-      
+
       return {
         totalResenas: parseInt(stats.total_resenas) || 0,
         promedioPuntuacion: parseFloat(stats.promedio_puntuacion) || 0,

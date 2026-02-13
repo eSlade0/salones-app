@@ -22,6 +22,8 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
   const [reservaCreada, setReservaCreada] = useState(null);
   const [success, setSuccess] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
+  
+  const [selectedServices, setSelectedServices] = useState([]);
 
   useEffect(() => {
     if (isOpen) {
@@ -33,8 +35,10 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
       setReservaCreada(null);
       setSuccess(false);
       setShowCheckout(false);
+      // Inicializar con los servicios que vienen pre-seleccionados desde la página
+      setSelectedServices(serviciosAdicionales || []);
     }
-  }, [isOpen]);
+  }, [isOpen, serviciosAdicionales]);
 
   useEffect(() => {
     if (selectedDate && salon?.id) {
@@ -51,46 +55,28 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
     setStep(2);
   };
 
+  const handleToggleService = (servicio) => {
+    setSelectedServices(prev => {
+      const exists = prev.find(s => s.id === servicio.id);
+      if (exists) {
+        return prev.filter(s => s.id !== servicio.id);
+      } else {
+        return [...prev, servicio];
+      }
+    });
+  };
+
   const handleTurnoSelect = (turno) => {
     setSelectedTurno(turno);
-
-    // Calcular total de servicios adicionales
-    const totalServiciosAdicionales = (serviciosAdicionales || []).reduce(
-      (sum, s) => sum + parseFloat(s.precio_adicional || 0),
-      0
-    );
-
-    // Calcular precio total
-    let precioTotal = parseFloat(turno.precio);
-    if (horasExtension > 0 && turno.precio_extension) {
-      precioTotal += parseFloat(turno.precio_extension) * horasExtension;
-    }
-    precioTotal += totalServiciosAdicionales;
-
-    setReservaData({
-      salon_id: salon.id,
-      turno_id: turno.id,
-      fecha_evento: selectedDate,
-      hora_inicio: turno.hora_inicio,
-      hora_fin: turno.hora_fin,
-      precio_total: precioTotal,
-      horas_extension: horasExtension,
-      precio_extension: horasExtension > 0 ? parseFloat(turno.precio_extension) * horasExtension : 0,
-      estado: 'pendiente_pago',
-      servicios_adicionales: (serviciosAdicionales || []).map(s => ({
-        servicio_id: s.id,
-        nombre: s.nombre,
-        precio: parseFloat(s.precio_adicional)
-      }))
-    });
-
+    // Movemos la lógica de cálculo al useEffect o al render para que sea reactiva
     setStep(3);
   };
 
+  // Efecto para actualizar reservaData cuando cambian los inputs (turno, extensión, servicios)
   useEffect(() => {
-    if (selectedTurno && horasExtension >= 0) {
+    if (selectedTurno) {
       // Calcular total de servicios adicionales
-      const totalServiciosAdicionales = (serviciosAdicionales || []).reduce(
+      const totalServiciosAdicionales = selectedServices.reduce(
         (sum, s) => sum + parseFloat(s.precio_adicional || 0),
         0
       );
@@ -112,14 +98,14 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
         horas_extension: horasExtension,
         precio_extension: horasExtension > 0 ? parseFloat(selectedTurno.precio_extension) * horasExtension : 0,
         estado: 'pendiente_pago',
-        servicios_adicionales: (serviciosAdicionales || []).map(s => ({
+        servicios_adicionales: selectedServices.map(s => ({
           servicio_id: s.id,
           nombre: s.nombre,
           precio: parseFloat(s.precio_adicional)
         }))
       });
     }
-  }, [horasExtension, selectedTurno, selectedDate, salon?.id, serviciosAdicionales]);
+  }, [horasExtension, selectedTurno, selectedDate, salon?.id, selectedServices]);
 
   const handleConfirmReserva = async () => {
     try {
@@ -362,7 +348,9 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
                       precio_extension: horasExtension > 0 ? parseFloat(selectedTurno.precio_extension) * horasExtension : 0
                     }}
                     precioTotal={reservaData?.precio_total}
-                    serviciosAdicionales={serviciosAdicionales}
+                    serviciosAdicionales={selectedServices}
+                    availableServices={salon?.servicios?.adicionales || []}
+                    onToggleService={handleToggleService}
                     onConfirm={handleConfirmReserva}
                     loading={creatingReserva}
                     error={reservaError}

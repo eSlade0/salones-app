@@ -18,11 +18,11 @@ const solicitudesApi = {
         method: 'GET',
         headers: getAuthHeader()
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('Error al obtener solicitudes:', error);
@@ -37,11 +37,11 @@ const solicitudesApi = {
         method: 'GET',
         headers: getAuthHeader()
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('Error al obtener estadísticas:', error);
@@ -57,11 +57,11 @@ const solicitudesApi = {
         headers: getAuthHeader(),
         body: JSON.stringify({})
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('Error al aprobar salón:', error);
@@ -77,11 +77,11 @@ const solicitudesApi = {
         headers: getAuthHeader(),
         body: JSON.stringify({ motivo })
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('Error al rechazar salón:', error);
@@ -97,11 +97,11 @@ const solicitudesApi = {
         headers: getAuthHeader(),
         body: JSON.stringify({ cambiosRequeridos })
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('Error al solicitar cambios:', error);
@@ -117,11 +117,11 @@ const solicitudesApi = {
         headers: getAuthHeader(),
         body: JSON.stringify({})
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('Error al marcar en revisión:', error);
@@ -136,11 +136,11 @@ const solicitudesApi = {
         method: 'GET',
         headers: getAuthHeader()
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('Error al obtener historial:', error);

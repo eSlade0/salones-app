@@ -13,7 +13,7 @@ export const salonesApi = {
   // Obtener todos los salones con filtros (público)
   getSalones: async (filtros = {}) => {
     const params = new URLSearchParams();
-    
+
     Object.entries(filtros).forEach(([key, value]) => {
       if (value && value !== '' && value !== 'Todas las localidades') {
         if (Array.isArray(value) && value.length > 0) {
@@ -66,14 +66,14 @@ export const salonesApi = {
       method: 'GET',
       headers: getAuthHeaders()
     });
-    
+
     if (!response.ok) {
       if (response.status === 401) {
         throw new Error('No autorizado');
       }
       throw new Error('Error al obtener tus salones');
     }
-    
+
     return response.json();
   },
 
@@ -139,11 +139,11 @@ export const salonesApi = {
   // Obtener todas las etiquetas disponibles
   getAllEtiquetas: async () => {
     const response = await fetch(`${API_BASE_URL}/salones/etiquetas`);
-    
+
     if (!response.ok) {
       throw new Error('Error al obtener las etiquetas');
     }
-    
+
     return response.json();
   },
 

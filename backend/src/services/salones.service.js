@@ -167,6 +167,8 @@ export const salonesService = {
 
       const salonesConFotos = result.rows.map(salon => ({
         ...salon,
+        calificacion_promedio: parseFloat(salon.calificacion_promedio || 0),
+        total_resenas: parseInt(salon.total_resenas || 0),
         servicios: salon.servicios_nombres || [],
         fotos: salon.foto_principal_url ? [{
           url: salon.foto_principal_url,
@@ -739,6 +741,34 @@ export const salonesService = {
     } catch (error) {
       console.error('Error en updateEstadoAprobacion:', error);
       throw error;
+    }
+  },
+
+  registrarVisita: async (salonId, ipAddress = null, userAgent = null) => {
+    try {
+      // Verificar si ya existe una visita reciente (última hora) de la misma IP
+      const checkQuery = `
+        SELECT 1 FROM salon_visitas 
+        WHERE salon_id = $1 
+        AND ip_address = $2 
+        AND created_at > NOW() - INTERVAL '1 hour'
+        LIMIT 1
+      `;
+
+      const checkResult = await pool.query(checkQuery, [salonId, ipAddress]);
+
+      if (checkResult.rowCount > 0) {
+        // Ya existe una visita reciente, no registramos nueva
+        return;
+      }
+
+      await pool.query(
+        'INSERT INTO salon_visitas (salon_id, ip_address, user_agent) VALUES ($1, $2, $3)',
+        [salonId, ipAddress, userAgent]
+      );
+    } catch (error) {
+      console.error('Error registrando visita:', error);
+      // No lanzamos error para no interrumpir el flujo principal
     }
   }
 };

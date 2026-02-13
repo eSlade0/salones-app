@@ -11,7 +11,7 @@ const getAuthHeaders = () => {
 
 export const turnosApi = {
   // ===== FUNCIONES PÚBLICAS =====
-  
+
   // Obtener todos los turnos de un salón
   getTurnosBySalon: async (salonId) => {
     const response = await fetch(`${API_BASE_URL}/salones/${salonId}/turnos`, {

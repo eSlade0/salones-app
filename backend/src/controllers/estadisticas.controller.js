@@ -31,11 +31,7 @@ export const getEstadisticasDashboard = async (req, res) => {
 
         res.json({
             metricas: {
-                visitasTotales: {
-                    valor: 0, // No hay tracking, se puede agregar después
-                    cambio: 0,
-                    periodo: 'este mes'
-                },
+                visitasTotales: metricas.visitasTotales,
                 reservasTotales: metricas.reservasTotales,
                 tasaConversion: metricas.tasaConversion,
                 ingresosPromedio: metricas.ingresosPromedio

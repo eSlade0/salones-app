@@ -183,8 +183,18 @@ export const reservasService = {
 
       // 🔹 IMPORTANTE: Mapear los campos para que coincidan con lo que espera el email
       if (datos) {
+        // Obtener servicios adicionales
+        const serviciosQuery = `
+          SELECT s.nombre, rs.precio_unitario
+          FROM reserva_servicios rs
+          JOIN servicios s ON rs.servicio_id = s.id
+          WHERE rs.reserva_id = $1
+        `;
+        const serviciosResult = await pool.query(serviciosQuery, [reservaId]);
+
         return {
           ...datos,
+          serviciosAdicionales: serviciosResult.rows,
           // Asegurar que estos campos existan con los nombres correctos
           clienteEmail: datos.cliente_email,
           clienteNombre: datos.cliente_nombre,
@@ -308,6 +318,8 @@ export const reservasService = {
 
   // Crear nueva reserva con envío de emails
   createReserva: async (reservaData) => {
+    const client = await pool.connect();
+
     const query = `
       INSERT INTO reservas (
         salon_id,
@@ -352,12 +364,15 @@ export const reservasService = {
       estado,
       estado_pago,
       mensaje,
-      modo_reserva
+      modo_reserva,
+      servicios_adicionales // 🔹 Array de servicios seleccionados
     } = reservaData;
 
     try {
+      await client.query('BEGIN');
+
       // Crear la reserva
-      const result = await pool.query(query, [
+      const result = await client.query(query, [
         salon_id,
         usuario_id,
         turno_id || null,
@@ -373,7 +388,19 @@ export const reservasService = {
 
       const nuevaReserva = result.rows[0];
 
-      // Obtener información para los emails
+      // 🔹 Insertar servicios adicionales
+      if (servicios_adicionales && servicios_adicionales.length > 0) {
+        for (const servicio of servicios_adicionales) {
+          await client.query(
+            'INSERT INTO reserva_servicios (reserva_id, servicio_id, precio_unitario) VALUES ($1, $2, $3)',
+            [nuevaReserva.id, servicio.servicio_id, servicio.precio]
+          );
+        }
+      }
+
+      await client.query('COMMIT');
+
+      // Obtener información para los emails (fuera de la transacción para no bloquear)
       const infoQuery = `
         SELECT 
           s.nombre as salon_nombre,
@@ -395,6 +422,12 @@ export const reservasService = {
         const info = infoResult.rows[0];
         const horario = `${hora_inicio} - ${hora_fin}`;
 
+        // Construir detalle de servicios para el email
+        let detallesServicios = '';
+        if (servicios_adicionales && servicios_adicionales.length > 0) {
+          detallesServicios = '\nServicios adicionales: ' + servicios_adicionales.map(s => s.nombre).join(', ');
+        }
+
         // Enviar email al propietario
         enviarEmailNuevaReserva({
           propietarioEmail: info.propietario_email,
@@ -407,7 +440,7 @@ export const reservasService = {
           horario: horario,
           cantidadPersonas: 0,
           precioTotal: parseFloat(precio_total),
-          mensaje: mensaje || '',
+          mensaje: (mensaje || '') + detallesServicios,
         }).catch(error => {
           console.error('Error al enviar email al propietario:', error);
         });
@@ -428,10 +461,13 @@ export const reservasService = {
         console.log('✅ Reserva creada y emails enviados');
       }
 
-      return nuevaReserva;
+      return { ...nuevaReserva, servicios_adicionales };
     } catch (error) {
+      await client.query('ROLLBACK');
       console.error('Error en createReserva:', error);
       throw error;
+    } finally {
+      client.release();
     }
   },
 
