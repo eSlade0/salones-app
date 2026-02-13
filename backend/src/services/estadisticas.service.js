@@ -288,7 +288,7 @@ export const estadisticasService = {
 
   getReservasRecientes: async (propietarioId, limite = 5, salonId = null) => {
     const query = `
-      SELECT r.id, r.fecha_evento, r.hora_inicio, r.estado, r.precio_total as monto, s.nombre as salon, u.nombre as cliente
+      SELECT r.id, r.fecha_evento, r.hora_inicio, r.estado, r.precio_total, s.nombre as salon_nombre, u.nombre as cliente_nombre
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
       INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
