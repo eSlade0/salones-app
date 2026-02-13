@@ -49,9 +49,9 @@ const SalonList = ({ salones, onViewDetail, onCreateNew, isEmpty }) => {
       {/* Grid de salones */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {salones.map((salon) => (
-          <SalonCard 
-            key={salon.id} 
-            salon={salon} 
+          <SalonCard
+            key={salon.id}
+            salon={salon}
             onViewDetail={() => onViewDetail(salon)}
           />
         ))}
@@ -65,20 +65,24 @@ const SalonCard = ({ salon, onViewDetail }) => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
       {/* Imagen */}
-      <div className="h-48 bg-gradient-to-r from-emerald-400 to-blue-500 flex items-center justify-center relative overflow-hidden">
+      <div className="h-48 bg-gray-200 relative overflow-hidden group-hover:opacity-90 transition-opacity">
         {salon.fotos && salon.fotos.length > 0 ? (
-          <img
-            src={salon.fotos.find(f => f.es_principal)?.url || salon.fotos[0]?.url}
-            alt={salon.nombre}
-            className="w-full h-full object-cover"
-          />
+          <>
+            <img
+              src={salon.fotos.find(f => f.es_principal)?.url || salon.fotos[0]?.url}
+              alt={salon.nombre}
+              className="w-full h-full object-cover"
+            />
+            {/* Badge de estado (superpuesto en la imagen si hay imagen) */}
+            {salon.estado_aprobacion && salon.estado_aprobacion !== 'aprobado' && (
+              <div className="absolute top-2 right-2 z-10">
+                <EstadoSalonBadge estado={salon.estado_aprobacion} />
+              </div>
+            )}
+          </>
         ) : (
-          <Camera className="w-12 h-12 text-white opacity-70" />
-        )}
-        {/* Badge de estado */}
-        {salon.estado_aprobacion && salon.estado_aprobacion !== 'aprobado' && (
-          <div className="absolute top-3 right-3">
-            <EstadoSalonBadge estado={salon.estado_aprobacion} size="sm" />
+          <div className="w-full h-full flex items-center justify-center bg-gray-100">
+            <Camera className="w-12 h-12 text-gray-300" />
           </div>
         )}
       </div>
@@ -98,14 +102,14 @@ const SalonCard = ({ salon, onViewDetail }) => {
             <Users className="w-4 h-4 flex-shrink-0" />
             <span>Hasta {salon.capacidad} personas</span>
           </div>
-          
+
           <div className="flex items-center space-x-2 text-sm text-gray-600">
             <MapPin className="w-4 h-4 flex-shrink-0" />
             <span className="truncate">
               {salon.direccion || `${salon.localidad}, ${salon.departamento}`}
             </span>
           </div>
-          
+
           {salon.etiquetas && salon.etiquetas.length > 0 && (
             <div className="flex items-center space-x-2 text-sm text-gray-600">
               <Tag className="w-4 h-4 flex-shrink-0" />

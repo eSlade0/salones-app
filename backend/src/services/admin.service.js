@@ -628,6 +628,7 @@ export class AdminService {
         return [];
       }
 
+
       // Devolver como array con un solo elemento (el estado actual)
       return [{
         ...result.rows[0],
@@ -636,6 +637,244 @@ export class AdminService {
       }];
     } catch (error) {
       console.error('Error al obtener historial:', error);
+      throw error;
+    }
+  }
+
+  // ========================================
+  // ESTADÍSTICAS DEL DASHBOARD
+  // ========================================
+
+  // Obtener estadísticas completas para el dashboard del administrador
+  static async getDashboardStats() {
+    try {
+      // Obtener fecha del mes actual y mes anterior
+      const currentDate = new Date();
+      const currentMonth = currentDate.getMonth() + 1;
+      const currentYear = currentDate.getFullYear();
+      const lastMonth = currentMonth === 1 ? 12 : currentMonth - 1;
+      const lastMonthYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+
+      // Consulta principal de estadísticas
+      const statsQuery = `
+        SELECT 
+          -- Usuarios
+          COUNT(DISTINCT CASE WHEN u.rol_id IN (1, 2, 3) THEN u.usuario_id END) as total_usuarios,
+          COUNT(DISTINCT CASE WHEN u.estado = 'activo' AND u.rol_id IN (1, 2, 3) THEN u.usuario_id END) as usuarios_activos,
+          COUNT(DISTINCT CASE WHEN u.rol_id = 2 THEN u.usuario_id END) as total_propietarios,
+          
+          -- Usuarios mes anterior
+          COUNT(DISTINCT CASE WHEN u.rol_id IN (1, 2, 3) AND EXTRACT(MONTH FROM u.created_at) = $1 AND EXTRACT(YEAR FROM u.created_at) = $2 THEN u.usuario_id END) as usuarios_mes_anterior,
+          
+          -- Propietarios mes anterior
+          COUNT(DISTINCT CASE WHEN u.rol_id = 2 AND EXTRACT(MONTH FROM u.created_at) = $1 AND EXTRACT(YEAR FROM u.created_at) = $2 THEN u.usuario_id END) as propietarios_mes_anterior,
+          
+          -- Salones
+          COUNT(DISTINCT s.id) as total_salones,
+          COUNT(DISTINCT CASE WHEN s.estado_aprobacion = 'aprobado' THEN s.id END) as salones_activos,
+          
+          -- Solicitudes pendientes
+          COUNT(DISTINCT CASE WHEN s.estado_aprobacion = 'pendiente' THEN s.id END) as solicitudes_pendientes,
+          
+          -- Reservas del mes actual
+          COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 AND r.estado != 'cancelada' THEN r.id END) as reservas_mes,
+          
+          -- Reservas mes anterior
+          COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $1 AND EXTRACT(YEAR FROM r.created_at) = $2 AND r.estado != 'cancelada' THEN r.id END) as reservas_mes_anterior,
+          
+          -- Ingresos del mes actual
+          COALESCE(SUM(CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 AND r.estado IN ('confirmada', 'completada') THEN r.precio_total ELSE 0 END), 0) as ingresos_mes,
+          
+          -- Ingresos mes anterior
+          COALESCE(SUM(CASE WHEN EXTRACT(MONTH FROM r.created_at) = $1 AND EXTRACT(YEAR FROM r.created_at) = $2 AND r.estado IN ('confirmada', 'completada') THEN r.precio_total ELSE 0 END), 0) as ingresos_mes_anterior,
+          
+          -- Reportes sin resolver
+          COUNT(DISTINCT CASE WHEN rep.estado = 'pendiente' THEN rep.id END) as reportes_sin_resolver,
+          
+          -- Tasa de conversión (reservas confirmadas vs totales del mes)
+          CASE 
+            WHEN COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 THEN r.id END) > 0
+            THEN ROUND((COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 AND r.estado IN ('confirmada', 'completada') THEN r.id END)::numeric / 
+                  COUNT(DISTINCT CASE WHEN EXTRACT(MONTH FROM r.created_at) = $3 AND EXTRACT(YEAR FROM r.created_at) = $4 THEN r.id END)::numeric * 100), 0)
+            ELSE 0
+          END as tasa_conversion,
+          
+          -- Usuarios nuevos hoy
+          COUNT(DISTINCT CASE WHEN DATE(u.created_at) = CURRENT_DATE THEN u.usuario_id END) as usuarios_nuevos_hoy
+          
+        FROM usuarios u
+        LEFT JOIN salones s ON u.usuario_id = s.usuario_id AND u.rol_id = 2
+        LEFT JOIN reservas r ON s.id = r.salon_id
+        LEFT JOIN reportes rep ON TRUE
+      `;
+
+      const statsResult = await pool.query(statsQuery, [lastMonth, lastMonthYear, currentMonth, currentYear]);
+      const stats = statsResult.rows[0];
+
+      // Calcular cambios porcentuales
+      const calcularCambio = (actual, anterior) => {
+        if (anterior === 0) return actual > 0 ? 100 : 0;
+        return Math.round(((actual - anterior) / anterior) * 100);
+      };
+
+      const cambioUsuarios = calcularCambio(
+        parseInt(stats.total_usuarios),
+        parseInt(stats.total_usuarios) - parseInt(stats.usuarios_mes_anterior)
+      );
+
+      const cambioPropietarios = calcularCambio(
+        parseInt(stats.total_propietarios),
+        parseInt(stats.total_propietarios) - parseInt(stats.propietarios_mes_anterior)
+      );
+
+      const cambioReservas = calcularCambio(
+        parseInt(stats.reservas_mes),
+        parseInt(stats.reservas_mes_anterior)
+      );
+
+      const cambioIngresos = calcularCambio(
+        parseFloat(stats.ingresos_mes),
+        parseFloat(stats.ingresos_mes_anterior)
+      );
+
+      // Obtener actividad reciente
+      const actividadQuery = `
+        (
+          SELECT 
+            'Usuario registrado: ' || u.nombre || ' ' || COALESCE(u.apellido, '') as texto,
+            u.created_at as fecha,
+            'info' as tipo
+          FROM usuarios u
+          WHERE u.created_at >= NOW() - INTERVAL '24 hours'
+          ORDER BY u.created_at DESC
+          LIMIT 2
+        )
+        UNION ALL
+        (
+          SELECT 
+            'Salón aprobado: ' || s.nombre as texto,
+            s.fecha_aprobacion as fecha,
+            'success' as tipo
+          FROM salones s
+          WHERE s.estado_aprobacion = 'aprobado' 
+            AND s.fecha_aprobacion >= NOW() - INTERVAL '24 hours'
+          ORDER BY s.fecha_aprobacion DESC
+          LIMIT 2
+        )
+        UNION ALL
+        (
+          SELECT 
+            'Nueva reserva confirmada - ' || s.nombre as texto,
+            r.created_at as fecha,
+            'info' as tipo
+          FROM reservas r
+          INNER JOIN salones s ON r.salon_id = s.id
+          WHERE r.estado = 'confirmada' 
+            AND r.created_at >= NOW() - INTERVAL '24 hours'
+          ORDER BY r.created_at DESC
+          LIMIT 2
+        )
+        ORDER BY fecha DESC
+        LIMIT 5
+      `;
+
+      const actividadResult = await pool.query(actividadQuery);
+
+      // Formatear actividad reciente con tiempo relativo
+      const actividadReciente = actividadResult.rows.map(actividad => {
+        const minutosTranscurridos = Math.floor((Date.now() - new Date(actividad.fecha).getTime()) / 60000);
+        let tiempo;
+
+        if (minutosTranscurridos < 60) {
+          tiempo = `Hace ${minutosTranscurridos} min`;
+        } else if (minutosTranscurridos < 1440) {
+          const horas = Math.floor(minutosTranscurridos / 60);
+          tiempo = `Hace ${horas} hora${horas > 1 ? 's' : ''}`;
+        } else {
+          const dias = Math.floor(minutosTranscurridos / 1440);
+          tiempo = `Hace ${dias} día${dias > 1 ? 's' : ''}`;
+        }
+
+        return {
+          texto: actividad.texto,
+          tiempo: tiempo,
+          tipo: actividad.tipo
+        };
+      });
+
+      // Retornar estadísticas completas
+      return {
+        totalUsuarios: parseInt(stats.total_usuarios),
+        usuariosActivos: parseInt(stats.usuarios_activos),
+        totalPropietarios: parseInt(stats.total_propietarios),
+        totalSalones: parseInt(stats.total_salones),
+        salonesActivos: parseInt(stats.salones_activos),
+        reservasMes: parseInt(stats.reservas_mes),
+        ingresosMes: parseFloat(stats.ingresos_mes),
+        solicitudesPendientes: parseInt(stats.solicitudes_pendientes),
+        reportesSinResolver: parseInt(stats.reportes_sin_resolver),
+        tasaConversion: parseInt(stats.tasa_conversion),
+        cambioUsuarios: cambioUsuarios,
+        cambioPropietarios: cambioPropietarios,
+        cambioReservas: cambioReservas,
+        cambioIngresos: cambioIngresos,
+        usuariosNuevosHoy: parseInt(stats.usuarios_nuevos_hoy),
+        actividadReciente: actividadReciente
+      };
+    } catch (error) {
+      console.error('Error al obtener estadísticas del dashboard:', error);
+      throw error;
+    }
+  }
+
+  // Obtener tendencia de reservas por período
+  static async getTendenciaReservas(meses = 6) {
+    try {
+      // Validar que meses sea 1, 3, 6 o 12
+      const mesesValidos = [1, 3, 6, 12];
+      if (!mesesValidos.includes(meses)) {
+        meses = 6; // Default
+      }
+
+      const query = `
+        WITH meses_serie AS (
+          SELECT 
+            generate_series(
+              date_trunc('month', CURRENT_DATE - INTERVAL '${meses - 1} months'),
+              date_trunc('month', CURRENT_DATE),
+              '1 month'::interval
+            ) AS mes
+        )
+        SELECT 
+          TO_CHAR(ms.mes, 'Mon') as mes_nombre,
+          EXTRACT(MONTH FROM ms.mes) as mes_numero,
+          EXTRACT(YEAR FROM ms.mes) as año,
+          COALESCE(COUNT(r.id), 0) as total_reservas
+        FROM meses_serie ms
+        LEFT JOIN reservas r ON 
+          date_trunc('month', r.created_at) = ms.mes
+          AND r.estado != 'cancelada'
+        GROUP BY ms.mes, mes_nombre, mes_numero, año
+        ORDER BY ms.mes ASC
+      `;
+
+      const result = await pool.query(query);
+
+      // Formatear nombres de meses en español
+      const mesesES = {
+        'Jan': 'Ene', 'Feb': 'Feb', 'Mar': 'Mar', 'Apr': 'Abr',
+        'May': 'May', 'Jun': 'Jun', 'Jul': 'Jul', 'Aug': 'Ago',
+        'Sep': 'Sep', 'Oct': 'Oct', 'Nov': 'Nov', 'Dec': 'Dic'
+      };
+
+      return result.rows.map(row => ({
+        mes: mesesES[row.mes_nombre] || row.mes_nombre,
+        total: parseInt(row.total_reservas),
+        mesNumero: parseInt(row.mes_numero),
+        año: parseInt(row.año)
+      }));
+    } catch (error) {
+      console.error('Error al obtener tendencia de reservas:', error);
       throw error;
     }
   }

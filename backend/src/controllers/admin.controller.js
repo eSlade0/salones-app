@@ -363,3 +363,42 @@ export const obtenerHistorialSalon = async (req, res) => {
     });
   }
 };
+
+export const getDashboardStats = async (req, res) => {
+  try {
+    const stats = await AdminService.getDashboardStats();
+
+    res.json({
+      success: true,
+      data: stats
+    });
+  } catch (error) {
+    console.error('Error al obtener estadísticas del dashboard:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener estadísticas del dashboard',
+      error: error.message
+    });
+  }
+};
+
+export const getTendenciaReservas = async (req, res) => {
+  try {
+    const { meses } = req.query;
+    const mesesNum = meses ? parseInt(meses) : 6;
+
+    const tendencia = await AdminService.getTendenciaReservas(mesesNum);
+
+    res.json({
+      success: true,
+      data: tendencia
+    });
+  } catch (error) {
+    console.error('Error al obtener tendencia de reservas:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener tendencia de reservas',
+      error: error.message
+    });
+  }
+};

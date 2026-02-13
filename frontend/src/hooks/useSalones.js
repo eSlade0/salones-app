@@ -13,11 +13,12 @@ export const useSalones = (filtrosIniciales = {}, autoLoad = true) => {
 
       // Convertir filtros del formato de tu componente al formato de la API
       const filtrosAPI = {
-        localidad: filtros.localidad !== 'Todas las localidades' ? filtros.localidad : null,
+        departamento: filtros.departamento || null,
+        localidad: filtros.localidad && filtros.localidad !== 'Todas las localidades' ? filtros.localidad : null,
         precioMax: filtros.precioMax,
         servicios: filtros.servicios,
         fecha: filtros.fecha || null,
-        ordenar: filtros.ordenar || 'recientes' // 🔹 NUEVO
+        ordenar: filtros.ordenar || 'recientes'
       };
 
       // Convertir capacidad del formato de select a números

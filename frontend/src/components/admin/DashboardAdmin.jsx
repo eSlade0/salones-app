@@ -1,5 +1,5 @@
-import React from 'react';
-import { 
+import React, { useState, useEffect } from 'react';
+import {
   Shield,
   Users,
   Building2,
@@ -11,35 +11,100 @@ import {
   Flag,
   Activity,
   Calendar,
-  Eye
+  Eye,
+  Loader2
 } from 'lucide-react';
+import { adminApi } from '../../api/adminApi.js';
+
 
 const DashboardAdmin = ({ user }) => {
-  // Datos simulados para el dashboard
-  const dashboardStats = {
-    totalUsuarios: 1247,
-    usuariosActivos: 892,
-    totalPropietarios: 156,
-    totalSalones: 243,
-    salonesActivos: 198,
-    reservasMes: 567,
-    ingresosMes: 284500,
-    solicitudesPendientes: 12,
-    reportesSinResolver: 5,
-    tasaConversion: 68,
-    cambioUsuarios: 12,
-    cambioPropietarios: 8,
-    cambioReservas: 15,
-    cambioIngresos: 22
-  };
+  const [dashboardStats, setDashboardStats] = useState(null);
+  const [actividadReciente, setActividadReciente] = useState([]);
+  const [tendenciaReservas, setTendenciaReservas] = useState([]);
+  const [periodoSeleccionado, setPeriodoSeleccionado] = useState(6);
+  const [loading, setLoading] = useState(true);
+  const [loadingTendencia, setLoadingTendencia] = useState(false);
+  const [error, setError] = useState(null);
 
-  const actividadReciente = [
-    { texto: "Nuevo propietario registrado: Carlos Mendoza", tiempo: "Hace 15 min", tipo: "info" },
-    { texto: "Solicitud de salón aprobada: Espacio Elegante", tiempo: "Hace 1 hora", tipo: "success" },
-    { texto: "Reporte de chat atendido y resuelto", tiempo: "Hace 2 horas", tipo: "success" },
-    { texto: "Usuario suspendido por violación de términos", tiempo: "Hace 3 horas", tipo: "warning" },
-    { texto: "Nueva reserva confirmada - Salón Paradise", tiempo: "Hace 4 horas", tipo: "info" }
-  ];
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await adminApi.getDashboardStats();
+
+        if (response.success) {
+          setDashboardStats(response.data);
+          setActividadReciente(response.data.actividadReciente || []);
+        } else {
+          setError('Error al cargar las estadísticas');
+        }
+      } catch (err) {
+        console.error('Error fetching dashboard stats:', err);
+        setError(err.message || 'Error al conectar con el servidor');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+  }, []);
+
+  useEffect(() => {
+    const fetchTendenciaReservas = async () => {
+      try {
+        setLoadingTendencia(true);
+        const response = await adminApi.getTendenciaReservas(periodoSeleccionado);
+
+        if (response.success) {
+          setTendenciaReservas(response.data);
+        }
+      } catch (err) {
+        console.error('Error fetching tendencia:', err);
+      } finally {
+        setLoadingTendencia(false);
+      }
+    };
+
+    fetchTendenciaReservas();
+  }, [periodoSeleccionado]);
+
+  // Mostrar loader mientras carga
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 text-purple-600 animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">Cargando estadísticas...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Mostrar error si hay uno
+  if (error) {
+    return (
+      <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+        <div className="flex items-center space-x-3">
+          <AlertCircle className="w-6 h-6 text-red-600" />
+          <div>
+            <h3 className="font-semibold text-red-900">Error al cargar el dashboard</h3>
+            <p className="text-red-700 text-sm mt-1">{error}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Si no hay datos, mostrar mensaje
+  if (!dashboardStats) {
+    return (
+      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
+        <p className="text-yellow-800">No hay datos disponibles</p>
+      </div>
+    );
+  }
+
 
   return (
     <div className="space-y-6">
@@ -162,11 +227,11 @@ const DashboardAdmin = ({ user }) => {
                 </div>
                 <div className="text-left">
                   <p className="font-semibold text-gray-900">Usuarios Nuevos Hoy</p>
-                  <p className="text-sm text-gray-600">15 registros en las últimas 24h</p>
+                  <p className="text-sm text-gray-600">{dashboardStats.usuariosNuevosHoy} registros en las últimas 24h</p>
                 </div>
               </div>
               <div className="bg-blue-500 text-white text-sm font-bold px-3 py-1 rounded-full">
-                15
+                {dashboardStats.usuariosNuevosHoy}
               </div>
             </div>
           </div>
@@ -180,11 +245,10 @@ const DashboardAdmin = ({ user }) => {
           <div className="space-y-4">
             {actividadReciente.map((actividad, index) => (
               <div key={index} className="flex items-start space-x-3 pb-3 border-b border-gray-100 last:border-0">
-                <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                  actividad.tipo === 'success' ? 'bg-green-500' :
+                <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${actividad.tipo === 'success' ? 'bg-green-500' :
                   actividad.tipo === 'warning' ? 'bg-orange-500' :
-                  'bg-blue-500'
-                }`}></div>
+                    'bg-blue-500'
+                  }`}></div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-gray-900">{actividad.texto}</p>
                   <p className="text-xs text-gray-500 mt-1">{actividad.tiempo}</p>
@@ -209,8 +273,8 @@ const DashboardAdmin = ({ user }) => {
               <span className="font-semibold text-emerald-600">{dashboardStats.tasaConversion}%</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
-              <div 
-                className="bg-gradient-to-r from-emerald-500 to-emerald-600 h-2 rounded-full" 
+              <div
+                className="bg-gradient-to-r from-emerald-500 to-emerald-600 h-2 rounded-full"
                 style={{ width: `${dashboardStats.tasaConversion}%` }}
               ></div>
             </div>
@@ -241,8 +305,8 @@ const DashboardAdmin = ({ user }) => {
               </span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-              <div 
-                className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full" 
+              <div
+                className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full"
                 style={{ width: `${(dashboardStats.usuariosActivos / dashboardStats.totalUsuarios) * 100}%` }}
               ></div>
             </div>
@@ -280,23 +344,61 @@ const DashboardAdmin = ({ user }) => {
         </div>
       </div>
 
-      {/* Gráfico de tendencias (simulado) */}
+      {/* Gráfico de tendencias */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-6">Tendencia de Reservas (Últimos 6 meses)</h3>
-        <div className="flex items-end justify-between h-64 space-x-4">
-          {[65, 78, 85, 92, 88, 95].map((height, index) => (
-            <div key={index} className="flex-1 flex flex-col items-center">
-              <div className="w-full bg-gradient-to-t from-purple-500 to-purple-400 rounded-t-lg hover:from-purple-600 hover:to-purple-500 transition-all cursor-pointer relative group" style={{ height: `${height}%` }}>
-                <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                  {Math.floor(height * 5.67)} reservas
-                </div>
-              </div>
-              <p className="text-xs text-gray-600 mt-2 font-medium">
-                {['Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'][index]}
-              </p>
-            </div>
-          ))}
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-lg font-semibold text-gray-900">Tendencia de Reservas</h3>
+          <div className="flex space-x-2">
+            {[3, 6, 12].map((periodo) => (
+              <button
+                key={periodo}
+                onClick={() => setPeriodoSeleccionado(periodo)}
+                className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${periodoSeleccionado === periodo
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+              >
+                {periodo === 12 ? '1 Año' : `${periodo} Meses`}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {loadingTendencia ? (
+          <div className="h-64 flex items-center justify-center">
+            <Loader2 className="w-8 h-8 text-purple-600 animate-spin" />
+          </div>
+        ) : (
+          <div className="flex items-end justify-between h-64 space-x-4">
+            {tendenciaReservas.length > 0 ? (
+              tendenciaReservas.map((item, index) => {
+                const maxTotal = Math.max(...tendenciaReservas.map(t => t.total), 1);
+                const heightPercentage = (item.total / maxTotal) * 100;
+                const displayHeight = Math.max(heightPercentage, 5); // Minimum 5% height
+
+                return (
+                  <div key={index} className="flex-1 flex flex-col items-center group relative">
+                    <div
+                      className="w-full bg-gradient-to-t from-purple-500 to-purple-400 rounded-t-lg hover:from-purple-600 hover:to-purple-500 transition-all cursor-pointer relative"
+                      style={{ height: `${displayHeight}%` }}
+                    >
+                      <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
+                        {item.total} reservas
+                      </div>
+                    </div>
+                    <p className="text-xs text-gray-600 mt-2 font-medium truncate w-full text-center" title={`${item.mes} ${item.año}`}>
+                      {item.mes}
+                    </p>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="w-full flex items-center justify-center text-gray-400 h-full">
+                No hay datos disponibles
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

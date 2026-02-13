@@ -20,7 +20,11 @@ import {
   rechazarSalon,
   solicitarCambios,
   marcarEnRevision,
-  obtenerHistorialSalon
+  obtenerHistorialSalon,
+
+  // 🆕 Funciones de dashboard
+  getDashboardStats,
+  getTendenciaReservas
 } from "../controllers/admin.controller.js";
 
 const router = Router();
@@ -53,5 +57,11 @@ router.post('/solicitudes/:id/aprobar', aprobarSalon);
 router.post('/solicitudes/:id/rechazar', rechazarSalon);
 router.post('/solicitudes/:id/solicitar-cambios', solicitarCambios);
 router.post('/solicitudes/:id/en-revision', marcarEnRevision);
+
+// ========================================
+// 🆕 RUTAS DE DASHBOARD
+// ========================================
+router.get('/dashboard/stats', getDashboardStats);
+router.get('/dashboard/tendencia-reservas', getTendenciaReservas);
 
 export default router;

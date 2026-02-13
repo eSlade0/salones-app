@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Edit, Trash2, Users, MapPin, Camera, Tag, AlertCircle } from 'lucide-react';
-import PhotoUploader from './PhotoUploader';
+import {
+  ArrowLeft, Edit, Trash2, Users, MapPin, Camera, Tag, AlertCircle,
+  Check, Plus, Car, FileText, ShieldAlert, Clock, Info
+} from 'lucide-react';
 import PhotoGallery from './PhotoGallery';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import EstadoSalonBadge from '../EstadoSalonBadge';
 
-const SalonDetail = ({ 
-  salon, 
-  onEdit, 
-  onDelete, 
-  onBack, 
+const SalonDetail = ({
+  salon,
+  onEdit,
+  onDelete,
+  onBack,
   onPhotoUpload,
   onDeletePhoto,
-  onSetMainPhoto 
+  onSetMainPhoto
 }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
@@ -53,16 +55,16 @@ const SalonDetail = ({
             <p className="text-gray-600">Detalles y configuración del salón</p>
           </div>
         </div>
-        
+
         <div className="flex space-x-3">
-          <button 
+          <button
             onClick={() => onEdit(salon)}
             className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-700 px-4 py-2 border border-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
           >
             <Edit className="w-4 h-4" />
             <span>Editar</span>
           </button>
-          <button 
+          <button
             onClick={() => setShowDeleteModal(true)}
             className="inline-flex items-center space-x-2 text-red-600 hover:text-red-700 px-4 py-2 border border-red-600 rounded-lg hover:bg-red-50 transition-colors"
           >
@@ -93,26 +95,7 @@ const SalonDetail = ({
         </div>
       )}
 
-      {salon.estado_aprobacion === 'en_revision' && (
-        <div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <AlertCircle className="h-5 w-5 text-blue-400" />
-            </div>
-            <div className="ml-3">
-              <h3 className="text-sm font-medium text-blue-800">
-                En Revisión
-              </h3>
-              <div className="mt-2 text-sm text-blue-700">
-                <p>
-                  Un administrador está revisando tu salón actualmente. Pronto recibirás una respuesta.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Otras alertas de estado... */}
       {salon.estado_aprobacion === 'rechazado' && salon.motivo_rechazo && (
         <div className="bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg">
           <div className="flex">
@@ -135,90 +118,77 @@ const SalonDetail = ({
         </div>
       )}
 
-      {salon.estado_aprobacion === 'requiere_cambios' && salon.cambios_requeridos && (
-        <div className="bg-orange-50 border-l-4 border-orange-400 p-4 rounded-r-lg">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <AlertCircle className="h-5 w-5 text-orange-400" />
-            </div>
-            <div className="ml-3">
-              <h3 className="text-sm font-medium text-orange-800">
-                Cambios Requeridos
-              </h3>
-              <div className="mt-2 text-sm text-orange-700">
-                <p className="font-medium">El administrador solicita los siguientes cambios:</p>
-                <p className="mt-1">{salon.cambios_requeridos}</p>
-                <p className="mt-2 text-xs text-orange-600">
-                  Por favor realiza los cambios solicitados. Al editar tu salón, se volverá a enviar para aprobación.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Contenido principal */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Galería de fotos */}
+
+        {/* Columna Izquierda: Galería y Detalles Principales */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Foto principal */}
+
+          {/* Galería de fotos */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-            <div className="h-64 bg-gradient-to-r from-emerald-400 to-blue-500 flex items-center justify-center relative">
-              {salon.fotos && salon.fotos.length > 0 ? (
-                <img
-                  src={salon.fotos.find(f => f.es_principal)?.url || salon.fotos[0]?.url}
-                  alt={salon.nombre}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Camera className="w-16 h-16 text-white opacity-70" />
-              )}
+            <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+              <h3 className="text-xl font-semibold text-gray-900">Galería de Fotos</h3>
+              <span className="text-sm text-gray-500">{salon.fotos?.length || 0} fotos</span>
+            </div>
+            <div className="p-6">
+              <PhotoGallery
+                salon={salon}
+                onDeletePhoto={onDeletePhoto}
+                onSetMainPhoto={onSetMainPhoto}
+              />
             </div>
           </div>
 
-          {/* Subir fotos */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">Gestionar Fotos</h3>
-            <PhotoUploader 
-              salonId={salon.id} 
-              onPhotoUpload={onPhotoUpload} 
-            />
-          </div>
-
-          {/* Galería de todas las fotos */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">
-              Galería ({salon.fotos?.length || 0} fotos)
-            </h3>
-            <PhotoGallery 
-              salon={salon} 
-              onDeletePhoto={onDeletePhoto}
-              onSetMainPhoto={onSetMainPhoto}
-            />
-          </div>
+          {/* Servicios */}
+          <ServiciosCard servicios={salon.servicios} />
 
           {/* Descripción */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">Descripción</h3>
-            <p className="text-gray-600 leading-relaxed">
+            <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
+              <FileText className="w-5 h-5 text-emerald-600" />
+              Descripción
+            </h3>
+            <p className="text-gray-600 leading-relaxed whitespace-pre-line">
               {salon.descripcion || 'No hay descripción disponible.'}
             </p>
           </div>
+
+          {/* Políticas y Normas */}
+          <PoliticasCard
+            politica={salon.politica_cancelacion}
+            normas={salon.normas_salon}
+          />
+
         </div>
 
-        {/* Panel lateral con información */}
+        {/* Columna Derecha: Info Lateral */}
         <div className="space-y-6">
+          {/* Precio */}
+          <PrecioCard precio={salon.precio_base} modo={salon.modo_reserva} />
+
           {/* Información básica */}
           <InfoCard salon={salon} />
 
           {/* Etiquetas */}
           <EtiquetasCard etiquetas={salon.etiquetas} />
 
-          {/* Precio */}
-          <PrecioCard precio={salon.precio_base} />
-
-          {/* Estadísticas */}
-          <EstadisticasCard />
+          {/* Estadísticas (Placeholder) */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Estadísticas</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Reservas totales</span>
+                <span className="font-semibold">{salon.total_reservas || 0}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Calificación</span>
+                <div className="flex items-center gap-1">
+                  <span className="font-semibold">{salon.calificacion_promedio || '-'}</span>
+                  <span className="text-yellow-400">⭐</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -233,43 +203,146 @@ const SalonDetail = ({
   );
 };
 
+// Componente de Servicios
+const ServiciosCard = ({ servicios }) => {
+  if (!servicios || (!servicios.incluidos?.length && !servicios.adicionales?.length)) return null;
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+      <h3 className="text-xl font-semibold text-gray-900 mb-6">Servicios del Salón</h3>
+
+      <div className="grid md:grid-cols-2 gap-8">
+        {/* Incluidos */}
+        {servicios.incluidos?.length > 0 && (
+          <div>
+            <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+              <div className="p-1 bg-emerald-100 rounded-full">
+                <Check className="w-4 h-4 text-emerald-600" />
+              </div>
+              Incluidos en el Alquiler
+            </h4>
+            <ul className="space-y-2">
+              {servicios.incluidos.map((s) => (
+                <li key={s.id} className="flex items-start gap-2 text-gray-600 text-sm">
+                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full mt-1.5 flex-shrink-0" />
+                  <span>{s.nombre}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Adicionales */}
+        {servicios.adicionales?.length > 0 && (
+          <div>
+            <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+              <div className="p-1 bg-blue-100 rounded-full">
+                <Plus className="w-4 h-4 text-blue-600" />
+              </div>
+              Servicios Adicionales
+            </h4>
+            <ul className="space-y-2">
+              {servicios.adicionales.map((s) => (
+                <li key={s.id} className="flex items-center justify-between text-gray-600 text-sm bg-gray-50 p-2 rounded">
+                  <span>{s.nombre}</span>
+                  <span className="font-semibold text-blue-600">
+                    +${s.precio_adicional}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Componente de Políticas
+const PoliticasCard = ({ politica, normas }) => {
+  if (!politica && !normas) return null;
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+      <h3 className="text-xl font-semibold text-gray-900 mb-6">Políticas y Normas</h3>
+
+      <div className="space-y-6">
+        {politica && (
+          <div>
+            <h4 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-orange-500" />
+              Política de Cancelación
+            </h4>
+            <div className="bg-orange-50 text-orange-800 text-sm p-3 rounded-lg border border-orange-100">
+              {politica}
+            </div>
+          </div>
+        )}
+
+        {normas && (
+          <div>
+            <h4 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
+              <Info className="w-4 h-4 text-blue-500" />
+              Normas del Salón
+            </h4>
+            <div className="bg-blue-50 text-blue-800 text-sm p-3 rounded-lg border border-blue-100 whitespace-pre-line">
+              {normas}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 // Componente de información básica
 const InfoCard = ({ salon }) => (
   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-    <h3 className="text-lg font-semibold text-gray-900 mb-4">Información</h3>
+    <h3 className="text-lg font-semibold text-gray-900 mb-4">Información del Lugar</h3>
     <div className="space-y-4">
-      <div className="flex items-center space-x-3">
-        <Users className="w-5 h-5 text-gray-400 flex-shrink-0" />
-        <div>
-          <p className="text-sm text-gray-500">Capacidad</p>
-          <p className="font-medium">{salon.capacidad} personas</p>
+
+      <InfoItem
+        icon={<Users className="w-5 h-5" />}
+        label="Capacidad Máxima"
+        value={`${salon.capacidad} personas`}
+      />
+
+      <InfoItem
+        icon={<MapPin className="w-5 h-5" />}
+        label="Ubicación"
+        value={salon.direccion || `${salon.localidad}, ${salon.departamento}`}
+        subValue={salon.provincia}
+      />
+
+      <InfoItem
+        icon={<Car className="w-5 h-5" />}
+        label="Estacionamiento"
+        value={salon.tiene_estacionamiento ? "Disponible en el lugar" : "No disponible"}
+        highlight={salon.tiene_estacionamiento}
+      />
+
+      <div className="pt-4 mt-4 border-t border-gray-100">
+        <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Dirección detallada</h4>
+        <div className="text-sm text-gray-600 space-y-1">
+          <p><span className="font-medium">Provincia:</span> {salon.provincia}</p>
+          <p><span className="font-medium">Depto:</span> {salon.departamento}</p>
+          <p><span className="font-medium">Localidad:</span> {salon.localidad}</p>
         </div>
       </div>
-      
-      <div className="flex items-center space-x-3">
-        <MapPin className="w-5 h-5 text-gray-400 flex-shrink-0" />
-        <div>
-          <p className="text-sm text-gray-500">Ubicación</p>
-          <p className="font-medium">
-            {salon.direccion || `${salon.localidad}, ${salon.departamento}`}
-          </p>
-        </div>
-      </div>
 
-      <div>
-        <p className="text-sm text-gray-500">Provincia</p>
-        <p className="font-medium">{salon.provincia}</p>
-      </div>
+    </div>
+  </div>
+);
 
-      <div>
-        <p className="text-sm text-gray-500">Departamento</p>
-        <p className="font-medium">{salon.departamento}</p>
-      </div>
-
-      <div>
-        <p className="text-sm text-gray-500">Localidad</p>
-        <p className="font-medium">{salon.localidad}</p>
-      </div>
+const InfoItem = ({ icon, label, value, subValue, highlight }) => (
+  <div className="flex items-start space-x-3">
+    <div className={`mt-0.5 ${highlight ? 'text-emerald-500' : 'text-gray-400'}`}>
+      {icon}
+    </div>
+    <div>
+      <p className="text-xs text-gray-500 uppercase tracking-wide">{label}</p>
+      <p className="font-medium text-gray-900">{value}</p>
+      {subValue && <p className="text-sm text-gray-500">{subValue}</p>}
     </div>
   </div>
 );
@@ -277,52 +350,50 @@ const InfoCard = ({ salon }) => (
 // Componente de etiquetas
 const EtiquetasCard = ({ etiquetas }) => (
   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-    <h3 className="text-lg font-semibold text-gray-900 mb-4">Etiquetas</h3>
+    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+      <Tag className="w-5 h-5 text-gray-400" />
+      Características / Etiquetas
+    </h3>
     {etiquetas && etiquetas.length > 0 ? (
       <div className="flex flex-wrap gap-2">
         {etiquetas.map((etiqueta) => (
           <span
             key={etiqueta.etiqueta_id}
-            className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-emerald-100 text-emerald-800"
+            className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-default"
           >
-            <Tag className="w-3 h-3 mr-1" />
             {etiqueta.nombre}
           </span>
         ))}
       </div>
     ) : (
-      <p className="text-gray-500">No hay etiquetas asignadas</p>
+      <p className="text-gray-500 text-sm italic">No hay etiquetas asignadas</p>
     )}
   </div>
 );
 
 // Componente de precio
-const PrecioCard = ({ precio }) => (
+const PrecioCard = ({ precio, modo }) => (
   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-    <h3 className="text-lg font-semibold text-gray-900 mb-2">Precio</h3>
-    <div className="text-3xl font-bold text-emerald-600">
-      ${precio}
+    <div className="mb-4">
+      <span className="text-sm text-gray-500 uppercase tracking-widest font-semibold">Precio Base</span>
+      <div className="flex items-baseline mt-1">
+        <span className="text-4xl font-bold text-emerald-600">${precio}</span>
+        <span className="ml-2 text-gray-500">/ evento</span>
+      </div>
     </div>
-    <p className="text-sm text-gray-500">por evento</p>
-  </div>
-);
 
-// Componente de estadísticas (placeholder)
-const EstadisticasCard = () => (
-  <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-    <h3 className="text-lg font-semibold text-gray-900 mb-4">Estadísticas</h3>
-    <div className="space-y-3">
-      <div className="flex justify-between">
-        <span className="text-gray-600">Reservas totales</span>
-        <span className="font-semibold">-</span>
-      </div>
-      <div className="flex justify-between">
-        <span className="text-gray-600">Este mes</span>
-        <span className="font-semibold">-</span>
-      </div>
-      <div className="flex justify-between">
-        <span className="text-gray-600">Calificación</span>
-        <span className="font-semibold">- ⭐</span>
+    <div className={`p-3 rounded-lg border flex items-center gap-3 ${modo === 'automatico'
+      ? 'bg-emerald-50 border-emerald-100 text-emerald-800'
+      : 'bg-blue-50 border-blue-100 text-blue-800'
+      }`}>
+      <Clock className="w-5 h-5 flex-shrink-0" />
+      <div>
+        <p className="text-sm font-bold">Reserva {modo === 'automatico' ? 'Instantánea' : 'Manual'}</p>
+        <p className="text-xs opacity-90">
+          {modo === 'automatico'
+            ? 'Confirmación inmediata'
+            : 'Requiere tu aprobación'}
+        </p>
       </div>
     </div>
   </div>

@@ -1,6 +1,16 @@
 import { FaFilter, FaTimes } from "react-icons/fa";
+import { useEffect } from "react";
+import { useGeoref } from "../hooks/useGeoref";
 
 const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, totalResultados }) => {
+  const { departamentos, localidades, getLocalidades } = useGeoref();
+
+  useEffect(() => {
+    if (filtros.departamento) {
+      getLocalidades(filtros.departamento);
+    }
+  }, [filtros.departamento]);
+
   const toggleServicio = (serv) => {
     setFiltros((prev) => ({
       ...prev,
@@ -14,6 +24,7 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, t
   const hayFiltrosActivos = () => {
     return (
       filtros.fecha !== "" ||
+      (filtros.departamento && filtros.departamento !== "") ||
       filtros.localidad !== "Todas las localidades" ||
       filtros.capacidad !== "" ||
       filtros.precioMax !== 500000 ||
@@ -69,6 +80,31 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, t
         )}
       </div>
 
+      {/* Departamento */}
+      <div className="mb-4">
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Departamento
+        </label>
+        <select
+          value={filtros.departamento || ''}
+          onChange={(e) => {
+            const nuevoDepto = e.target.value;
+            setFiltros({
+              ...filtros,
+              departamento: nuevoDepto,
+              localidad: "Todas las localidades"
+            });
+            // Reset local localities handled by effect or parent logic if needed
+          }}
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+        >
+          <option value="">Todos los departamentos</option>
+          {departamentos.map(d => (
+            <option key={d.id} value={d.nombre}>{d.nombre}</option>
+          ))}
+        </select>
+      </div>
+
       {/* Localidad */}
       <div className="mb-4">
         <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -77,14 +113,13 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, t
         <select
           value={filtros.localidad}
           onChange={(e) => setFiltros({ ...filtros, localidad: e.target.value })}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+          disabled={!filtros.departamento}
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-400"
         >
           <option>Todas las localidades</option>
-          <option>Catamarca Capital</option>
-          <option>San Fernando del Valle</option>
-          <option>Valle Viejo</option>
-          <option>Fray Mamerto Esquiú</option>
-          <option>Otra</option>
+          {localidades.map(l => (
+            <option key={l.id} value={l.nombre}>{l.nombre}</option>
+          ))}
         </select>
       </div>
 

@@ -6,6 +6,7 @@ import TurnosManager from "./TurnosManager";
 import PhotoGallery from "./PhotoGallery";
 import PhotoUploaderWizard from "./PhotoUploaderWizard";
 import ServiciosSelector from "./ServiciosSelector";
+import { useGeoref } from '../../../hooks/useGeoref';
 
 const SalonForm = ({
   salon = null,
@@ -14,9 +15,20 @@ const SalonForm = ({
   isEditing = false,
   onSubmit,
   onCancel,
+  onSuccess,
 }) => {
   const [activeTab, setActiveTab] = useState("informacion");
   const [wizardStep, setWizardStep] = useState(1); // 1: Info, 2: Servicios, 3: Turnos, 4: Fotos
+
+  // Hook de Georef para departamentos y localidades
+  const {
+    departamentos,
+    localidades,
+    loadingDepartamentos,
+    loadingLocalidades,
+    getLocalidades
+  } = useGeoref();
+
   const [formData, setFormData] = useState({
     nombre: "",
     descripcion: "",
@@ -26,7 +38,7 @@ const SalonForm = ({
     departamento: "",
     localidad: "",
     precio_base: "",
-    modo_reserva: "automatico", // Nuevo campo
+    modo_reserva: "automatico",
     etiquetas: [],
     lat: null,
     lng: null,
@@ -57,19 +69,49 @@ const SalonForm = ({
         tiene_estacionamiento: salon.tiene_estacionamiento || false,
         politica_cancelacion: salon.politica_cancelacion || "",
         normas_salon: salon.normas_salon || "",
-        servicios: [],
+        servicios: salon.servicios ? [
+          ...(salon.servicios.incluidos || []).map(s => ({ ...s, servicio_id: s.id, es_incluido: true })),
+          ...(salon.servicios.adicionales || []).map(s => ({ ...s, servicio_id: s.id, es_incluido: false }))
+        ] : [],
       });
       setSavedSalonId(salon.id);
+
+      // Cargar localidades si hay departamento seleccionado
+      if (salon.departamento) {
+        getLocalidades(salon.departamento);
+      }
     }
   }, [isEditing, salon]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+
+    // Si cambia el departamento, resetear localidad y cargar nuevas
+    if (name === 'departamento') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value,
+        localidad: '' // Resetear localidad
+      }));
+      getLocalidades(value);
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value,
+      }));
+    }
   };
+
+  // ... (rest of functions: handleEtiquetaToggle, handleServiciosChange, handleLocationChange, etc.)
+  /* Keeping explicit reference to not break file structure, this edit block covers imports and initial logic up to Line 100 approx */
+  /* But I need to replace INPUTS too. Those are further down. */
+  /* Can I use multiple chunks? No, I am using replace_file_content. */
+  /* I will split this into two calls or use a larger chunk if possible. */
+  /* The inputs are around line 417-444. */
+  /* The replace_file_content tool supports StartLine/EndLine. */
+  /* I can't replace non-contiguous blocks with replace_file_content. */
+  /* I'll use multi_replace_file_content instead. */
+  /* Cancelling this replace_file_content call and switching to multi_replace_file_content. */
 
   const handleEtiquetaToggle = (etiquetaId) => {
     setFormData((prev) => ({
@@ -411,34 +453,49 @@ const SalonForm = ({
                   </select>
                 </div>
 
-                <div>
+                <div className="space-y-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Departamento *
                   </label>
-                  <input
-                    type="text"
+                  <select
                     name="departamento"
                     value={formData.departamento}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="Ej: Capital"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100 disabled:text-gray-500"
                     required
-                  />
+                    disabled={loadingDepartamentos}
+                  >
+                    <option value="">Selecciona un departamento</option>
+                    {departamentos.map((depto) => (
+                      <option key={depto.id} value={depto.nombre}>
+                        {depto.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  {loadingDepartamentos && <p className="text-xs text-gray-500 mt-1">Cargando departamentos...</p>}
                 </div>
 
-                <div>
+                <div className="space-y-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Localidad *
                   </label>
-                  <input
-                    type="text"
+                  <select
                     name="localidad"
                     value={formData.localidad}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="Ej: San Fernando del Valle de Catamarca"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100 disabled:text-gray-500"
                     required
-                  />
+                    disabled={!formData.departamento || loadingLocalidades}
+                  >
+                    <option value="">Selecciona una localidad</option>
+                    {localidades.map((loc) => (
+                      <option key={loc.id} value={loc.nombre}>
+                        {loc.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  {loadingLocalidades && <p className="text-xs text-gray-500 mt-1">Cargando localidades...</p>}
+                  {!formData.departamento && <p className="text-xs text-gray-500 mt-1">Selecciona un departamento primero</p>}
                 </div>
 
                 <div>
@@ -559,7 +616,12 @@ const SalonForm = ({
                   if (savedSalonId && formData.servicios && formData.servicios.length > 0) {
                     try {
                       const token = localStorage.getItem('token');
-                      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/servicios/salon/${savedSalonId}`, {
+                      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+                      const url = apiUrl.endsWith('/api')
+                        ? `${apiUrl}/servicios/salon/${savedSalonId}`
+                        : `${apiUrl}/api/servicios/salon/${savedSalonId}`;
+
+                      await fetch(url, {
                         method: 'PUT',
                         headers: {
                           'Content-Type': 'application/json',
@@ -646,7 +708,10 @@ const SalonForm = ({
                     </button>
                     <button
                       type="button"
-                      onClick={onCancel}
+                      onClick={() => {
+                        if (onSuccess) onSuccess();
+                        else onCancel();
+                      }}
                       className="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition-colors flex items-center space-x-2"
                     >
                       <Save className="w-4 h-4" />

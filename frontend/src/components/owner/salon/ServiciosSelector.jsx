@@ -14,38 +14,89 @@ const ICON_MAP = {
   'FaCheckCircle': FaCheckCircle
 };
 
-const ServiciosSelector = ({ 
-  serviciosDisponibles = [], 
-  serviciosSeleccionados = [], 
-  onChange 
+const ServiciosSelector = ({
+  serviciosDisponibles = [],
+  serviciosSeleccionados = [],
+  onChange
 }) => {
   const [servicios, setServicios] = useState([]);
+  const [nuevoServicio, setNuevoServicio] = useState("");
+  const [nuevoPrecio, setNuevoPrecio] = useState("");
 
   useEffect(() => {
-    const serviciosConEstado = serviciosDisponibles.map(servicio => {
-      const seleccionado = serviciosSeleccionados.find(s => s.servicio_id === servicio.id);
-      return {
-        ...servicio,
-        seleccionado: !!seleccionado,
-        es_incluido: seleccionado?.es_incluido ?? true,
-        precio_adicional: seleccionado?.precio_adicional || 0
-      };
+    // 1. Iniciamos con los servicios globales disponibles
+    const mapaServicios = new Map();
+
+    // Agregar servicios disponibles al mapa
+    serviciosDisponibles.forEach(s => {
+      mapaServicios.set(String(s.id), {
+        ...s,
+        seleccionado: false,
+        es_incluido: true,
+        precio_adicional: 0
+      });
     });
-    setServicios(serviciosConEstado);
-  }, [serviciosDisponibles, serviciosSeleccionados]);
+
+    // 2. Procesar los seleccionados y fusionar
+    serviciosSeleccionados.forEach(sel => {
+      const idStr = String(sel.servicio_id);
+
+      if (mapaServicios.has(idStr)) {
+        // Si existe en disponibles, actualizar estado
+        const existente = mapaServicios.get(idStr);
+        mapaServicios.set(idStr, {
+          ...existente,
+          seleccionado: true,
+          es_incluido: sel.es_incluido ?? true,
+          precio_adicional: sel.precio_adicional || 0
+        });
+      } else if (sel.nombre) {
+        // Si no existe pero tiene nombre (es personalizado), agregarlo
+        // Usar un ID temporal si no tiene
+        const tempId = sel.servicio_id || `custom-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        mapaServicios.set(String(tempId), {
+          id: tempId,
+          nombre: sel.nombre,
+          descripcion: "Servicio independiente",
+          icono: "FaCheckCircle",
+          tipo: "Personalizado",
+          seleccionado: true,
+          es_incluido: sel.es_incluido ?? false,
+          precio_adicional: sel.precio_adicional || 0,
+          isNew: !sel.servicio_id // Flag para saber si es nuevo sin guardar
+        });
+      }
+    });
+
+    setServicios(Array.from(mapaServicios.values()));
+  }, [serviciosDisponibles, serviciosSeleccionados]); // Dependencias claves
+
+  const notificarCambios = (nuevosServicios) => {
+    const seleccionados = nuevosServicios
+      .filter(s => s.seleccionado)
+      .map(s => ({
+        servicio_id: s.isNew ? null : (String(s.id).startsWith('custom-') ? null : s.id),
+        nombre: s.nombre, // Importante para personalizados
+        es_incluido: s.es_incluido,
+        precio_adicional: s.es_incluido ? 0 : (s.precio_adicional || 0)
+      }));
+    onChange(seleccionados);
+  };
 
   const handleToggleServicio = (servicioId) => {
-    const nuevosServicios = servicios.map(s => 
+    const nuevosServicios = servicios.map(s =>
       s.id === servicioId ? { ...s, seleccionado: !s.seleccionado } : s
     );
+    // Actualizar estado local inmediatamente para feedback visual
     setServicios(nuevosServicios);
+    // Notificar al padre
     notificarCambios(nuevosServicios);
   };
 
   const handleToggleTipo = (servicioId) => {
-    const nuevosServicios = servicios.map(s => 
-      s.id === servicioId ? { 
-        ...s, 
+    const nuevosServicios = servicios.map(s =>
+      s.id === servicioId ? {
+        ...s,
         es_incluido: !s.es_incluido,
         precio_adicional: !s.es_incluido ? 0 : s.precio_adicional
       } : s
@@ -55,22 +106,35 @@ const ServiciosSelector = ({
   };
 
   const handlePrecioChange = (servicioId, precio) => {
-    const nuevosServicios = servicios.map(s => 
+    const nuevosServicios = servicios.map(s =>
       s.id === servicioId ? { ...s, precio_adicional: parseFloat(precio) || 0 } : s
     );
     setServicios(nuevosServicios);
     notificarCambios(nuevosServicios);
   };
 
-  const notificarCambios = (nuevosServicios) => {
-    const seleccionados = nuevosServicios
-      .filter(s => s.seleccionado)
-      .map(s => ({
-        servicio_id: s.id,
-        es_incluido: s.es_incluido,
-        precio_adicional: s.es_incluido ? 0 : (s.precio_adicional || 0)
-      }));
-    onChange(seleccionados);
+  const handleAddCustomService = () => {
+    if (!nuevoServicio.trim()) return;
+
+    const nuevoItem = {
+      id: `custom-${Date.now()}`,
+      nombre: nuevoServicio,
+      descripcion: "Servicio independiente",
+      icono: "FaCheckCircle",
+      tipo: "Personalizado",
+      seleccionado: true,
+      es_incluido: false,
+      precio_adicional: parseFloat(nuevoPrecio) || 0,
+      isNew: true
+    };
+
+    const nuevosServicios = [...servicios, nuevoItem];
+    setServicios(nuevosServicios);
+    notificarCambios(nuevosServicios);
+
+    // Limpiar inputs
+    setNuevoServicio("");
+    setNuevoPrecio("");
   };
 
   const getIcon = (iconName) => {
@@ -80,7 +144,7 @@ const ServiciosSelector = ({
 
   const serviciosIncluidos = servicios.filter(s => s.seleccionado && s.es_incluido);
   const serviciosAdicionales = servicios.filter(s => s.seleccionado && !s.es_incluido);
-  const serviciosDisponiblesNoSeleccionados = servicios.filter(s => !s.seleccionado);
+  const serviciosDisponiblesNoSeleccionados = servicios.filter(s => !s.seleccionado && !s.isNew && !String(s.id).startsWith('custom-'));
 
   return (
     <div className="space-y-6">
@@ -135,7 +199,7 @@ const ServiciosSelector = ({
         <div>
           <h4 className="font-medium text-gray-700 mb-3 flex items-center gap-2">
             <FaPlus className="text-blue-600" />
-            Servicios adicionales
+            Servicios independientes / Adicionales
           </h4>
           <div className="space-y-2">
             {serviciosAdicionales.map(servicio => {
@@ -183,7 +247,7 @@ const ServiciosSelector = ({
       {/* Servicios Disponibles */}
       {serviciosDisponiblesNoSeleccionados.length > 0 && (
         <div>
-          <h4 className="font-medium text-gray-700 mb-3">Agregar servicios</h4>
+          <h4 className="font-medium text-gray-700 mb-3">Agregar servicios preestablecidos</h4>
           <div className="grid grid-cols-2 gap-2">
             {serviciosDisponiblesNoSeleccionados.map(servicio => {
               const IconComponent = getIcon(servicio.icono);
@@ -203,11 +267,43 @@ const ServiciosSelector = ({
         </div>
       )}
 
-      {servicios.length === 0 && (
-        <div className="text-center py-8 bg-gray-50 rounded-lg">
-          <p className="text-gray-500">No hay servicios disponibles</p>
+      {/* Agregar Servicio Personalizado (Independiente) */}
+      <div className="pt-6 border-t border-gray-200">
+        <h4 className="font-medium text-gray-700 mb-3 block">¿Ofreces otros servicios independientes?</h4>
+        <p className="text-sm text-gray-500 mb-3">
+          Agrega servicios adicionales como bandas, cantantes, catering especial, etc.
+        </p>
+        <div className="flex gap-2 items-end">
+          <div className="flex-1">
+            <label className="text-xs text-gray-600 mb-1 block">Nombre del servicio</label>
+            <input
+              type="text"
+              value={nuevoServicio}
+              onChange={(e) => setNuevoServicio(e.target.value)}
+              placeholder="Ej: Banda en vivo, Catering Premium..."
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <div className="w-32">
+            <label className="text-xs text-gray-600 mb-1 block">Precio (opcional)</label>
+            <input
+              type="number"
+              value={nuevoPrecio}
+              onChange={(e) => setNuevoPrecio(e.target.value)}
+              placeholder="0"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleAddCustomService}
+            disabled={!nuevoServicio.trim()}
+            className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-sm font-medium"
+          >
+            Agregar
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 };

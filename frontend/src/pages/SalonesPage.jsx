@@ -18,11 +18,12 @@ export default function SalonesPage() {
   // 🔹 Filtros actuales
   const [filtros, setFiltros] = useState({
     fecha: "",
+    departamento: "",
     localidad: "Todas las localidades",
     capacidad: "",
     precioMax: 500000,
     servicios: [],
-    ordenar: 'recientes' // 🔹 NUEVO
+    ordenar: 'recientes'
   });
 
   // 🔹 Hook personalizado para manejar salones (autoLoad = false para manejar filtros por URL)
@@ -55,6 +56,7 @@ export default function SalonesPage() {
   const limpiarFiltros = async () => {
     const filtrosLimpios = {
       fecha: "",
+      departamento: "",
       localidad: "Todas las localidades",
       capacidad: "",
       precioMax: 500000,
@@ -85,13 +87,14 @@ export default function SalonesPage() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const fecha = params.get('fecha');
-    const ubicacion = params.get('ubicacion');
+    const departamento = params.get('departamento');
+    const localidad = params.get('localidad') || params.get('ubicacion');
     const invitados = params.get('invitados');
     // Para filtros futuros si se usa share URL
     const precioMax = params.get('precioMax');
 
     // Si hay params, usarlos
-    if (fecha || ubicacion || invitados || precioMax) {
+    if (fecha || departamento || localidad || invitados || precioMax) {
       let capacidadFiltro = "";
 
       // Mapear invitados a rango de capacidad
@@ -106,7 +109,8 @@ export default function SalonesPage() {
       const nuevosFiltros = {
         ...filtros,
         fecha: fecha || "",
-        localidad: ubicacion || "Todas las localidades",
+        departamento: departamento || "",
+        localidad: localidad || "Todas las localidades",
         capacidad: capacidadFiltro,
       };
 

@@ -28,23 +28,23 @@ const MiSalon = ({ user }) => {
     marcarFotoPrincipal,
     cargarSalones
   } = useSalonesPropietario();
-  const { 
-    servicios, 
-    loading: loadingServicios 
+  const {
+    servicios,
+    loading: loadingServicios
   } = useServicios();
 
   // Navegación entre vistas
-const handleViewChange = async (newView, salon = null) => {
-  setView(newView);
-  
-  if (newView === 'detail' && salon) {
-    // Obtener datos completos del salón con etiquetas y fotos
-    const salonCompleto = await obtenerSalonPorId(salon.id);
-    setSalonActual(salonCompleto);
-  } else if (salon) {
-    setSalonActual(salon);
-  }
-};
+  const handleViewChange = async (newView, salon = null) => {
+    setView(newView);
+
+    if (newView === 'detail' && salon) {
+      // Obtener datos completos del salón con etiquetas y fotos
+      const salonCompleto = await obtenerSalonPorId(salon.id);
+      setSalonActual(salonCompleto);
+    } else if (salon) {
+      setSalonActual(salon);
+    }
+  };
 
   // Editar salón
   const handleEditSalon = (salon) => {
@@ -57,20 +57,25 @@ const handleViewChange = async (newView, salon = null) => {
   const handleCreateSalon = async (formData) => {
     const { etiquetas, servicios, ...salonData } = formData;
     const resultado = await crearSalon(salonData);
-    
+
     if (resultado.success) {
       const newSalonId = resultado.salon.id;
-      
+
       // Si hay etiquetas seleccionadas, actualizarlas
       if (etiquetas.length > 0) {
         await actualizarEtiquetasSalon(newSalonId, etiquetas);
       }
-      
+
       // Si hay servicios seleccionados, guardarlos
       if (servicios && servicios.length > 0) {
         try {
           const token = localStorage.getItem('token');
-          await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/servicios/salon/${newSalonId}`, {
+          const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+          const url = apiUrl.endsWith('/api')
+            ? `${apiUrl}/servicios/salon/${newSalonId}`
+            : `${apiUrl}/api/servicios/salon/${newSalonId}`;
+
+          await fetch(url, {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -82,12 +87,12 @@ const handleViewChange = async (newView, salon = null) => {
           console.error('Error al guardar servicios:', error);
         }
       }
-      
+
       // NO hacer setView('list') aquí - dejar que el wizard continúe
       // setView('list'); // COMENTADO para permitir wizard
       return { success: true, salon: resultado.salon }; // Retornar el salon con ID
     }
-    
+
     return resultado;
   };
 
@@ -95,11 +100,11 @@ const handleViewChange = async (newView, salon = null) => {
   const handleUpdateSalon = async (formData) => {
     const { etiquetas, ...salonData } = formData;
     const resultado = await actualizarSalon(salonActual.id, salonData);
-    
+
     if (resultado.success) {
       // Actualizar etiquetas
       await actualizarEtiquetasSalon(salonActual.id, etiquetas);
-      
+
       // Recargar datos del salón y mostrar detalles
       const salonActualizado = await obtenerSalonPorId(salonActual.id);
       setSalonActual(salonActualizado);
@@ -107,7 +112,7 @@ const handleViewChange = async (newView, salon = null) => {
       setView('detail');
       return { success: true };
     }
-    
+
     return resultado;
   };
 
@@ -130,11 +135,14 @@ const handleViewChange = async (newView, salon = null) => {
       } else {
         await subirMultiplesFotosSalon(salonId, files);
       }
-      
+
       // Recargar datos del salón
       const salonActualizado = await obtenerSalonPorId(salonId);
       setSalonActual(salonActualizado);
-      
+
+      // Recargar lista completa para actualizar la card
+      await cargarSalones();
+
       return { success: true };
     } catch (error) {
       console.error('Error al subir fotos:', error);
@@ -157,9 +165,9 @@ const handleViewChange = async (newView, salon = null) => {
   return (
     <div>
       {error && <ErrorAlert message={error} onRetry={cargarSalones} />}
-      
+
       {view === 'list' && (
-        <SalonList 
+        <SalonList
           salones={salones}
           onViewDetail={(salon) => handleViewChange('detail', salon)}
           onCreateNew={() => {
@@ -184,6 +192,10 @@ const handleViewChange = async (newView, salon = null) => {
             } else {
               handleViewChange('list');
             }
+          }}
+          onSuccess={async () => {
+            await cargarSalones(); // Recargar lista al terminar wizard
+            handleViewChange('list');
           }}
         />
       )}

@@ -7,17 +7,19 @@ import {
   BarChart3,
   FileCheck,
   Settings,
-  UserCheck,
+
   Home,
+  HelpCircle,
 } from "lucide-react";
 
 import DashboardAdmin from "./DashboardAdmin";
 import UsuariosAdmin from "./UsuariosAdmin";
 import SolicitudesAdmin from "./SolicitudesAdmin";
 import ModeracionAdmin from "./ModeracionAdmin";
-import PropietariosAdmin from "./PropietariosAdmin";
+
 import SalonesAdmin from "./SalonesAdmin";
 import EstadisticasAdmin from "./EstadisticasAdmin";
+import FAQsAdmin from "./FAQsAdmin";
 import ConfiguracionAdmin from "./ConfiguracionAdmin";
 
 const AdminDashboard = ({ user }) => {
@@ -26,11 +28,12 @@ const AdminDashboard = ({ user }) => {
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "usuarios", label: "Usuarios", icon: Users },
-    { id: "propietarios", label: "Propietarios", icon: UserCheck },
+
     { id: "salones", label: "Salones", icon: Building2 },
     { id: "solicitudes", label: "Solicitudes", icon: FileCheck },
     { id: "moderacion", label: "Moderación", icon: MessageSquare },
     { id: "estadisticas", label: "Estadísticas", icon: BarChart3 },
+    { id: "faqs", label: "FAQs", icon: HelpCircle },
     { id: "configuracion", label: "Configuración", icon: Settings },
   ];
 
@@ -40,8 +43,7 @@ const AdminDashboard = ({ user }) => {
         return <DashboardAdmin user={user} />;
       case "usuarios":
         return <UsuariosAdmin user={user} />;
-      case "propietarios":
-        return <PropietariosAdmin user={user} />;
+
       case "salones":
         return <SalonesAdmin user={user} />;
       case "solicitudes":
@@ -50,6 +52,8 @@ const AdminDashboard = ({ user }) => {
         return <ModeracionAdmin user={user} />;
       case "estadisticas":
         return <EstadisticasAdmin user={user} />;
+      case "faqs":
+        return <FAQsAdmin user={user} />;
       case "configuracion":
         return <ConfiguracionAdmin user={user} />;
       default:
@@ -98,16 +102,14 @@ const AdminDashboard = ({ user }) => {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center px-6 py-3 text-left transition-all relative ${
-                  isActive
-                    ? "bg-green-50 text-green-700 border-l-4 border-green-500 font-semibold"
-                    : "text-gray-600 hover:bg-gray-50 hover:text-green-600"
-                }`}
+                className={`w-full flex items-center px-6 py-3 text-left transition-all relative ${isActive
+                  ? "bg-green-50 text-green-700 border-l-4 border-green-500 font-semibold"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-green-600"
+                  }`}
               >
                 <Icon
-                  className={`w-5 h-5 mr-3 ${
-                    isActive ? "text-green-600" : "text-gray-400"
-                  }`}
+                  className={`w-5 h-5 mr-3 ${isActive ? "text-green-600" : "text-gray-400"
+                    }`}
                 />
                 {item.label}
                 {/* Badge para solicitudes pendientes */}

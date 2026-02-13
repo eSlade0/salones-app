@@ -1,7 +1,7 @@
 import express from 'express';
 import {
   getSalones,
-  getSalonesByBounds, // NUEVA FUNCIÓN
+  getSalonesByBounds,
   getSalonById,
   getSalonesByPropietario,
   createSalon,
@@ -9,10 +9,12 @@ import {
   deleteSalon,
   getAllEtiquetas,
   updateSalonEtiquetas,
-  addFotoToSalon,
   deleteFotoFromSalon,
   updateFotoPrincipal
 } from '../controllers/salones.controller.js';
+import {
+  uploadMultipleSalonPhotos
+} from '../controllers/upload.controller.js';
 import {
   getTurnosBySalon,
   getTurnosDisponiblesPorFecha,
@@ -21,6 +23,7 @@ import {
   deleteTurno
 } from '../controllers/turnos.controller.js';
 import { verifyToken } from '../middlewares/authMiddleware.js';
+import { uploadSalonPhotos } from '../middlewares/uploadMiddleware.js';
 
 const router = express.Router();
 
@@ -39,7 +42,7 @@ router.delete('/:id', verifyToken, deleteSalon);
 router.put('/:id/etiquetas', verifyToken, updateSalonEtiquetas);
 
 // Rutas para fotos
-router.post('/:id/fotos', verifyToken, addFotoToSalon);
+router.post('/:id/fotos', verifyToken, uploadSalonPhotos, uploadMultipleSalonPhotos);
 router.delete('/:id/fotos/:fotoId', verifyToken, deleteFotoFromSalon);
 router.put('/:id/fotos/:fotoId/principal', verifyToken, updateFotoPrincipal);
 
