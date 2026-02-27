@@ -13,7 +13,7 @@ export default function InfoGeneral({ salon }) {
     <section className="mb-6">
       <div className="mb-4">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">{salon.nombre}</h1>
-        
+
         <div className="flex items-center text-gray-600 mb-2">
           <MapPin className="w-5 h-5 mr-2" />
           <span>
@@ -39,12 +39,24 @@ export default function InfoGeneral({ salon }) {
             <p className="font-semibold text-gray-900">{salon.capacidad} personas</p>
           </div>
         </div>
-        
+
         <div className="flex items-center gap-3">
           <Calendar className="w-5 h-5 text-emerald-600" />
           <div>
             <p className="text-sm text-gray-600">Precio desde</p>
-            <p className="font-semibold text-gray-900">{formatPrice(salon.precio_base)}</p>
+            {salon.descuento_activo && salon.descuento_porcentaje > 0 ? (
+              <div className="flex items-center gap-2">
+                <p className="text-sm text-gray-400 line-through">{formatPrice(salon.precio_base)}</p>
+                <p className="font-semibold text-orange-600">
+                  {formatPrice(Math.round(salon.precio_base - (salon.precio_base * salon.descuento_porcentaje / 100)))}
+                </p>
+                <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  -{salon.descuento_porcentaje}%
+                </span>
+              </div>
+            ) : (
+              <p className="font-semibold text-gray-900">{formatPrice(salon.precio_base)}</p>
+            )}
           </div>
         </div>
       </div>

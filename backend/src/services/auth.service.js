@@ -159,12 +159,30 @@ export class AuthService {
       `SELECT 
         u.usuario_id, u.nombre, u.apellido, u.email, u.telefono, u.dni,
         p.id as propietario_id, p.cuit, p.razon_social, p.direccion_comercial,
-        p.estado_verificacion, p.fecha_verificacion
+        p.estado_verificacion, p.fecha_verificacion,
+        p.notif_reservas, p.notif_mensajes, p.notif_cambios
        FROM usuarios u
        INNER JOIN propietarios p ON u.usuario_id = p.usuario_id
        WHERE u.usuario_id = $1`,
       [usuario_id]
     );
     return result.rows[0];
+  }
+
+  // Obtener usuario por ID
+  static async getUserById(usuario_id) {
+    const result = await pool.query(
+      "SELECT * FROM usuarios WHERE usuario_id = $1",
+      [usuario_id]
+    );
+    return result.rows[0];
+  }
+
+  // Actualizar contraseña
+  static async updatePassword(usuario_id, password_hash) {
+    await pool.query(
+      "UPDATE usuarios SET password_hash = $1, updated_at = NOW() WHERE usuario_id = $2",
+      [password_hash, usuario_id]
+    );
   }
 }

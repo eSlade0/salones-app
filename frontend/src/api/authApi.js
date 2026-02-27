@@ -33,3 +33,23 @@ export const loginRequest = async (credentials) => {
   });
   return res.json();
 };
+
+export const cambiarPassword = async (passwordActual, passwordNueva) => {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_URL}/change-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`
+    },
+    body: JSON.stringify({ passwordActual, passwordNueva }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data.error || "Error al cambiar la contraseña");
+  }
+
+  return data;
+};

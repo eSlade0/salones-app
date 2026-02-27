@@ -58,6 +58,9 @@ export const salonesService = {
         s.capacidad,
         s.precio_base,
         s.modo_reserva,
+        s.descuento_porcentaje,
+        s.descuento_motivo,
+        s.descuento_activo,
         s.lat,
         s.lng,
         s.created_at,
@@ -216,6 +219,9 @@ export const salonesService = {
         s.descripcion,
         s.capacidad,
         s.precio_base,
+        s.descuento_porcentaje,
+        s.descuento_motivo,
+        s.descuento_activo,
         s.lat,
         s.lng,
         s.created_at,
@@ -281,6 +287,9 @@ export const salonesService = {
         descripcion,
         capacidad,
         precio_base,
+        descuento_porcentaje,
+        descuento_motivo,
+        descuento_activo,
         modo_reserva,
         lat,
         lng,
@@ -360,6 +369,9 @@ export const salonesService = {
         s.descripcion,
         s.capacidad,
         s.precio_base,
+        s.descuento_porcentaje,
+        s.descuento_motivo,
+        s.descuento_activo,
         s.lat,
         s.lng,
         s.estado_aprobacion,
@@ -740,6 +752,39 @@ export const salonesService = {
       return result.rows[0];
     } catch (error) {
       console.error('Error en updateEstadoAprobacion:', error);
+      throw error;
+    }
+  },
+
+  updateDescuento: async (salonId, descuentoData) => {
+    const { descuento_porcentaje, descuento_motivo, descuento_activo } = descuentoData;
+
+    const query = `
+      UPDATE salones 
+      SET 
+        descuento_porcentaje = $1,
+        descuento_motivo = $2,
+        descuento_activo = $3,
+        updated_at = NOW()
+      WHERE id = $4
+      RETURNING *
+    `;
+
+    try {
+      const result = await pool.query(query, [
+        descuento_activo ? parseInt(descuento_porcentaje) : 0,
+        descuento_activo ? (descuento_motivo || null) : null,
+        Boolean(descuento_activo),
+        salonId
+      ]);
+
+      if (result.rows.length === 0) {
+        throw new Error('Salón no encontrado');
+      }
+
+      return result.rows[0];
+    } catch (error) {
+      console.error('Error en updateDescuento:', error);
       throw error;
     }
   },

@@ -150,9 +150,8 @@ export default function SalonesCarousel() {
                     className="absolute top-2 right-2 bg-white rounded-full p-2 shadow hover:bg-gray-100 transition z-10"
                   >
                     <FaHeart
-                      className={`w-4 h-4 ${
-                        isFavorito(salon.id) ? "text-red-500" : "text-gray-400"
-                      }`}
+                      className={`w-4 h-4 ${isFavorito(salon.id) ? "text-red-500" : "text-gray-400"
+                        }`}
                     />
                   </button>
                 </div>
@@ -172,7 +171,7 @@ export default function SalonesCarousel() {
                   <div className="flex items-center text-sm mt-1">
                     <FaStar className="text-yellow-400 mr-1" />
                     <span className="font-medium">
-                      {parseFloat(salon.calificacion_promedio || 0) > 0 
+                      {parseFloat(salon.calificacion_promedio || 0) > 0
                         ? parseFloat(salon.calificacion_promedio).toFixed(1)
                         : 'Nuevo'}
                     </span>
@@ -183,9 +182,23 @@ export default function SalonesCarousel() {
                     )}
                   </div>
 
-                  <p className="text-green-600 font-bold mt-3">
-                    ${parseFloat(salon.precio_base).toLocaleString('es-AR')}
-                  </p>
+                  {salon.descuento_activo && salon.descuento_porcentaje > 0 ? (
+                    <div className="mt-3">
+                      <span className="text-gray-400 line-through text-sm mr-2">
+                        ${parseFloat(salon.precio_base).toLocaleString('es-AR')}
+                      </span>
+                      <span className="text-orange-600 font-bold">
+                        ${Math.round(parseFloat(salon.precio_base) - (parseFloat(salon.precio_base) * salon.descuento_porcentaje / 100)).toLocaleString('es-AR')}
+                      </span>
+                      <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-2">
+                        -{salon.descuento_porcentaje}%
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-green-600 font-bold mt-3">
+                      ${parseFloat(salon.precio_base).toLocaleString('es-AR')}
+                    </p>
+                  )}
 
                   <button
                     onClick={(e) => {

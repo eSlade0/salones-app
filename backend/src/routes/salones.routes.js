@@ -10,7 +10,8 @@ import {
   getAllEtiquetas,
   updateSalonEtiquetas,
   deleteFotoFromSalon,
-  updateFotoPrincipal
+  updateFotoPrincipal,
+  updateDescuento
 } from '../controllers/salones.controller.js';
 import {
   uploadMultipleSalonPhotos
@@ -40,6 +41,9 @@ router.delete('/:id', verifyToken, deleteSalon);
 
 // Rutas para etiquetas
 router.put('/:id/etiquetas', verifyToken, updateSalonEtiquetas);
+
+// Ruta para descuentos
+router.put('/:id/descuento', verifyToken, updateDescuento);
 
 // Rutas para fotos
 router.post('/:id/fotos', verifyToken, uploadSalonPhotos, uploadMultipleSalonPhotos);

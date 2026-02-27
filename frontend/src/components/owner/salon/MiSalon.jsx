@@ -7,6 +7,7 @@ import SalonDetail from '../salon/SalonDetail';
 import ErrorAlert from '../salon/ErrorAlert';
 import { useServicios } from '../../../hooks/useServicios';
 import { serviciosApi } from '../../../api/serviciosApi';
+import { salonesApi } from '../../../api/salonesApi';
 
 const MiSalon = ({ user }) => {
   const [view, setView] = useState('list'); // 'list', 'create', 'detail', 'edit'
@@ -206,6 +207,12 @@ const MiSalon = ({ user }) => {
           onPhotoUpload={handlePhotoUpload}
           onDeletePhoto={eliminarFotoSalon}
           onSetMainPhoto={marcarFotoPrincipal}
+          onUpdateDescuento={async (descuentoData) => {
+            await salonesApi.updateDescuento(salonActual.id, descuentoData);
+            const salonActualizado = await obtenerSalonPorId(salonActual.id);
+            setSalonActual(salonActualizado);
+            await cargarSalones();
+          }}
         />
       )}
     </div>

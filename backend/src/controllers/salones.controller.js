@@ -261,3 +261,40 @@ export const updateFotoPrincipal = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+export const updateDescuento = async (req, res) => {
+  try {
+    const salonId = req.params.id;
+    const usuarioId = req.user.id;
+    const { descuento_porcentaje, descuento_motivo, descuento_activo } = req.body;
+
+    // Verificar que el salón existe y pertenece al usuario
+    const salonExistente = await salonesService.getSalonById(salonId);
+    if (!salonExistente) {
+      return res.status(404).json({ error: 'Salón no encontrado' });
+    }
+
+    if (salonExistente.usuario_id !== usuarioId) {
+      return res.status(403).json({ error: 'No tienes permisos para modificar este salón' });
+    }
+
+    // Validar porcentaje si el descuento está activo
+    if (descuento_activo) {
+      const porcentaje = parseInt(descuento_porcentaje);
+      if (isNaN(porcentaje) || porcentaje < 1 || porcentaje > 99) {
+        return res.status(400).json({ error: 'El porcentaje de descuento debe estar entre 1 y 99' });
+      }
+    }
+
+    const salonActualizado = await salonesService.updateDescuento(salonId, {
+      descuento_porcentaje,
+      descuento_motivo,
+      descuento_activo
+    });
+
+    res.json(salonActualizado);
+  } catch (error) {
+    console.error('Error en updateDescuento:', error);
+    res.status(500).json({ error: error.message });
+  }
+};

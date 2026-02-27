@@ -12,15 +12,15 @@ import FavoritoButton from "./FavoritoButton";
 
 const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
   const servicios = ["Catering", "Sonido", "WiFi", "Estacionamiento"];
-  
+
   // Obtener la primera imagen - adaptado para salon.fotos
   let imagenPrincipal = 'https://picsum.photos/400/250?random=1'; // default
-  
+
   if (salon.fotos && salon.fotos.length > 0) {
     // Buscar la foto principal primero
     const fotoPrincipal = salon.fotos.find(foto => foto.es_principal);
     const fotoAUsar = fotoPrincipal || salon.fotos[0]; // usar la primera si no hay principal
-    
+
     // Verificar si la URL ya es completa o solo es el nombre del archivo
     if (fotoAUsar.url.startsWith('http')) {
       // Ya es una URL completa
@@ -60,25 +60,31 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
             e.target.src = 'https://picsum.photos/400/250?random=1';
           }}
         />
-        
+
+        {/* Badge de descuento */}
+        {salon.descuento_activo && salon.descuento_porcentaje > 0 && !small && (
+          <span className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg z-10 animate-pulse">
+            -{salon.descuento_porcentaje}% OFF
+          </span>
+        )}
+
         {/* Botón de favoritos */}
         {showFavoriteButton && !small && (
-          <div className="absolute top-2 left-2 z-10">
+          <div className={`absolute ${salon.descuento_activo ? 'top-10' : 'top-2'} left-2 z-10`}>
             <FavoritoButton salonId={salon.id} />
           </div>
         )}
-        
+
         <span
-          className={`absolute top-2 right-2 px-2 py-0.5 text-xs font-medium rounded-full ${
-            disponible
+          className={`absolute top-2 right-2 px-2 py-0.5 text-xs font-medium rounded-full ${disponible
               ? "bg-emerald-100 text-emerald-700"
               : "bg-red-100 text-red-600"
-          }`}
+            }`}
         >
           {disponible ? "Disponible" : "No disponible"}
         </span>
       </div>
-      
+
       {/* Contenido */}
       <div className={`p-4 ${small ? "text-sm" : "p-5 text-base"}`}>
         <h2 className={`${small ? "text-base" : "text-lg"} font-semibold text-gray-800`}>
@@ -87,7 +93,7 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
         <p className={`${small ? "text-xs" : "text-sm"} text-gray-500`}>
           {salon.localidad || salon.ubicacion || salon.direccion}
         </p>
-        
+
         {/* Estrellas */}
         <div className={`flex items-center gap-1 mt-1 ${small ? "text-sm" : "mt-2"}`}>
           {[...Array(5)].map((_, i) =>
@@ -101,7 +107,7 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
             ({totalResenas > 0 ? `${rating.toFixed(1)}` : '0'})
           </span>
         </div>
-        
+
         {/* Servicios */}
         {!small && (
           <div className="flex items-center gap-3 mt-3 text-gray-600 text-lg">
@@ -112,15 +118,26 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
             {servicios.includes("WiFi") && <FaWifi title="WiFi" />}
           </div>
         )}
-        
+
         {/* Precio */}
-        <p className={`mt-2 font-bold text-emerald-600 ${small ? "text-sm" : "text-lg"}`}>
-          ${precio.toLocaleString("es-AR")}
-        </p>
+        {salon.descuento_activo && salon.descuento_porcentaje > 0 ? (
+          <div className={`mt-2 ${small ? "text-sm" : "text-lg"}`}>
+            <span className="text-gray-400 line-through text-sm mr-2">
+              ${precio.toLocaleString("es-AR")}
+            </span>
+            <span className="font-bold text-orange-600">
+              ${Math.round(precio - (precio * salon.descuento_porcentaje / 100)).toLocaleString("es-AR")}
+            </span>
+          </div>
+        ) : (
+          <p className={`mt-2 font-bold text-emerald-600 ${small ? "text-sm" : "text-lg"}`}>
+            ${precio.toLocaleString("es-AR")}
+          </p>
+        )}
         <p className={`${small ? "text-xs" : "text-sm"} text-gray-500`}>
           Hasta {salon.capacidad} personas
         </p>
-        
+
         {/* Botón Ver más */}
         <Link
           to={`/salones/${salon.id}`}

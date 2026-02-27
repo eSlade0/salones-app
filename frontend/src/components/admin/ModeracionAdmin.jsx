@@ -3,7 +3,7 @@ import { reportesApi } from '../../api/reportesApi';
 import { mensajesApi } from '../../api/mensajesApi';
 import { useToast } from '../../hooks/useToast';
 import { useAuth } from '../../contexts/AuthContext';
-import { 
+import {
   MessageSquare,
   Flag,
   AlertCircle,
@@ -44,7 +44,7 @@ const ModeracionAdmin = ({ user }) => {
 
     const separador = '--- MENSAJES REPORTADOS ---';
     const partes = descripcion.split(separador);
-    
+
     if (partes.length > 1) {
       const contexto = partes[0].trim();
       const mensajesRaw = partes[1].trim();
@@ -52,7 +52,7 @@ const ModeracionAdmin = ({ user }) => {
       const mensajes = mensajesRaw.split(/\r?\n/).filter(m => m.trim().length > 0);
       return { contexto, mensajes, tieneMensajes: true };
     }
-    
+
     return { contexto: descripcion, mensajes: [], tieneMensajes: false };
   };
 
@@ -60,18 +60,18 @@ const ModeracionAdmin = ({ user }) => {
     try {
       setLoading(true);
       const data = await reportesApi.obtenerReportes();
-      
+
       const reportesFormateados = data.map(r => {
         // Calcular conteo de mensajes basado en la descripción
         let count = 0;
         if (r.descripcion && r.descripcion.includes('--- MENSAJES REPORTADOS ---')) {
-           const partes = r.descripcion.split('--- MENSAJES REPORTADOS ---');
-           if (partes[1]) {
-             const contenidoMensajes = partes[1].trim();
-             // Usar regex para soportar diferentes saltos de línea y filtrar líneas vacías
-             const lineas = contenidoMensajes.split(/\r?\n/).filter(m => m.trim().length > 0);
-             count = lineas.length;
-           }
+          const partes = r.descripcion.split('--- MENSAJES REPORTADOS ---');
+          if (partes[1]) {
+            const contenidoMensajes = partes[1].trim();
+            // Usar regex para soportar diferentes saltos de línea y filtrar líneas vacías
+            const lineas = contenidoMensajes.split(/\r?\n/).filter(m => m.trim().length > 0);
+            count = lineas.length;
+          }
         }
 
         return {
@@ -98,21 +98,21 @@ const ModeracionAdmin = ({ user }) => {
           id: m.id,
           usuario: `${m.remitente_nombre || ''} ${m.remitente_apellido || ''}`.trim(),
           texto: m.mensaje,
-          fecha: new Date(m.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
-          flagged: false, 
+          fecha: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          flagged: false,
           tipo: 'normal'
         })),
-        participantes: [] 
+        participantes: []
       });
     } catch (error) {
-       console.error('Error al cargar conversación:', error);
-       showToast('No se pudo cargar la conversación completa', 'error');
-       setConversacionData(null);
+      console.error('Error al cargar conversación:', error);
+      showToast('No se pudo cargar la conversación completa', 'error');
+      setConversacionData(null);
     }
   };
 
 
-  const reportesFiltrados = reportes.filter(r => 
+  const reportesFiltrados = reportes.filter(r =>
     filterStatus === 'todos' || r.estado === filterStatus
   );
 
@@ -129,19 +129,19 @@ const ModeracionAdmin = ({ user }) => {
       showToast('Debes seleccionar una acción', 'error');
       return;
     }
-    
+
     try {
       await reportesApi.resolverReporte(selectedReporte.id, {
         estado: 'resuelto',
         resolucion: notasAccion || accionSeleccionada,
         accion_tomada: accionSeleccionada
       });
-      
+
       showToast('Reporte resuelto exitosamente', 'success');
       setShowModal(false);
       setAccionSeleccionada('');
       setNotasAccion('');
-      cargarReportes(); 
+      cargarReportes();
     } catch (error) {
       console.error('Error al resolver reporte:', error);
       showToast('Error al resolver el reporte', 'error');
@@ -152,11 +152,11 @@ const ModeracionAdmin = ({ user }) => {
     if (window.confirm('¿Estás seguro de rechazar este reporte? Esto indicará que no se encontró evidencia de violación.')) {
       try {
         await reportesApi.resolverReporte(selectedReporte.id, {
-          estado: 'resuelto', 
+          estado: 'resuelto',
           resolucion: 'Reporte rechazado: Sin evidencia suficiente',
           accion_tomada: 'sin_accion'
         });
-        
+
         showToast('Reporte rechazado', 'success');
         setShowModal(false);
         cargarReportes();
@@ -172,12 +172,12 @@ const ModeracionAdmin = ({ user }) => {
   };
 
   const exportarConversacion = () => {
-    const conv =conversacionData;
+    const conv = conversacionData;
     if (!conv) return;
-    const texto = conv.mensajes.map(m => 
+    const texto = conv.mensajes.map(m =>
       `[${m.fecha}] ${m.usuario}: ${m.texto}`
     ).join('\n');
-    
+
     const blob = new Blob([texto], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -201,7 +201,7 @@ const ModeracionAdmin = ({ user }) => {
                 <h2 className="text-2xl font-bold text-gray-900">Detalles del Reporte #{selectedReporte.id}</h2>
                 <p className="text-gray-600">Revisión y resolución</p>
               </div>
-              <button 
+              <button
                 onClick={() => {
                   setShowModal(false);
                   setSelectedReporte(null);
@@ -219,19 +219,17 @@ const ModeracionAdmin = ({ user }) => {
           <div className="p-6 space-y-6">
             {/* Estado y prioridad */}
             <div className="flex items-center space-x-3">
-              <span className={`px-4 py-2 rounded-full text-sm font-semibold ${
-                selectedReporte.estado === 'pendiente' ? 'bg-red-100 text-red-800' :
+              <span className={`px-4 py-2 rounded-full text-sm font-semibold ${selectedReporte.estado === 'pendiente' ? 'bg-red-100 text-red-800' :
                 selectedReporte.estado === 'en_revision' ? 'bg-orange-100 text-orange-800' :
-                'bg-green-100 text-green-800'
-              }`}>
+                  'bg-green-100 text-green-800'
+                }`}>
                 {selectedReporte.estado === 'pendiente' ? 'Pendiente' :
-                 selectedReporte.estado === 'en_revision' ? 'En revisión' : 'Resuelto'}
+                  selectedReporte.estado === 'en_revision' ? 'En revisión' : 'Resuelto'}
               </span>
-              <span className={`px-4 py-2 rounded-full text-sm font-semibold ${
-                selectedReporte.prioridad === 'alta' ? 'bg-red-100 text-red-800' :
+              <span className={`px-4 py-2 rounded-full text-sm font-semibold ${selectedReporte.prioridad === 'alta' ? 'bg-red-100 text-red-800' :
                 selectedReporte.prioridad === 'media' ? 'bg-yellow-100 text-yellow-800' :
-                'bg-blue-100 text-blue-800'
-              }`}>
+                  'bg-blue-100 text-blue-800'
+                }`}>
                 Prioridad {selectedReporte.prioridad}
               </span>
             </div>
@@ -269,25 +267,25 @@ const ModeracionAdmin = ({ user }) => {
                 <AlertTriangle className="w-5 h-5 mr-2 text-orange-600" />
                 Motivo: {selectedReporte.motivo}
               </h3>
-              
+
               <div className="mt-3">
-                 <p className="text-sm font-semibold text-gray-700 mb-1">Descripción del problema:</p>
-                 <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{contexto}</p>
+                <p className="text-sm font-semibold text-gray-700 mb-1">Descripción del problema:</p>
+                <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{contexto}</p>
               </div>
 
               {tieneMensajes && (
                 <div className="mt-4 pt-4 border-t border-gray-200">
-                   <h4 className="text-xs font-bold text-gray-500 uppercase mb-3 flex items-center">
-                     <MessageSquare className="w-4 h-4 mr-1" />
-                     Mensajes Reportados
-                   </h4>
-                   <div className="space-y-2 max-h-60 overflow-y-auto bg-white rounded-lg border border-gray-200 p-2">
-                     {mensajes.map((msg, i) => (
-                       <div key={i} className="p-3 rounded bg-gray-50 border border-gray-100 text-sm">
-                         <p className="text-gray-800 whitespace-pre-wrap leading-snug">{msg}</p>
-                       </div>
-                     ))}
-                   </div>
+                  <h4 className="text-xs font-bold text-gray-500 uppercase mb-3 flex items-center">
+                    <MessageSquare className="w-4 h-4 mr-1" />
+                    Mensajes Reportados
+                  </h4>
+                  <div className="space-y-2 max-h-60 overflow-y-auto bg-white rounded-lg border border-gray-200 p-2">
+                    {mensajes.map((msg, i) => (
+                      <div key={i} className="p-3 rounded bg-gray-50 border border-gray-100 text-sm">
+                        <p className="text-gray-800 whitespace-pre-wrap leading-snug">{msg}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -344,7 +342,7 @@ const ModeracionAdmin = ({ user }) => {
             {selectedReporte.estado !== 'resuelto' && (
               <div className="border-t border-gray-200 pt-4 space-y-4">
                 <h3 className="font-semibold text-gray-900">Acciones a tomar</h3>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Selecciona una acción
@@ -428,16 +426,8 @@ const ModeracionAdmin = ({ user }) => {
             <div className="flex justify-between items-center">
               <div>
                 <h2 className="text-2xl font-bold text-gray-900">Conversación</h2>
-                <p className="text-gray-600">ID: {conv.id}</p>
               </div>
               <div className="flex items-center space-x-2">
-                <button
-                  onClick={imprimirConversacion}
-                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                  title="Imprimir"
-                >
-                  <Printer className="w-5 h-5" />
-                </button>
                 <button
                   onClick={exportarConversacion}
                   className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -445,7 +435,7 @@ const ModeracionAdmin = ({ user }) => {
                 >
                   <Download className="w-5 h-5" />
                 </button>
-                <button 
+                <button
                   onClick={() => {
                     setShowConversacionModal(false);
                     setSelectedConversacion(null);
@@ -460,13 +450,12 @@ const ModeracionAdmin = ({ user }) => {
 
           <div className="p-6 space-y-4">
             {conv.mensajes.map((mensaje) => (
-              <div 
-                key={mensaje.id} 
-                className={`p-4 rounded-lg ${
-                  mensaje.flagged 
-                    ? 'bg-red-50 border-2 border-red-200' 
-                    : 'bg-gray-50'
-                }`}
+              <div
+                key={mensaje.id}
+                className={`p-4 rounded-lg ${mensaje.flagged
+                  ? 'bg-red-50 border-2 border-red-200'
+                  : 'bg-gray-50'
+                  }`}
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center space-x-2">
@@ -577,11 +566,10 @@ const ModeracionAdmin = ({ user }) => {
           <button
             key={filtro.id}
             onClick={() => setFilterStatus(filtro.id)}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              filterStatus === filtro.id
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors ${filterStatus === filtro.id
+              ? 'bg-purple-600 text-white'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
           >
             {filtro.label} ({filtro.count})
           </button>
@@ -591,11 +579,10 @@ const ModeracionAdmin = ({ user }) => {
       {/* Lista de reportes */}
       <div className="space-y-4">
         {reportesFiltrados.map((reporte) => (
-          <div 
-            key={reporte.id} 
-            className={`bg-white rounded-xl shadow-sm border-2 overflow-hidden hover:shadow-md transition-all ${
-              reporte.prioridad === 'alta' ? 'border-red-200' : 'border-gray-200'
-            }`}
+          <div
+            key={reporte.id}
+            className={`bg-white rounded-xl shadow-sm border-2 overflow-hidden hover:shadow-md transition-all ${reporte.prioridad === 'alta' ? 'border-red-200' : 'border-gray-200'
+              }`}
           >
             <div className="p-6">
               <div className="flex items-start justify-between mb-4">
@@ -605,21 +592,19 @@ const ModeracionAdmin = ({ user }) => {
                       <Flag className="w-5 h-5 mr-2 text-red-500" />
                       Reporte #{reporte.id} - {reporte.motivo}
                     </h3>
-                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                      reporte.estado === 'pendiente' ? 'bg-red-100 text-red-800' :
+                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${reporte.estado === 'pendiente' ? 'bg-red-100 text-red-800' :
                       reporte.estado === 'en_revision' ? 'bg-orange-100 text-orange-800' :
-                      'bg-green-100 text-green-800'
-                    }`}>
+                        'bg-green-100 text-green-800'
+                      }`}>
                       {reporte.estado === 'pendiente' ? 'Pendiente' :
-                       reporte.estado === 'en_revision' ? 'En revisión' : 'Resuelto'}
+                        reporte.estado === 'en_revision' ? 'En revisión' : 'Resuelto'}
                     </span>
-                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                      reporte.prioridad === 'alta' ? 'bg-red-100 text-red-800' :
+                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${reporte.prioridad === 'alta' ? 'bg-red-100 text-red-800' :
                       reporte.prioridad === 'media' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-blue-100 text-blue-800'
-                    }`}>
+                        'bg-blue-100 text-blue-800'
+                      }`}>
                       {reporte.prioridad === 'alta' ? '🔴 Alta' :
-                       reporte.prioridad === 'media' ? '🟡 Media' : '🔵 Baja'}
+                        reporte.prioridad === 'media' ? '🟡 Media' : '🔵 Baja'}
                     </span>
                   </div>
 
@@ -679,7 +664,7 @@ const ModeracionAdmin = ({ user }) => {
                   <MessageSquare className="w-4 h-4 mr-2" />
                   Ver conversación
                 </button>
-                
+
                 <button
                   onClick={() => {
                     setSelectedReporte(reporte);
@@ -701,7 +686,7 @@ const ModeracionAdmin = ({ user }) => {
           <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">No hay reportes</h3>
           <p className="text-gray-600">
-            {filterStatus === 'pendiente' 
+            {filterStatus === 'pendiente'
               ? 'No hay reportes pendientes de revisión'
               : 'No se encontraron reportes con el filtro seleccionado'}
           </p>

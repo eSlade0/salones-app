@@ -29,6 +29,8 @@ const UsuariosAdmin = () => {
   const [showModal, setShowModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [toast, setToast] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
 
   const filtros = useMemo(() => ({
     search: searchTerm,
@@ -63,17 +65,17 @@ const UsuariosAdmin = () => {
   }, [toggleUserStatus]);
 
   const handleDeleteUser = useCallback(async (usuarioId) => {
-    if (window.confirm('¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.')) {
-      try {
-        setActionLoading(true);
-        await deleteUsuario(usuarioId);
-        handleShowToast('Usuario eliminado correctamente', 'success');
-        setShowModal(false);
-      } catch (err) {
-        handleShowToast(err.message || 'Error al eliminar usuario', 'error');
-      } finally {
-        setActionLoading(false);
-      }
+    try {
+      setActionLoading(true);
+      await deleteUsuario(usuarioId);
+      handleShowToast('Usuario eliminado correctamente', 'success');
+      setShowModal(false);
+      setShowDeleteConfirm(false);
+      setUserToDelete(null);
+    } catch (err) {
+      handleShowToast(err.message || 'Error al eliminar usuario', 'error');
+    } finally {
+      setActionLoading(false);
     }
   }, [deleteUsuario]);
 
@@ -90,6 +92,58 @@ const UsuariosAdmin = () => {
       setActionLoading(false);
     }
   }, [changeUserRole]);
+
+  const ModalConfirmDelete = () => {
+    if (!showDeleteConfirm || !userToDelete) return null;
+
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-[60]">
+        <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl">
+          <div className="p-6">
+            <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-6 h-6 text-red-600" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 text-center mb-2">
+              ¿Eliminar Usuario?
+            </h3>
+            <p className="text-gray-600 text-center mb-6">
+              ¿Estás seguro de que deseas eliminar a <span className="font-semibold">{userToDelete.nombre} {userToDelete.apellido || ''}</span>? 
+              Esta acción no se puede deshacer y se eliminarán todos sus datos.
+            </p>
+            <div className="flex space-x-3">
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setUserToDelete(null);
+                }}
+                disabled={actionLoading}
+                className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => handleDeleteUser(userToDelete.id)}
+                disabled={actionLoading}
+                className="flex-1 bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {actionLoading ? (
+                  <>
+                    <Loader className="w-4 h-4 mr-2 animate-spin" />
+                    Eliminando...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Eliminar
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const ModalDetallesUsuario = () => {
     if (!selectedUser) return null;
@@ -295,16 +349,15 @@ const UsuariosAdmin = () => {
                 </button>
               )}
               <button
-                onClick={() => handleDeleteUser(selectedUser.id)}
+                onClick={() => {
+                  setUserToDelete(selectedUser);
+                  setShowDeleteConfirm(true);
+                }}
                 disabled={actionLoading}
                 className="flex-1 bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {actionLoading ? (
-                  <Loader className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <Trash2 className="w-4 h-4 mr-2" />
-                )}
-                {actionLoading ? 'Eliminando...' : 'Eliminar Usuario'}
+                <Trash2 className="w-4 h-4 mr-2" />
+                Eliminar Usuario
               </button>
             </div>
           </div>
@@ -589,7 +642,10 @@ const UsuariosAdmin = () => {
                               </button>
                             )}
                             <button
-                              onClick={() => handleDeleteUser(usuario.id)}
+                              onClick={() => {
+                                setUserToDelete(usuario);
+                                setShowDeleteConfirm(true);
+                              }}
                               disabled={actionLoading}
                               className="text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
                               title="Eliminar"
@@ -641,8 +697,11 @@ const UsuariosAdmin = () => {
         )}
       </div>
 
-      {/* Modal */}
+      {/* Modal de detalles */}
       {showModal && <ModalDetallesUsuario />}
+
+      {/* Modal de confirmación de eliminación */}
+      {showDeleteConfirm && <ModalConfirmDelete />}
 
       {/* Toast */}
       {toast && (

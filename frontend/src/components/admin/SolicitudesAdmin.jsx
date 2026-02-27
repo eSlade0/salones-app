@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import solicitudesApi from '../../api/solicitudesApi';
-import { 
-  FileCheck, Eye, CheckCircle, XCircle, AlertTriangle, Send, Clock, 
-  Users, DollarSign, MapPin, Phone, Mail, UserCheck, Image as ImageIcon, 
+import {
+  FileCheck, Eye, CheckCircle, XCircle, AlertTriangle, Send, Clock,
+  Users, DollarSign, MapPin, Phone, Mail, UserCheck, Image as ImageIcon,
   FileText, X, Download, Building2, AlertCircle, Loader2
 } from 'lucide-react';
 
@@ -11,10 +11,13 @@ const SolicitudesAdmin = ({ user }) => {
   const [showModal, setShowModal] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showChangesModal, setShowChangesModal] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const [notificationData, setNotificationData] = useState({ type: 'success', message: '' });
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [cambiosRequeridos, setCambiosRequeridos] = useState('');
   const [filterStatus, setFilterStatus] = useState('pendiente');
-  
+
   // Estados para datos de la API
   const [solicitudes, setSolicitudes] = useState([]);
   const [stats, setStats] = useState({
@@ -38,7 +41,7 @@ const SolicitudesAdmin = ({ user }) => {
     ].filter(Boolean);
     return partes.join(', ') || 'Ubicación no especificada';
   };
-  
+
 
   // Cargar solicitudes al montar y cuando cambia el filtro
   useEffect(() => {
@@ -51,13 +54,14 @@ const SolicitudesAdmin = ({ user }) => {
       setLoading(true);
       setError(null);
       const response = await solicitudesApi.obtenerSolicitudes(filterStatus);
-      
-      // Agregar ubicación completa a cada solicitud
+
+      // Agregar ubicación completa a cada solicitud y mapear cantidad_fotos a cantidad_imagenes
       const solicitudesConUbicacion = response.data.map(sol => ({
         ...sol,
-        ubicacion: getUbicacionCompleta(sol)
+        ubicacion: getUbicacionCompleta(sol),
+        cantidad_imagenes: sol.cantidad_fotos || 0 // Mapear cantidad_fotos del backend
       }));
-      
+
       setSolicitudes(solicitudesConUbicacion);
     } catch (err) {
       console.error('Error al cargar solicitudes:', err);
@@ -82,17 +86,23 @@ const SolicitudesAdmin = ({ user }) => {
       console.error('Error al cargar estadísticas:', err);
     }
   };
-  
+
 
   const handleAprobar = async (solicitud) => {
-    if (!window.confirm(`¿Estás seguro de aprobar el salón "${solicitud.nombre}"?`)) {
-      return;
-    }
+    setSelectedSolicitud(solicitud);
+    setShowConfirmModal(true);
+  };
 
+  const confirmarAprobacion = async () => {
     try {
       setProcesando(true);
-      await solicitudesApi.aprobarSalon(solicitud.id);
-      alert('✅ Salón aprobado exitosamente. El propietario recibirá una notificación por email.');
+      setShowConfirmModal(false);
+      await solicitudesApi.aprobarSalon(selectedSolicitud.id);
+      setNotificationData({
+        type: 'success',
+        message: 'Salón aprobado exitosamente. El propietario recibirá una notificación por email.'
+      });
+      setShowNotificationModal(true);
       await cargarSolicitudes();
       await cargarEstadisticas();
       if (showModal) {
@@ -101,7 +111,11 @@ const SolicitudesAdmin = ({ user }) => {
       }
     } catch (err) {
       console.error('Error al aprobar:', err);
-      alert(`❌ Error al aprobar: ${err.message || 'Intenta nuevamente'}`);
+      setNotificationData({
+        type: 'error',
+        message: `Error al aprobar: ${err.message || 'Intenta nuevamente'}`
+      });
+      setShowNotificationModal(true);
     } finally {
       setProcesando(false);
     }
@@ -116,9 +130,13 @@ const SolicitudesAdmin = ({ user }) => {
     try {
       setProcesando(true);
       await solicitudesApi.rechazarSalon(selectedSolicitud.id, motivoRechazo);
-      alert('✅ Salón rechazado. El propietario ha sido notificado.');
       setShowRejectModal(false);
       setMotivoRechazo('');
+      setNotificationData({
+        type: 'success',
+        message: 'Salón rechazado. El propietario ha sido notificado.'
+      });
+      setShowNotificationModal(true);
       await cargarSolicitudes();
       await cargarEstadisticas();
       if (showModal) {
@@ -127,7 +145,11 @@ const SolicitudesAdmin = ({ user }) => {
       }
     } catch (err) {
       console.error('Error al rechazar:', err);
-      alert(`❌ Error: ${err.message || 'Intenta nuevamente'}`);
+      setNotificationData({
+        type: 'error',
+        message: `Error: ${err.message || 'Intenta nuevamente'}`
+      });
+      setShowNotificationModal(true);
     } finally {
       setProcesando(false);
     }
@@ -142,34 +164,46 @@ const SolicitudesAdmin = ({ user }) => {
     try {
       setProcesando(true);
       await solicitudesApi.solicitarCambios(selectedSolicitud.id, cambiosRequeridos);
-      alert('✅ Notificación enviada al propietario con los cambios requeridos.');
       setShowChangesModal(false);
       setCambiosRequeridos('');
+      setNotificationData({
+        type: 'success',
+        message: 'Notificación enviada al propietario con los cambios requeridos.'
+      });
+      setShowNotificationModal(true);
       await cargarSolicitudes();
       await cargarEstadisticas();
     } catch (err) {
       console.error('Error al solicitar cambios:', err);
-      alert(`❌ Error: ${err.message || 'Intenta nuevamente'}`);
+      setNotificationData({
+        type: 'error',
+        message: `Error: ${err.message || 'Intenta nuevamente'}`
+      });
+      setShowNotificationModal(true);
     } finally {
       setProcesando(false);
     }
   };
 
   const handleReenviarNotificacion = async (solicitud) => {
-    if (!window.confirm('¿Reenviar notificación al propietario?')) {
-      return;
-    }
-
     try {
       setProcesando(true);
       await solicitudesApi.solicitarCambios(
-        solicitud.id, 
+        solicitud.id,
         solicitud.motivo_rechazo || 'Recordatorio: Por favor revisa los cambios solicitados.'
       );
-      alert('✅ Notificación reenviada exitosamente');
+      setNotificationData({
+        type: 'success',
+        message: 'Notificación reenviada exitosamente'
+      });
+      setShowNotificationModal(true);
     } catch (err) {
       console.error('Error al reenviar:', err);
-      alert(`❌ Error: ${err.message}`);
+      setNotificationData({
+        type: 'error',
+        message: `Error: ${err.message}`
+      });
+      setShowNotificationModal(true);
     } finally {
       setProcesando(false);
     }
@@ -188,7 +222,7 @@ const SolicitudesAdmin = ({ user }) => {
                 <h2 className="text-2xl font-bold text-gray-900">{selectedSolicitud.nombre}</h2>
                 <p className="text-gray-600">Detalles completos de la solicitud</p>
               </div>
-              <button 
+              <button
                 onClick={() => {
                   setShowModal(false);
                   setSelectedSolicitud(null);
@@ -203,23 +237,21 @@ const SolicitudesAdmin = ({ user }) => {
 
           <div className="p-6 space-y-6">
             {/* Estado */}
-            <div className={`p-4 rounded-xl border-2 ${
-              selectedSolicitud.estado_aprobacion === 'pendiente' ? 'bg-orange-50 border-orange-200' :
+            <div className={`p-4 rounded-xl border-2 ${selectedSolicitud.estado_aprobacion === 'pendiente' ? 'bg-orange-50 border-orange-200' :
               selectedSolicitud.estado_aprobacion === 'requiere_cambios' ? 'bg-yellow-50 border-yellow-200' :
-              selectedSolicitud.estado_aprobacion === 'en_revision' ? 'bg-blue-50 border-blue-200' :
-              'bg-gray-50 border-gray-200'
-            }`}>
+                selectedSolicitud.estado_aprobacion === 'en_revision' ? 'bg-blue-50 border-blue-200' :
+                  'bg-gray-50 border-gray-200'
+              }`}>
               <div className="flex items-center justify-between">
-                <span className={`px-4 py-2 rounded-full text-sm font-semibold ${
-                  selectedSolicitud.estado_aprobacion === 'pendiente' ? 'bg-orange-100 text-orange-800' :
+                <span className={`px-4 py-2 rounded-full text-sm font-semibold ${selectedSolicitud.estado_aprobacion === 'pendiente' ? 'bg-orange-100 text-orange-800' :
                   selectedSolicitud.estado_aprobacion === 'requiere_cambios' ? 'bg-yellow-100 text-yellow-800' :
-                  selectedSolicitud.estado_aprobacion === 'en_revision' ? 'bg-blue-100 text-blue-800' :
-                  'bg-gray-100 text-gray-800'
-                }`}>
+                    selectedSolicitud.estado_aprobacion === 'en_revision' ? 'bg-blue-100 text-blue-800' :
+                      'bg-gray-100 text-gray-800'
+                  }`}>
                   {selectedSolicitud.estado_aprobacion === 'pendiente' ? 'Pendiente de revisión' :
-                   selectedSolicitud.estado_aprobacion === 'requiere_cambios' ? 'Requiere cambios' :
-                   selectedSolicitud.estado_aprobacion === 'en_revision' ? 'En revisión' : 
-                   selectedSolicitud.estado_aprobacion}
+                    selectedSolicitud.estado_aprobacion === 'requiere_cambios' ? 'Requiere cambios' :
+                      selectedSolicitud.estado_aprobacion === 'en_revision' ? 'En revisión' :
+                        selectedSolicitud.estado_aprobacion}
                 </span>
                 <div className="text-sm text-gray-600">
                   <Clock className="w-4 h-4 inline mr-1" />
@@ -256,8 +288,8 @@ const SolicitudesAdmin = ({ user }) => {
                 <div className="flex items-center space-x-2">
                   <Clock className="w-4 h-4 text-gray-400" />
                   <span className="text-sm text-gray-900">
-                    Solicitud: {selectedSolicitud.fecha_solicitud 
-                      ? new Date(selectedSolicitud.fecha_solicitud).toLocaleDateString() 
+                    Solicitud: {selectedSolicitud.fecha_solicitud
+                      ? new Date(selectedSolicitud.fecha_solicitud).toLocaleDateString()
                       : 'No disponible'}
                   </span>
                 </div>
@@ -327,14 +359,44 @@ const SolicitudesAdmin = ({ user }) => {
             )}
 
             {/* Imágenes */}
-            <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
-              <div className="flex items-center space-x-2">
-                <ImageIcon className="w-5 h-5 text-purple-600" />
-                <span className="text-sm font-medium text-gray-900">
-                  {selectedSolicitud.cantidad_imagenes || 0} imágenes adjuntas
-                </span>
-              </div>
+            <div>
+              <h3 className="font-semibold text-gray-900 mb-3 flex items-center">
+                <ImageIcon className="w-5 h-5 mr-2 text-purple-600" />
+                Imágenes del Salón ({selectedSolicitud.cantidad_imagenes || 0})
+              </h3>
+              {selectedSolicitud.imagenes && selectedSolicitud.imagenes.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {selectedSolicitud.imagenes.map((imagen) => (
+                    <div key={imagen.id} className="relative group">
+                      <img
+                        src={imagen.url}
+                        alt="Foto del salón"
+                        className="w-full h-32 object-cover rounded-lg border-2 border-gray-200 hover:border-purple-400 transition-colors"
+                      />
+                      {imagen.es_principal && (
+                        <div className="absolute top-2 left-2 bg-purple-600 text-white text-xs px-2 py-1 rounded-full font-semibold">
+                          Principal
+                        </div>
+                      )}
+                      <a
+                        href={imagen.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-opacity rounded-lg flex items-center justify-center"
+                      >
+                        <Eye className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 bg-gray-50 rounded-lg">
+                  <ImageIcon className="w-12 h-12 text-gray-400 mx-auto mb-2" />
+                  <p className="text-sm text-gray-600">No hay imágenes adjuntas</p>
+                </div>
+              )}
             </div>
+
 
             {/* Motivo de cambios requeridos */}
             {selectedSolicitud.estado_aprobacion === 'requiere_cambios' && selectedSolicitud.cambios_requeridos && (
@@ -351,24 +413,24 @@ const SolicitudesAdmin = ({ user }) => {
           </div>
 
           {/* Motivo de rechazo */}
-            {selectedSolicitud.estado_aprobacion === 'rechazado' && selectedSolicitud.motivo_rechazo && (
-              <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-                <div className="flex items-start">
-                  <XCircle className="w-5 h-5 text-red-600 mr-2 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h4 className="font-semibold text-red-900 mb-1">Motivo de Rechazo</h4>
-                    <p className="text-sm text-red-800">{selectedSolicitud.motivo_rechazo}</p>
-                  </div>
+          {selectedSolicitud.estado_aprobacion === 'rechazado' && selectedSolicitud.motivo_rechazo && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+              <div className="flex items-start">
+                <XCircle className="w-5 h-5 text-red-600 mr-2 mt-0.5 flex-shrink-0" />
+                <div>
+                  <h4 className="font-semibold text-red-900 mb-1">Motivo de Rechazo</h4>
+                  <p className="text-sm text-red-800">{selectedSolicitud.motivo_rechazo}</p>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
           {/* Acciones */}
           <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 rounded-b-2xl">
             <div className="flex space-x-3">
               {selectedSolicitud.estado_aprobacion === 'pendiente' && (
                 <>
-                  <button 
+                  <button
                     onClick={() => setShowChangesModal(true)}
                     disabled={procesando}
                     className="flex-1 bg-orange-600 text-white px-4 py-3 rounded-lg hover:bg-orange-700 transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
@@ -376,7 +438,7 @@ const SolicitudesAdmin = ({ user }) => {
                     {procesando ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <AlertTriangle className="w-4 h-4 mr-2" />}
                     Solicitar Cambios
                   </button>
-                  <button 
+                  <button
                     onClick={() => setShowRejectModal(true)}
                     disabled={procesando}
                     className="flex-1 bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center disabled:opacity-50"
@@ -384,7 +446,7 @@ const SolicitudesAdmin = ({ user }) => {
                     <XCircle className="w-4 h-4 mr-2" />
                     Rechazar
                   </button>
-                  <button 
+                  <button
                     onClick={() => handleAprobar(selectedSolicitud)}
                     disabled={procesando}
                     className="flex-1 bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center disabled:opacity-50"
@@ -395,7 +457,7 @@ const SolicitudesAdmin = ({ user }) => {
                 </>
               )}
               {selectedSolicitud.estado_aprobacion === 'requiere_cambios' && (
-                <button 
+                <button
                   onClick={() => handleReenviarNotificacion(selectedSolicitud)}
                   disabled={procesando}
                   className="flex-1 bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center disabled:opacity-50"
@@ -495,6 +557,82 @@ const SolicitudesAdmin = ({ user }) => {
     </div>
   );
 
+  // Modal de confirmación para aprobar
+  const ModalConfirmacion = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl max-w-md w-full">
+        <div className="p-6">
+          <div className="flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mx-auto mb-4">
+            <CheckCircle className="w-10 h-10 text-green-600" />
+          </div>
+          <h3 className="text-xl font-bold text-gray-900 text-center mb-2">
+            Aprobar Salón
+          </h3>
+          <p className="text-gray-600 text-center mb-4">
+            ¿Estás seguro de aprobar el salón <span className="font-semibold">"{selectedSolicitud?.nombre}"</span>?
+          </p>
+          <p className="text-sm text-gray-500 text-center mb-6">
+            El propietario recibirá una notificación por email confirmando la aprobación.
+          </p>
+        </div>
+        <div className="p-6 border-t border-gray-200 flex space-x-3">
+          <button
+            onClick={() => {
+              setShowConfirmModal(false);
+              setSelectedSolicitud(null);
+            }}
+            disabled={procesando}
+            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={confirmarAprobacion}
+            disabled={procesando}
+            className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center justify-center"
+          >
+            {procesando ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+            Aprobar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Modal de notificación (éxito o error)
+  const ModalNotificacion = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl max-w-md w-full">
+        <div className="p-6">
+          <div className={`flex items-center justify-center w-16 h-16 rounded-full mx-auto mb-4 ${notificationData.type === 'success' ? 'bg-green-100' : 'bg-red-100'
+            }`}>
+            {notificationData.type === 'success' ? (
+              <CheckCircle className="w-10 h-10 text-green-600" />
+            ) : (
+              <XCircle className="w-10 h-10 text-red-600" />
+            )}
+          </div>
+          <h3 className={`text-xl font-bold text-center mb-2 ${notificationData.type === 'success' ? 'text-green-900' : 'text-red-900'
+            }`}>
+            {notificationData.type === 'success' ? '¡Éxito!' : 'Error'}
+          </h3>
+          <p className="text-gray-600 text-center mb-6">
+            {notificationData.message}
+          </p>
+        </div>
+        <div className="p-6 border-t border-gray-200">
+          <button
+            onClick={() => setShowNotificationModal(false)}
+            className={`w-full px-4 py-2 text-white rounded-lg hover:opacity-90 transition-opacity ${notificationData.type === 'success' ? 'bg-green-600' : 'bg-red-600'
+              }`}
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   if (loading && solicitudes.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -508,7 +646,7 @@ const SolicitudesAdmin = ({ user }) => {
     return (
       <div className="bg-red-50 border border-red-200 rounded-xl p-6">
         <p className="text-red-800">Error: {error}</p>
-        <button 
+        <button
           onClick={cargarSolicitudes}
           className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
         >
@@ -585,11 +723,10 @@ const SolicitudesAdmin = ({ user }) => {
           <button
             key={filtro.id}
             onClick={() => setFilterStatus(filtro.id)}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap ${
-              filterStatus === filtro.id
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors whitespace-nowrap ${filterStatus === filtro.id
+              ? 'bg-purple-600 text-white'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
           >
             {filtro.label} ({filtro.count})
           </button>
@@ -605,19 +742,18 @@ const SolicitudesAdmin = ({ user }) => {
                 <div className="flex-1">
                   <div className="flex items-center space-x-3 mb-2">
                     <h3 className="text-xl font-bold text-gray-900">{solicitud.nombre}</h3>
-                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                      solicitud.estado_aprobacion === 'pendiente' ? 'bg-orange-100 text-orange-800' :
+                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${solicitud.estado_aprobacion === 'pendiente' ? 'bg-orange-100 text-orange-800' :
                       solicitud.estado_aprobacion === 'requiere_cambios' ? 'bg-yellow-100 text-yellow-800' :
-                      solicitud.estado_aprobacion === 'en_revision' ? 'bg-blue-100 text-blue-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
+                        solicitud.estado_aprobacion === 'en_revision' ? 'bg-blue-100 text-blue-800' :
+                          'bg-gray-100 text-gray-800'
+                      }`}>
                       {solicitud.estado_aprobacion === 'pendiente' ? 'Pendiente' :
-                       solicitud.estado_aprobacion === 'requiere_cambios' ? 'Requiere cambios' :
-                       solicitud.estado_aprobacion === 'en_revision' ? 'En revisión' : 
-                       solicitud.estado_aprobacion}
+                        solicitud.estado_aprobacion === 'requiere_cambios' ? 'Requiere cambios' :
+                          solicitud.estado_aprobacion === 'en_revision' ? 'En revisión' :
+                            solicitud.estado_aprobacion}
                     </span>
                   </div>
-                  
+
                   <div className="space-y-2">
                     <div className="flex items-center text-sm text-gray-600 flex-wrap gap-4">
                       <div className="flex items-center">
@@ -635,12 +771,12 @@ const SolicitudesAdmin = ({ user }) => {
                         </div>
                       )}
                     </div>
-                    
+
                     <div className="flex items-center text-sm text-gray-600">
                       <MapPin className="w-4 h-4 mr-2 text-gray-400" />
                       <span>{solicitud.ubicacion}</span>
                     </div>
-                    
+
                     <div className="flex items-center space-x-6 text-sm text-gray-600">
                       <div className="flex items-center">
                         <Users className="w-4 h-4 mr-1 text-gray-400" />
@@ -697,7 +833,7 @@ const SolicitudesAdmin = ({ user }) => {
 
               {/* Acciones */}
               <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-200">
-                <button 
+                <button
                   onClick={() => {
                     setSelectedSolicitud(solicitud);
                     setShowModal(true);
@@ -707,10 +843,10 @@ const SolicitudesAdmin = ({ user }) => {
                   <Eye className="w-4 h-4 mr-2" />
                   Ver detalles
                 </button>
-                
+
                 {solicitud.estado_aprobacion === 'pendiente' && (
                   <>
-                    <button 
+                    <button
                       onClick={() => {
                         setSelectedSolicitud(solicitud);
                         setShowChangesModal(true);
@@ -721,7 +857,7 @@ const SolicitudesAdmin = ({ user }) => {
                       <AlertTriangle className="w-4 h-4 mr-2" />
                       Solicitar cambios
                     </button>
-                    <button 
+                    <button
                       onClick={() => {
                         setSelectedSolicitud(solicitud);
                         setShowRejectModal(true);
@@ -732,7 +868,7 @@ const SolicitudesAdmin = ({ user }) => {
                       <XCircle className="w-4 h-4 mr-2" />
                       Rechazar
                     </button>
-                    <button 
+                    <button
                       onClick={() => handleAprobar(solicitud)}
                       disabled={procesando}
                       className="px-4 py-2 text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors flex items-center disabled:opacity-50"
@@ -744,7 +880,7 @@ const SolicitudesAdmin = ({ user }) => {
                 )}
 
                 {solicitud.estado_aprobacion === 'requiere_cambios' && (
-                  <button 
+                  <button
                     onClick={() => handleReenviarNotificacion(solicitud)}
                     disabled={procesando}
                     className="px-4 py-2 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors flex items-center disabled:opacity-50"
@@ -755,7 +891,7 @@ const SolicitudesAdmin = ({ user }) => {
                 )}
 
                 {solicitud.estado_aprobacion === 'en_revision' && (
-                  <button 
+                  <button
                     onClick={() => handleAprobar(solicitud)}
                     disabled={procesando}
                     className="px-4 py-2 text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors flex items-center disabled:opacity-50"
@@ -782,6 +918,8 @@ const SolicitudesAdmin = ({ user }) => {
       {showModal && <ModalDetalles />}
       {showRejectModal && <ModalRechazo />}
       {showChangesModal && <ModalCambios />}
+      {showConfirmModal && <ModalConfirmacion />}
+      {showNotificationModal && <ModalNotificacion />}
     </div>
   );
 };

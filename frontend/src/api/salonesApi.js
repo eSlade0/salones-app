@@ -237,5 +237,24 @@ export const salonesApi = {
     }
 
     return response.json();
+  },
+
+  // Actualizar descuento de un salón
+  updateDescuento: async (salonId, descuentoData) => {
+    const response = await fetch(`${API_BASE_URL}/salones/${salonId}/descuento`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(descuentoData)
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      if (response.status === 403) {
+        throw new Error('No tienes permisos para modificar este salón');
+      }
+      throw new Error(errorData.error || 'Error al actualizar el descuento');
+    }
+
+    return response.json();
   }
 };

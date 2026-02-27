@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft, Edit, Trash2, Users, MapPin, Camera, Tag, AlertCircle,
-  Check, Plus, Car, FileText, ShieldAlert, Clock, Info
+  Check, Plus, Car, FileText, ShieldAlert, Clock, Info, Percent
 } from 'lucide-react';
 import PhotoGallery from './PhotoGallery';
 import DeleteConfirmModal from './DeleteConfirmModal';
+import DescuentoModal from './DescuentoModal';
 import EstadoSalonBadge from '../EstadoSalonBadge';
 
 const SalonDetail = ({
@@ -14,9 +15,11 @@ const SalonDetail = ({
   onBack,
   onPhotoUpload,
   onDeletePhoto,
-  onSetMainPhoto
+  onSetMainPhoto,
+  onUpdateDescuento
 }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showDescuentoModal, setShowDescuentoModal] = useState(false);
 
   if (!salon) {
     return (
@@ -57,6 +60,16 @@ const SalonDetail = ({
         </div>
 
         <div className="flex space-x-3">
+          <button
+            onClick={() => setShowDescuentoModal(true)}
+            className={`inline-flex items-center space-x-2 px-4 py-2 border rounded-lg transition-colors ${salon.descuento_activo
+                ? 'text-orange-600 border-orange-500 bg-orange-50 hover:bg-orange-100'
+                : 'text-orange-600 border-orange-400 hover:bg-orange-50'
+              }`}
+          >
+            <Percent className="w-4 h-4" />
+            <span>{salon.descuento_activo ? `Descuento -${salon.descuento_porcentaje}%` : 'Descuento'}</span>
+          </button>
           <button
             onClick={() => onEdit(salon)}
             className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-700 px-4 py-2 border border-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
@@ -164,7 +177,7 @@ const SalonDetail = ({
         {/* Columna Derecha: Info Lateral */}
         <div className="space-y-6">
           {/* Precio */}
-          <PrecioCard precio={salon.precio_base} modo={salon.modo_reserva} />
+          <PrecioCard precio={salon.precio_base} modo={salon.modo_reserva} salon={salon} />
 
           {/* Información básica */}
           <InfoCard salon={salon} />
@@ -198,6 +211,14 @@ const SalonDetail = ({
         isOpen={showDeleteModal}
         onConfirm={handleDelete}
         onCancel={() => setShowDeleteModal(false)}
+      />
+
+      {/* Modal de descuento */}
+      <DescuentoModal
+        isOpen={showDescuentoModal}
+        onClose={() => setShowDescuentoModal(false)}
+        salon={salon}
+        onSave={onUpdateDescuento}
       />
     </div>
   );
@@ -372,31 +393,56 @@ const EtiquetasCard = ({ etiquetas }) => (
 );
 
 // Componente de precio
-const PrecioCard = ({ precio, modo }) => (
-  <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-    <div className="mb-4">
-      <span className="text-sm text-gray-500 uppercase tracking-widest font-semibold">Precio Base</span>
-      <div className="flex items-baseline mt-1">
-        <span className="text-4xl font-bold text-emerald-600">${precio}</span>
-        <span className="ml-2 text-gray-500">/ evento</span>
-      </div>
-    </div>
+const PrecioCard = ({ precio, modo, salon }) => {
+  const tieneDescuento = salon?.descuento_activo && salon?.descuento_porcentaje > 0;
+  const precioConDescuento = tieneDescuento
+    ? precio - (precio * salon.descuento_porcentaje / 100)
+    : precio;
 
-    <div className={`p-3 rounded-lg border flex items-center gap-3 ${modo === 'automatico'
-      ? 'bg-emerald-50 border-emerald-100 text-emerald-800'
-      : 'bg-blue-50 border-blue-100 text-blue-800'
-      }`}>
-      <Clock className="w-5 h-5 flex-shrink-0" />
-      <div>
-        <p className="text-sm font-bold">Reserva {modo === 'automatico' ? 'Instantánea' : 'Manual'}</p>
-        <p className="text-xs opacity-90">
-          {modo === 'automatico'
-            ? 'Confirmación inmediata'
-            : 'Requiere tu aprobación'}
-        </p>
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+      <div className="mb-4">
+        <span className="text-sm text-gray-500 uppercase tracking-widest font-semibold">Precio Base</span>
+        {tieneDescuento ? (
+          <>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-lg text-gray-400 line-through">${precio}</span>
+              <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">-{salon.descuento_porcentaje}%</span>
+            </div>
+            <div className="flex items-baseline mt-1">
+              <span className="text-4xl font-bold text-orange-600">
+                ${precioConDescuento.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
+              </span>
+              <span className="ml-2 text-gray-500">/ evento</span>
+            </div>
+            {salon.descuento_motivo && (
+              <p className="text-xs text-orange-500 mt-1 font-medium">{salon.descuento_motivo}</p>
+            )}
+          </>
+        ) : (
+          <div className="flex items-baseline mt-1">
+            <span className="text-4xl font-bold text-emerald-600">${precio}</span>
+            <span className="ml-2 text-gray-500">/ evento</span>
+          </div>
+        )}
+      </div>
+
+      <div className={`p-3 rounded-lg border flex items-center gap-3 ${modo === 'automatico'
+        ? 'bg-emerald-50 border-emerald-100 text-emerald-800'
+        : 'bg-blue-50 border-blue-100 text-blue-800'
+        }`}>
+        <Clock className="w-5 h-5 flex-shrink-0" />
+        <div>
+          <p className="text-sm font-bold">Reserva {modo === 'automatico' ? 'Instantánea' : 'Manual'}</p>
+          <p className="text-xs opacity-90">
+            {modo === 'automatico'
+              ? 'Confirmación inmediata'
+              : 'Requiere tu aprobación'}
+          </p>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default SalonDetail;

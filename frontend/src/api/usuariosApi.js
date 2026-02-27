@@ -150,5 +150,38 @@ export const usuariosApi = {
     }
 
     return response.json();
+  },
+
+  // Actualizar perfil de usuario
+  actualizarPerfil: async (data) => {
+    const response = await fetch(`${API_BASE_URL}/usuarios/perfil`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Error al actualizar perfil');
+    }
+
+    return response.json();
+  },
+
+  // Actualizar notificaciones
+  actualizarNotificaciones: async (data) => {
+    const response = await fetch(`${API_BASE_URL}/usuarios/notificaciones`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Error al actualizar notificaciones');
+    }
+
+    return response.json();
   }
 };
+

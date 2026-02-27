@@ -363,13 +363,29 @@ export class AdminService {
 
       const result = await pool.query(query, params);
 
-      return result.rows.map(salon => ({
-        ...salon,
-        propietario_nombre_completo: `${salon.propietario_nombre} ${salon.propietario_apellido || ''}`.trim(),
-        diasEspera: salon.fecha_solicitud
-          ? Math.floor((new Date() - new Date(salon.fecha_solicitud)) / (1000 * 60 * 60 * 24))
-          : 0
-      }));
+      // Obtener las fotos de cada salón
+      const salonesConFotos = await Promise.all(
+        result.rows.map(async (salon) => {
+          const fotosQuery = `
+            SELECT id, url, es_principal, orden
+            FROM salon_fotos
+            WHERE salon_id = $1
+            ORDER BY es_principal DESC, orden ASC
+          `;
+          const fotosResult = await pool.query(fotosQuery, [salon.id]);
+
+          return {
+            ...salon,
+            propietario_nombre_completo: `${salon.propietario_nombre} ${salon.propietario_apellido || ''}`.trim(),
+            diasEspera: salon.fecha_solicitud
+              ? Math.floor((new Date() - new Date(salon.fecha_solicitud)) / (1000 * 60 * 60 * 24))
+              : 0,
+            imagenes: fotosResult.rows
+          };
+        })
+      );
+
+      return salonesConFotos;
     } catch (error) {
       console.error('Error al obtener solicitudes:', error);
       throw error;

@@ -12,7 +12,7 @@ export default function Disponibilidad({ salonId, salon, serviciosAdicionales })
 
   // Calcular total de servicios adicionales
   const totalServiciosAdicionales = serviciosAdicionales?.reduce(
-    (sum, servicio) => sum + parseFloat(servicio.precio_adicional || 0), 
+    (sum, servicio) => sum + parseFloat(servicio.precio_adicional || 0),
     0
   ) || 0;
 
@@ -22,16 +22,30 @@ export default function Disponibilidad({ salonId, salon, serviciosAdicionales })
         <h3 className="text-xl font-semibold mb-4 text-gray-800">
           Disponibilidad y Reserva
         </h3>
-        
+
         {/* Información de precios */}
         <div className="space-y-3 mb-6">
           <div className="flex justify-between items-center">
             <span className="text-gray-600">Precio por turno desde:</span>
-            <span className="text-xl font-semibold text-emerald-600">
-              ${salon?.precio_base || 'Consultar'}
-            </span>
+            {salon?.descuento_activo && salon?.descuento_porcentaje > 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-400 line-through">
+                  ${salon?.precio_base || 'Consultar'}
+                </span>
+                <span className="text-xl font-semibold text-orange-600">
+                  ${Math.round(salon.precio_base - (salon.precio_base * salon.descuento_porcentaje / 100)).toLocaleString('es-AR')}
+                </span>
+                <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  -{salon.descuento_porcentaje}%
+                </span>
+              </div>
+            ) : (
+              <span className="text-xl font-semibold text-emerald-600">
+                ${salon?.precio_base || 'Consultar'}
+              </span>
+            )}
           </div>
-          
+
           {/* Mostrar servicios adicionales seleccionados */}
           {serviciosAdicionales && serviciosAdicionales.length > 0 && (
             <div className="bg-emerald-50 rounded-lg p-3 border border-emerald-200">
@@ -54,7 +68,7 @@ export default function Disponibilidad({ salonId, salon, serviciosAdicionales })
               </div>
             </div>
           )}
-          
+
           {salon?.capacidad && (
             <div className="flex justify-between items-center">
               <span className="text-gray-600">Capacidad máxima:</span>

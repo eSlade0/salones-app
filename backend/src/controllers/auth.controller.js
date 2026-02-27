@@ -233,3 +233,50 @@ export const loginUser = async (req, res) => {
     res.status(500).json({ error: "Error en el servidor" });
   }
 };
+
+// Cambiar contraseña
+export const cambiarPassword = async (req, res) => {
+  try {
+    const { passwordActual, passwordNueva } = req.body;
+    const usuarioId = req.user.id; // Del middleware de autenticación
+
+    // Validar campos
+    if (!passwordActual || !passwordNueva) {
+      return res.status(400).json({
+        error: "Debes proporcionar la contraseña actual y la nueva contraseña"
+      });
+    }
+
+    // Validar longitud mínima
+    if (passwordNueva.length < 6) {
+      return res.status(400).json({
+        error: "La nueva contraseña debe tener al menos 6 caracteres"
+      });
+    }
+
+    // Obtener usuario
+    const user = await AuthService.getUserById(usuarioId);
+    if (!user) {
+      return res.status(404).json({ error: "Usuario no encontrado" });
+    }
+
+    // Verificar contraseña actual
+    const validPassword = await bcrypt.compare(passwordActual, user.password_hash);
+    if (!validPassword) {
+      return res.status(400).json({ error: "La contraseña actual es incorrecta" });
+    }
+
+    // Hashear nueva contraseña
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(passwordNueva, salt);
+
+    // Actualizar contraseña
+    await AuthService.updatePassword(usuarioId, passwordHash);
+
+    res.json({ message: "Contraseña actualizada exitosamente" });
+
+  } catch (error) {
+    console.error("Error en cambiarPassword:", error);
+    res.status(500).json({ error: "Error al cambiar la contraseña" });
+  }
+};
