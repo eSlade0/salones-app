@@ -6,6 +6,7 @@ import SalonCard from "../components/SalonCard";
 import { FaMapMarkedAlt, FaSpinner, FaSearch, FaTimes, FaFilter } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSalones } from "../hooks/useSalones";
+import MapaSalones from "../components/MapaSalones";
 
 export default function SalonesPage() {
   const navigate = useNavigate();

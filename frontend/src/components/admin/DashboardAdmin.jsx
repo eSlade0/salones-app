@@ -18,6 +18,7 @@ import { adminApi } from '../../api/adminApi.js';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
 } from 'recharts';
+import Swal from 'sweetalert2';
 
 
 const DashboardAdmin = ({ user }) => {
@@ -107,7 +108,6 @@ const DashboardAdmin = ({ user }) => {
       </div>
     );
   }
-
 
   return (
     <div className="space-y-6">

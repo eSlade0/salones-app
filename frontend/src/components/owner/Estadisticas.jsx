@@ -28,6 +28,7 @@ import {
   Cell
 } from 'recharts';
 import Swal from 'sweetalert2';
+import html2pdf from 'html2pdf.js';
 
 const Estadisticas = ({ salonId = null, salones = [], onSalonChange }) => {
   const [periodo, setPeriodo] = React.useState('6meses');
@@ -284,8 +285,42 @@ const Estadisticas = ({ salonId = null, salones = [], onSalonChange }) => {
 
   const { metricas, rendimiento, clientes, ingresos } = estadisticas;
 
+  const handleExportPDF = () => {
+    const element = document.getElementById('reporte-estadisticas');
+    if (!element) return;
+    
+    // Configurar swal para mostrar que está procesando
+    Swal.fire({
+      title: 'Generando PDF',
+      text: 'Por favor espera unos segundos...',
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      }
+    });
+
+    const opt = {
+      margin:       [10, 10, 10, 10],
+      filename:     `reporte_estadisticas_${new Date().toISOString().split('T')[0]}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
+      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    };
+
+    html2pdf().set(opt).from(element).save().then(() => {
+      Swal.close();
+      Swal.fire({
+        icon: 'success',
+        title: '¡Reporte Generado!',
+        text: 'Tu archivo PDF se ha descargado exitosamente.',
+        timer: 2000,
+        showConfirmButton: false
+      });
+    });
+  };
+
   return (
-    <div className="space-y-8 pb-10">
+    <div id="reporte-estadisticas" className="space-y-8 pb-10 bg-gray-50 p-4 rounded-xl">
       {/* Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
@@ -293,7 +328,7 @@ const Estadisticas = ({ salonId = null, salones = [], onSalonChange }) => {
           <p className="text-gray-500 font-medium mt-1">Monitorea el crecimiento de tu negocio en tiempo real</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+        <div data-html2canvas-ignore="true" className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
           {salones.length > 0 && onSalonChange && (
             <div className="flex items-center space-x-3 bg-white px-4 py-2.5 rounded-2xl border border-gray-100 shadow-sm flex-1 md:flex-initial">
               <Building2 className="w-5 h-5 text-emerald-500" />
@@ -320,15 +355,7 @@ const Estadisticas = ({ salonId = null, salones = [], onSalonChange }) => {
               <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button 
-              onClick={() => {
-                Swal.fire({
-                  icon: 'info',
-                  title: 'Próximamente',
-                  text: 'La descarga de reportes estará disponible muy pronto.',
-                  timer: 2000,
-                  showConfirmButton: false
-                });
-              }}
+              onClick={handleExportPDF}
               className="flex-1 md:flex-initial flex items-center justify-center space-x-2 px-6 py-2.5 bg-gray-900 text-white rounded-xl font-bold hover:bg-gray-800 transition-all shadow-lg shadow-gray-200"
             >
               <Download className="w-4 h-4" />

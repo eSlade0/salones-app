@@ -88,13 +88,13 @@ const MapSelector = ({
         </button>
       </div>
 
-      <div className="relative">
-        <div className="h-64 w-full rounded-lg overflow-hidden border border-gray-300">
+      <div className="relative z-0">
+        <div className="h-64 w-full rounded-lg overflow-hidden border border-gray-300 relative z-0">
           <MapContainer
             center={position}
             zoom={DEFAULT_ZOOM}
             style={{ height: '100%', width: '100%' }}
-            className={disabled ? 'pointer-events-none opacity-60' : ''}
+            className={disabled ? 'pointer-events-none opacity-60 z-0' : 'z-0'}
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

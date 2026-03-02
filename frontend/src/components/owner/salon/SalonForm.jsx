@@ -51,6 +51,33 @@ const SalonForm = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [savedSalonId, setSavedSalonId] = useState(salon?.id || null);
+  const [formErrors, setFormErrors] = useState({});
+
+  const validateField = (name, value) => {
+    let error = "";
+    if (name === "nombre") {
+      if (!value) error = "El nombre es obligatorio";
+      else if (value.length < 5) error = "Debe tener al menos 5 caracteres";
+      else if (value.length > 100) error = "No puede superar los 100 caracteres";
+    }
+    if (name === "descripcion") {
+      if (!value) error = "La descripción es obligatoria";
+      else if (value.length < 20) error = "Debe tener al menos 20 caracteres";
+      else if (value.length > 1000) error = "No puede superar los 1000 caracteres";
+    }
+    if (name === "politica_cancelacion") {
+      if (!value) error = "Las políticas de cancelación son obligatorias";
+      else if (value.length < 10) error = "Debe tener al menos 10 caracteres";
+      else if (value.length > 1000) error = "No puede superar los 1000 caracteres";
+    }
+    if (name === "normas_salon") {
+      if (!value) error = "Las normas del salón son obligatorias";
+      else if (value.length < 10) error = "Debe tener al menos 10 caracteres";
+      else if (value.length > 1000) error = "No puede superar los 1000 caracteres";
+    }
+    
+    setFormErrors(prev => ({ ...prev, [name]: error }));
+  };
 
   useEffect(() => {
     if (isEditing && salon) {
@@ -101,6 +128,8 @@ const SalonForm = ({
         [name]: value,
       }));
     }
+    
+    validateField(name, value);
   };
 
   // ... (rest of functions: handleEtiquetaToggle, handleServiciosChange, handleLocationChange, etc.)
@@ -197,11 +226,14 @@ const SalonForm = ({
   };
 
   const isFormValid =
-    formData.nombre &&
+    formData.nombre?.length >= 5 &&
     formData.capacidad &&
     formData.precio_base &&
     formData.departamento &&
-    formData.localidad;
+    formData.localidad &&
+    formData.descripcion?.length >= 20 &&
+    formData.politica_cancelacion?.length >= 10 &&
+    formData.normas_salon?.length >= 10;
 
   const tabs = [
     { id: "informacion", label: "Información", icon: Info },
@@ -340,10 +372,13 @@ const SalonForm = ({
                     name="nombre"
                     value={formData.nombre}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors duration-200 ${formErrors.nombre ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-emerald-500 focus:border-emerald-500'}`}
                     placeholder="Ej: Salón Paradise"
+                    minLength={5}
+                    maxLength={100}
                     required
                   />
+                  {formErrors.nombre && <p className="text-red-500 text-xs mt-1">{formErrors.nombre}</p>}
                 </div>
 
                 <div>
@@ -433,10 +468,14 @@ const SalonForm = ({
                     name="descripcion"
                     value={formData.descripcion}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors duration-200 ${formErrors.descripcion ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-emerald-500 focus:border-emerald-500'}`}
                     rows="4"
                     placeholder="Describe tu salón de eventos..."
+                    minLength={20}
+                    maxLength={1000}
+                    required
                   />
+                  {formErrors.descripcion && <p className="text-red-500 text-xs mt-1">{formErrors.descripcion}</p>}
                 </div>
 
                 <EtiquetasSelector
@@ -579,13 +618,18 @@ const SalonForm = ({
                       name="politica_cancelacion"
                       value={formData.politica_cancelacion}
                       onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors duration-200 ${formErrors.politica_cancelacion ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-emerald-500 focus:border-emerald-500'}`}
                       rows="4"
                       placeholder="Ej: Cancelación gratuita hasta 30 días antes del evento. Entre 15-30 días: devolución del 50%. Menos de 15 días: sin devolución."
+                      minLength={10}
+                      maxLength={1000}
+                      required
                     />
-                    <p className="text-xs text-gray-500 mt-1">
-                      Define las condiciones de cancelación y reembolso
-                    </p>
+                    {formErrors.politica_cancelacion ? (
+                      <p className="text-red-500 text-xs mt-1">{formErrors.politica_cancelacion}</p>
+                    ) : (
+                      <p className="text-xs text-gray-500 mt-1">Define las condiciones de cancelación y reembolso</p>
+                    )}
                   </div>
 
                   <div>
@@ -596,13 +640,18 @@ const SalonForm = ({
                       name="normas_salon"
                       value={formData.normas_salon}
                       onChange={handleInputChange}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors duration-200 ${formErrors.normas_salon ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-emerald-500 focus:border-emerald-500'}`}
                       rows="4"
                       placeholder="Ej: No se permite fumar en el interior. La música debe finalizar a las 3 AM. El salón debe quedar limpio al finalizar."
+                      minLength={10}
+                      maxLength={1000}
+                      required
                     />
-                    <p className="text-xs text-gray-500 mt-1">
-                      Reglas y normas que los clientes deben seguir
-                    </p>
+                    {formErrors.normas_salon ? (
+                      <p className="text-red-500 text-xs mt-1">{formErrors.normas_salon}</p>
+                    ) : (
+                      <p className="text-xs text-gray-500 mt-1">Reglas y normas que los clientes deben seguir</p>
+                    )}
                   </div>
                 </div>
               </div>

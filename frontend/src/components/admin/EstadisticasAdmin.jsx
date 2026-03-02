@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Users, Building2, DollarSign, TrendingUp, 
-  Calendar, CheckCircle, Clock, Loader2, AlertCircle
+  Calendar, CheckCircle, Clock, Loader2, AlertCircle, Download
 } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { adminApi } from '../../api/adminApi.js';
+import Swal from 'sweetalert2';
+import html2pdf from 'html2pdf.js';
 
 const EstadisticasAdmin = () => {
   const [stats, setStats] = useState(null);
@@ -135,11 +137,45 @@ const EstadisticasAdmin = () => {
     },
   ];
 
+  const handleExportPDF = () => {
+    const element = document.getElementById('reporte-estadisticas-admin');
+    if (!element) return;
+    
+    // Configurar swal para mostrar que está procesando
+    Swal.fire({
+      title: 'Generando PDF',
+      text: 'Por favor espera unos segundos...',
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      }
+    });
+
+    const opt = {
+      margin:       [10, 10, 10, 10],
+      filename:     `estadisticas_admin_${new Date().toISOString().split('T')[0]}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
+      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    };
+
+    html2pdf().set(opt).from(element).save().then(() => {
+      Swal.close();
+      Swal.fire({
+        icon: 'success',
+        title: '¡Reporte Generado!',
+        text: 'Tu archivo PDF se ha descargado exitosamente.',
+        timer: 2000,
+        showConfirmButton: false
+      });
+    });
+  };
+
   return (
-    <div className="space-y-6">
+    <div id="reporte-estadisticas-admin" className="space-y-6 bg-gray-50 p-4 rounded-xl">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-gray-900">Centro de Estadísticas</h1>
-        <div className="flex items-center gap-2">
+        <div data-html2canvas-ignore="true" className="flex items-center gap-4">
           <span className="text-sm text-gray-500">Filtrar por:</span>
           <select 
             className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none bg-white font-medium shadow-sm transition-all"
@@ -151,6 +187,13 @@ const EstadisticasAdmin = () => {
             <option value={6}>Últimos 6 meses</option>
             <option value={12}>Último año</option>
           </select>
+          <button 
+            onClick={handleExportPDF}
+            className="flex items-center justify-center space-x-2 px-4 py-2 bg-gray-900 text-white rounded-lg font-bold hover:bg-gray-800 transition-all shadow-md focus:outline-none focus:ring-2 focus:ring-gray-400"
+          >
+             <Download className="w-4 h-4" />
+             <span>Reporte PDF</span>
+          </button>
         </div>
       </div>
 
