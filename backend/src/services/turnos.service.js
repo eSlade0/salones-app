@@ -22,7 +22,7 @@ export const turnosService = {
       WHERE salon_id = $1 AND activo = true
       ORDER BY hora_inicio ASC
     `;
-    
+
     try {
       const result = await pool.query(query, [salonId]);
       return result.rows;
@@ -52,7 +52,7 @@ export const turnosService = {
       FROM turnos_salon
       WHERE id = $1
     `;
-    
+
     try {
       const result = await pool.query(query, [turnoId]);
       return result.rows[0];
@@ -118,7 +118,7 @@ export const turnosService = {
         JSON.stringify(dias_semana || [0, 1, 2, 3, 4, 5, 6]), // Todos los días por defecto
         true
       ]);
-      
+
       return result.rows[0];
     } catch (error) {
       console.error('Error en createTurno:', error);
@@ -133,15 +133,15 @@ export const turnosService = {
     let paramCount = 1;
 
     const camposPermitidos = [
-      'nombre', 'hora_inicio', 'hora_fin', 'precio', 
-      'precio_extension', 'es_extendible', 'horas_extension_max', 
+      'nombre', 'hora_inicio', 'hora_fin', 'precio',
+      'precio_extension', 'es_extendible', 'horas_extension_max',
       'dias_semana', 'activo'
     ];
 
     camposPermitidos.forEach(campo => {
       if (turnoData[campo] !== undefined) {
         campos.push(`${campo} = $${paramCount}`);
-        
+
         if (campo === 'precio' || campo === 'precio_extension') {
           valores.push(turnoData[campo] ? parseFloat(turnoData[campo]) : null);
         } else if (campo === 'dias_semana') {
@@ -149,7 +149,7 @@ export const turnosService = {
         } else {
           valores.push(turnoData[campo]);
         }
-        
+
         paramCount++;
       }
     });
@@ -184,11 +184,11 @@ export const turnosService = {
 
     try {
       const result = await pool.query(query, valores);
-      
+
       if (result.rows.length === 0) {
         throw new Error('Turno no encontrado');
       }
-      
+
       return result.rows[0];
     } catch (error) {
       console.error('Error en updateTurno:', error);
@@ -204,14 +204,14 @@ export const turnosService = {
       WHERE id = $1
       RETURNING id
     `;
-    
+
     try {
       const result = await pool.query(query, [turnoId]);
-      
+
       if (result.rows.length === 0) {
         throw new Error('Turno no encontrado');
       }
-      
+
       return true;
     } catch (error) {
       console.error('Error en deleteTurno:', error);
@@ -222,7 +222,7 @@ export const turnosService = {
   // Verificar disponibilidad de un turno en una fecha específica
   verificarDisponibilidadTurno: async (turnoId, fecha, horasExtension = 0) => {
     const turno = await turnosService.getTurnoById(turnoId);
-    
+
     if (!turno) {
       throw new Error('Turno no encontrado');
     }
@@ -243,7 +243,7 @@ export const turnosService = {
         AND fecha_evento = $2 
         AND estado IN ('confirmada', 'pendiente')
     `;
-    
+
     try {
       const result = await pool.query(query, [turnoId, fecha]);
       return result.rows.length === 0;
@@ -254,27 +254,27 @@ export const turnosService = {
   },
 
   // Obtener turnos disponibles para una fecha específica
-getTurnosDisponiblesPorFecha: async (salonId, fecha) => {
-  const fechaObj = new Date(fecha);
-  const diaSemana = fechaObj.getDay();
+  getTurnosDisponiblesPorFecha: async (salonId, fecha) => {
+    const fechaObj = new Date(fecha);
+    const diaSemana = fechaObj.getDay();
 
-  console.log('🔍 getTurnosDisponiblesPorFecha:', { salonId, fecha, diaSemana });
+    console.log('🔍 getTurnosDisponiblesPorFecha:', { salonId, fecha, diaSemana });
 
-  // Verificar si la fecha está bloqueada
-  const fechaBloqueadaQuery = `
+    // Verificar si la fecha está bloqueada
+    const fechaBloqueadaQuery = `
     SELECT id FROM salon_dias_bloqueados 
     WHERE salon_id = $1 AND fecha = $2
   `;
-  
-  const fechaBloqueadaResult = await pool.query(fechaBloqueadaQuery, [salonId, fecha]);
-  
-  if (fechaBloqueadaResult.rows.length > 0) {
-    console.log('🚫 Fecha bloqueada, no hay turnos disponibles');
-    return []; // Si la fecha está bloqueada, no hay turnos disponibles
-  }
 
-  // Primero intenta obtener todos los turnos del salón sin filtro de día
-  const querySimple = `
+    const fechaBloqueadaResult = await pool.query(fechaBloqueadaQuery, [salonId, fecha]);
+
+    if (fechaBloqueadaResult.rows.length > 0) {
+      console.log('🚫 Fecha bloqueada, no hay turnos disponibles');
+      return []; // Si la fecha está bloqueada, no hay turnos disponibles
+    }
+
+    // Primero intenta obtener todos los turnos del salón sin filtro de día
+    const querySimple = `
     SELECT 
       t.id,
       t.salon_id,
@@ -294,38 +294,48 @@ getTurnosDisponiblesPorFecha: async (salonId, fecha) => {
             AND r.estado IN ('confirmada', 'pendiente')
         ) THEN false
         ELSE true
-      END as disponible
+      END as disponible,
+      d.porcentaje as descuento_porcentaje,
+      d.motivo as descuento_motivo,
+      CASE 
+        WHEN d.id IS NOT NULL AND d.activo = true 
+        THEN ROUND(t.precio - (t.precio * d.porcentaje / 100))
+        ELSE NULL
+      END as precio_con_descuento
     FROM turnos_salon t
+    LEFT JOIN turno_descuentos d ON d.turno_id = t.id 
+      AND d.activo = true 
+      AND $2::date = ANY(d.fechas)
     WHERE t.salon_id = $1 
       AND t.activo = true
     ORDER BY t.hora_inicio ASC
   `;
-  
-  try {
-    console.log('📋 Query params:', [salonId, fecha]);
-    const result = await pool.query(querySimple, [salonId, fecha]);
-    console.log('✅ Turnos encontrados (sin filtro día):', result.rows);
-    
-    // Filtrar en JavaScript por día de semana
-    const turnosFiltrados = result.rows.filter(turno => {
-      try {
-        const dias = typeof turno.dias_semana === 'string' 
-          ? JSON.parse(turno.dias_semana) 
-          : turno.dias_semana;
-        
-        console.log('📅 Verificando turno:', turno.nombre, 'dias:', dias, 'buscando:', diaSemana);
-        return Array.isArray(dias) && dias.includes(diaSemana);
-      } catch (err) {
-        console.error('Error parseando dias_semana:', err);
-        return true; // Si hay error, incluir el turno
-      }
-    });
-    
-    console.log('✅ Turnos filtrados por día:', turnosFiltrados);
-    return turnosFiltrados;
-  } catch (error) {
-    console.error('❌ Error en getTurnosDisponiblesPorFecha:', error);
-    throw error;
+
+    try {
+      console.log('📋 Query params:', [salonId, fecha]);
+      const result = await pool.query(querySimple, [salonId, fecha]);
+      console.log('✅ Turnos encontrados (sin filtro día):', result.rows);
+
+      // Filtrar en JavaScript por día de semana
+      const turnosFiltrados = result.rows.filter(turno => {
+        try {
+          const dias = typeof turno.dias_semana === 'string'
+            ? JSON.parse(turno.dias_semana)
+            : turno.dias_semana;
+
+          console.log('📅 Verificando turno:', turno.nombre, 'dias:', dias, 'buscando:', diaSemana);
+          return Array.isArray(dias) && dias.includes(diaSemana);
+        } catch (err) {
+          console.error('Error parseando dias_semana:', err);
+          return true; // Si hay error, incluir el turno
+        }
+      });
+
+      console.log('✅ Turnos filtrados por día:', turnosFiltrados);
+      return turnosFiltrados;
+    } catch (error) {
+      console.error('❌ Error en getTurnosDisponiblesPorFecha:', error);
+      throw error;
+    }
   }
-}
 };

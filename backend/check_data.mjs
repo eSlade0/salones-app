@@ -1,0 +1,10 @@
+import { pool } from './src/db.js';
+const r = await pool.query("SELECT id, nombre FROM servicios ORDER BY nombre");
+r.rows.forEach(row => console.log(row.id, '-', row.nombre));
+console.log('---');
+const r2 = await pool.query("SELECT DISTINCT departamento FROM salones WHERE estado_aprobacion = 'aprobado' ORDER BY departamento");
+r2.rows.forEach(row => console.log('Depto:', row.departamento));
+console.log('---');
+const r3 = await pool.query("SELECT DISTINCT localidad FROM salones WHERE estado_aprobacion = 'aprobado' ORDER BY localidad");
+r3.rows.forEach(row => console.log('Loc:', row.localidad));
+await pool.end();

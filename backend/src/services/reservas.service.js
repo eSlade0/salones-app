@@ -16,26 +16,25 @@ export const reservasService = {
         r.hora_inicio,
         r.hora_fin,
         r.estado,
+        r.estado_pago,
         r.precio_total,
         r.tipo_cliente,
+        r.horas_extension,
+        r.precio_extension,
+        r.turno_id,
         r.created_at,
         r.updated_at,
         s.nombre as salon_nombre,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
-          ELSE r.cliente_nombre_manual
-        END as cliente_nombre,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.email
-          ELSE r.cliente_email_manual
-        END as cliente_email,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.telefono
-          ELSE r.cliente_telefono_manual
-        END as cliente_telefono
+        s.direccion as salon_direccion,
+        s.capacidad as salon_capacidad,
+        t.nombre as turno_nombre,
+        COALESCE(CONCAT(u.nombre, ' ', u.apellido), r.cliente_nombre_manual) as cliente_nombre,
+        COALESCE(u.email, r.cliente_email_manual) as cliente_email,
+        COALESCE(u.telefono, r.cliente_telefono_manual) as cliente_telefono
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
       LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
+      LEFT JOIN turnos_salon t ON r.turno_id = t.id
       WHERE s.usuario_id = $1
       ORDER BY r.fecha_evento DESC, r.created_at DESC
     `;
@@ -68,18 +67,9 @@ export const reservasService = {
         s.nombre as salon_nombre,
         s.direccion as salon_direccion,
         s.capacidad as salon_capacidad,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
-          ELSE r.cliente_nombre_manual
-        END as cliente_nombre,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.email
-          ELSE r.cliente_email_manual
-        END as cliente_email,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.telefono
-          ELSE r.cliente_telefono_manual
-        END as cliente_telefono
+        COALESCE(CONCAT(u.nombre, ' ', u.apellido), r.cliente_nombre_manual) as cliente_nombre,
+        COALESCE(u.email, r.cliente_email_manual) as cliente_email,
+        COALESCE(u.telefono, r.cliente_telefono_manual) as cliente_telefono
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
       LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
@@ -250,10 +240,7 @@ export const reservasService = {
         r.estado,
         r.tipo_cliente,
         s.nombre as salon_nombre,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
-          ELSE r.cliente_nombre_manual
-        END as cliente_nombre
+        COALESCE(CONCAT(u.nombre, ' ', u.apellido), r.cliente_nombre_manual) as cliente_nombre
       FROM reservas r
       INNER JOIN salones s ON r.salon_id = s.id
       LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
@@ -610,14 +597,8 @@ export const reservasService = {
         r.estado,
         r.precio_total,
         r.tipo_cliente,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre
-          ELSE r.cliente_nombre_manual
-        END as cliente_nombre,
-        CASE 
-          WHEN r.tipo_cliente = 'usuario_registrado' THEN u.email
-          ELSE r.cliente_email_manual
-        END as cliente_email
+        COALESCE(CONCAT(u.nombre, ' ', u.apellido), r.cliente_nombre_manual) as cliente_nombre,
+        COALESCE(u.email, r.cliente_email_manual) as cliente_email
       FROM reservas r
       LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
       WHERE r.salon_id = $1 

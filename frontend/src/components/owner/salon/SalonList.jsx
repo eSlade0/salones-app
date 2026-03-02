@@ -92,8 +92,27 @@ const SalonCard = ({ salon, onViewDetail }) => {
         <div className="flex justify-between items-start mb-3">
           <h3 className="text-lg font-semibold text-gray-900">{salon.nombre}</h3>
           <div className="flex items-center space-x-1">
-            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-            <span className="text-sm text-gray-600">4.8</span>
+            {salon.calificacion_promedio > 0 ? (
+              <>
+                <div className="flex">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Star
+                      key={i}
+                      className={`w-3.5 h-3.5 ${i <= Math.round(salon.calificacion_promedio)
+                          ? 'fill-yellow-400 text-yellow-400'
+                          : 'text-gray-300'
+                        }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-sm font-medium text-gray-700">
+                  {Number(salon.calificacion_promedio).toFixed(1)}
+                </span>
+                <span className="text-xs text-gray-400">({salon.total_resenas})</span>
+              </>
+            ) : (
+              <span className="text-xs text-gray-400 italic">Sin reseñas</span>
+            )}
           </div>
         </div>
 

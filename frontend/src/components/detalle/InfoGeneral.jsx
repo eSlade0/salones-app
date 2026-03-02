@@ -44,19 +44,7 @@ export default function InfoGeneral({ salon }) {
           <Calendar className="w-5 h-5 text-emerald-600" />
           <div>
             <p className="text-sm text-gray-600">Precio desde</p>
-            {salon.descuento_activo && salon.descuento_porcentaje > 0 ? (
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-gray-400 line-through">{formatPrice(salon.precio_base)}</p>
-                <p className="font-semibold text-orange-600">
-                  {formatPrice(Math.round(salon.precio_base - (salon.precio_base * salon.descuento_porcentaje / 100)))}
-                </p>
-                <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                  -{salon.descuento_porcentaje}%
-                </span>
-              </div>
-            ) : (
-              <p className="font-semibold text-gray-900">{formatPrice(salon.precio_base)}</p>
-            )}
+            <p className="font-semibold text-gray-900">{formatPrice(salon.precio_base)}</p>
           </div>
         </div>
       </div>

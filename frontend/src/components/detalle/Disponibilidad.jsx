@@ -27,23 +27,9 @@ export default function Disponibilidad({ salonId, salon, serviciosAdicionales })
         <div className="space-y-3 mb-6">
           <div className="flex justify-between items-center">
             <span className="text-gray-600">Precio por turno desde:</span>
-            {salon?.descuento_activo && salon?.descuento_porcentaje > 0 ? (
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-400 line-through">
-                  ${salon?.precio_base || 'Consultar'}
-                </span>
-                <span className="text-xl font-semibold text-orange-600">
-                  ${Math.round(salon.precio_base - (salon.precio_base * salon.descuento_porcentaje / 100)).toLocaleString('es-AR')}
-                </span>
-                <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                  -{salon.descuento_porcentaje}%
-                </span>
-              </div>
-            ) : (
-              <span className="text-xl font-semibold text-emerald-600">
-                ${salon?.precio_base || 'Consultar'}
-              </span>
-            )}
+            <span className="text-xl font-semibold text-emerald-600">
+              ${salon?.precio_base || 'Consultar'}
+            </span>
           </div>
 
           {/* Mostrar servicios adicionales seleccionados */}

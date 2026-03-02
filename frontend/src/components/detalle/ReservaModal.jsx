@@ -22,7 +22,7 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
   const [reservaCreada, setReservaCreada] = useState(null);
   const [success, setSuccess] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
-  
+
   const [selectedServices, setSelectedServices] = useState([]);
 
   useEffect(() => {
@@ -82,7 +82,10 @@ export default function ReservaModal({ salon, isOpen, onClose, serviciosAdiciona
       );
 
       // Calcular precio total
-      let precioTotal = parseFloat(selectedTurno.precio);
+      const precioTurno = selectedTurno.precio_con_descuento
+        ? parseFloat(selectedTurno.precio_con_descuento)
+        : parseFloat(selectedTurno.precio);
+      let precioTotal = precioTurno;
       if (horasExtension > 0 && selectedTurno.precio_extension) {
         precioTotal += parseFloat(selectedTurno.precio_extension) * horasExtension;
       }

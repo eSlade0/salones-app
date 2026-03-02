@@ -519,12 +519,12 @@ const Calendario = ({ user }) => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Calendario de Ocupación</h1>
-          <p className="text-gray-600">Vista general de la disponibilidad de tus salones</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Calendario de Ocupación</h1>
+          <p className="text-sm md:text-base text-gray-600">Vista general de la disponibilidad de tus salones</p>
         </div>
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center gap-3">
           {salones.length > 0 && (
             <select
               value={salonSeleccionado?.id || ''}
@@ -532,7 +532,7 @@ const Calendario = ({ user }) => {
                 const salon = salones.find(s => s.id === parseInt(e.target.value));
                 setSalonSeleccionado(salon);
               }}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              className="px-3 md:px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm md:text-base"
             >
               {salones.map(salon => (
                 <option key={salon.id} value={salon.id}>
@@ -543,7 +543,7 @@ const Calendario = ({ user }) => {
           )}
           <button
             onClick={irAHoy}
-            className="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+            className="bg-emerald-600 text-white px-3 md:px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors text-sm md:text-base"
           >
             Hoy
           </button>
@@ -551,16 +551,16 @@ const Calendario = ({ user }) => {
       </div>
 
       {/* Controles del Calendario */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-4">
+      <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+          <div className="flex items-center justify-between md:justify-start w-full md:w-auto space-x-4">
             <button
               onClick={mesAnterior}
               className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <h2 className="text-2xl font-semibold text-gray-900">
+            <h2 className="text-xl md:text-2xl font-semibold text-gray-900 text-center flex-1 md:flex-none">
               {meses[fechaActual.getMonth()]} {fechaActual.getFullYear()}
             </h2>
             <button
@@ -572,7 +572,7 @@ const Calendario = ({ user }) => {
           </div>
 
           {/* Leyenda */}
-          <div className="flex items-center space-x-4 text-sm">
+          <div className="flex flex-wrap items-center gap-3 md:gap-4 text-xs sm:text-sm">
             <div className="flex items-center space-x-1">
               <div className="w-3 h-3 bg-green-500 rounded-full"></div>
               <span>Confirmada</span>
@@ -592,107 +592,111 @@ const Calendario = ({ user }) => {
           </div>
         </div>
 
-        {/* Días de la semana */}
-        <div className="grid grid-cols-7 gap-px bg-gray-200 rounded-lg overflow-hidden mb-px">
-          {diasSemana.map((dia) => (
-            <div key={dia} className="bg-gray-50 p-3 text-center font-medium text-gray-700">
-              {dia}
+        <div className="overflow-x-auto border border-gray-200 rounded-lg">
+          <div className="min-w-[800px]">
+            {/* Días de la semana */}
+            <div className="grid grid-cols-7 gap-px bg-gray-200 mb-px">
+              {diasSemana.map((dia) => (
+                <div key={dia} className="bg-gray-50 p-2 sm:p-3 text-center text-sm font-medium text-gray-700">
+                  {dia}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
 
-        {/* Calendario */}
-        <div className="grid grid-cols-7 gap-px bg-gray-200 rounded-lg overflow-hidden">
-          {dias.map((dia, index) => {
-            const eventosDelDia = obtenerEventosDelDia(dia.fecha);
-            const diaBloqueado = esDiaBloqueado(dia.fecha);
-            const infoDiaBloqueado = getDiaBloqueado(dia.fecha);
-            const disponibleParaReserva = diaDisponibleParaReserva(dia.fecha);
+            {/* Calendario */}
+            <div className="grid grid-cols-7 gap-px bg-gray-200">
+              {dias.map((dia, index) => {
+                const eventosDelDia = obtenerEventosDelDia(dia.fecha);
+                const diaBloqueado = esDiaBloqueado(dia.fecha);
+                const infoDiaBloqueado = getDiaBloqueado(dia.fecha);
+                const disponibleParaReserva = diaDisponibleParaReserva(dia.fecha);
 
-            return (
-              <div
-                key={index}
-                onClick={() => dia.esDelMes && disponibleParaReserva && abrirModalCrearReserva(dia.fecha)}
-                className={`bg-white p-2 min-h-[120px] relative ${dia.esDelMes ? '' : 'bg-gray-50 text-gray-400'
-                  } ${esHoy(dia.fecha) ? 'ring-2 ring-emerald-500' : ''} ${diaBloqueado ? 'bg-red-50' : ''
-                  } ${dia.esDelMes && disponibleParaReserva ? 'cursor-pointer hover:bg-emerald-50' : ''
-                  } transition-colors`}
-              >
-                <div className={`text-sm font-medium mb-1 flex items-center justify-between ${esHoy(dia.fecha) ? 'text-emerald-600' : ''
-                  }`}>
-                  <span>{dia.numero}</span>
-                  <div className="flex items-center gap-1">
-                    {dia.esDelMes && disponibleParaReserva && salonSeleccionado && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          abrirModalCrearReserva(dia.fecha);
-                        }}
-                        className="p-1 rounded-full bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition-colors"
-                        title="Crear reserva"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
+                return (
+                  <div
+                    key={index}
+                    onClick={() => dia.esDelMes && disponibleParaReserva && abrirModalCrearReserva(dia.fecha)}
+                    className={`bg-white p-2 min-h-[100px] sm:min-h-[120px] relative ${dia.esDelMes ? '' : 'bg-gray-50 text-gray-400'
+                      } ${esHoy(dia.fecha) ? 'ring-2 ring-emerald-500 ring-inset' : ''} ${diaBloqueado ? 'bg-red-50' : ''
+                      } ${dia.esDelMes && disponibleParaReserva ? 'cursor-pointer hover:bg-emerald-50' : ''
+                      } transition-colors`}
+                  >
+                    <div className={`text-sm font-medium mb-1 flex items-center justify-between ${esHoy(dia.fecha) ? 'text-emerald-600' : ''
+                      }`}>
+                      <span>{dia.numero}</span>
+                      <div className="flex items-center gap-1">
+                        {dia.esDelMes && disponibleParaReserva && salonSeleccionado && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              abrirModalCrearReserva(dia.fecha);
+                            }}
+                            className="p-1 rounded-full bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition-colors"
+                            title="Crear reserva"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        )}
+                        {dia.esDelMes && salonSeleccionado && (
+                          <button
+                            onClick={(e) => abrirModalBloquear(dia.fecha, e)}
+                            className={`p-1 rounded-full hover:bg-gray-200 transition-colors ${diaBloqueado ? 'text-red-600' : 'text-gray-400'
+                              }`}
+                            title={diaBloqueado ? 'Desbloquear día' : 'Bloquear día'}
+                          >
+                            {diaBloqueado ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Indicador de día bloqueado */}
+                    {diaBloqueado && (
+                      <div className="mb-2 p-1 bg-red-100 border border-red-200 rounded text-xs text-red-800">
+                        <div className="flex items-center">
+                          <Lock className="w-3 h-3 mr-1" />
+                          <span className="truncate">
+                            {infoDiaBloqueado?.motivo || 'Bloqueado'}
+                          </span>
+                        </div>
+                      </div>
                     )}
-                    {dia.esDelMes && salonSeleccionado && (
-                      <button
-                        onClick={(e) => abrirModalBloquear(dia.fecha, e)}
-                        className={`p-1 rounded-full hover:bg-gray-200 transition-colors ${diaBloqueado ? 'text-red-600' : 'text-gray-400'
-                          }`}
-                        title={diaBloqueado ? 'Desbloquear día' : 'Bloquear día'}
-                      >
-                        {diaBloqueado ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
-                      </button>
-                    )}
-                  </div>
-                </div>
 
-                {/* Indicador de día bloqueado */}
-                {diaBloqueado && (
-                  <div className="mb-2 p-1 bg-red-100 border border-red-200 rounded text-xs text-red-800">
-                    <div className="flex items-center">
-                      <Lock className="w-3 h-3 mr-1" />
-                      <span className="truncate">
-                        {infoDiaBloqueado?.motivo || 'Bloqueado'}
-                      </span>
+                    {/* Eventos del día */}
+                    <div className="space-y-1">
+                      {eventosDelDia.slice(0, 2).map((evento) => (
+                        <button
+                          key={evento.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            verDetallesEvento(evento);
+                          }}
+                          className={`w-full text-left p-1 rounded text-xs border ${estadoBgColores[evento.estado]
+                            } ${estadoBorderColores[evento.estado]
+                            } ${estadoTextColores[evento.estado]
+                            } hover:opacity-80 transition-opacity`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="truncate flex-1">{evento.cliente_nombre}</span>
+                            <div className={`w-2 h-2 rounded-full flex-shrink-0 ml-1 ${estadoColores[evento.estado]}`}></div>
+                          </div>
+                          <div className="text-[10px] opacity-75 flex items-center mt-0.5">
+                            <Clock className="w-3 h-3 mr-1" />
+                            {evento.hora_inicio?.slice(0, 5)}
+                          </div>
+                        </button>
+                      ))}
+
+                      {eventosDelDia.length > 2 && (
+                        <div className="text-xs text-gray-500 text-center font-medium mt-1">
+                          +{eventosDelDia.length - 2} más
+                        </div>
+                      )}
                     </div>
                   </div>
-                )}
-
-                {/* Eventos del día */}
-                <div className="space-y-1">
-                  {eventosDelDia.slice(0, 2).map((evento) => (
-                    <button
-                      key={evento.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        verDetallesEvento(evento);
-                      }}
-                      className={`w-full text-left p-1 rounded text-xs border ${estadoBgColores[evento.estado]
-                        } ${estadoBorderColores[evento.estado]
-                        } ${estadoTextColores[evento.estado]
-                        } hover:opacity-80 transition-opacity`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="truncate flex-1">{evento.cliente_nombre}</span>
-                        <div className={`w-2 h-2 rounded-full ml-1 ${estadoColores[evento.estado]}`}></div>
-                      </div>
-                      <div className="text-xs opacity-75 flex items-center mt-0.5">
-                        <Clock className="w-3 h-3 mr-1" />
-                        {evento.hora_inicio?.slice(0, 5)}
-                      </div>
-                    </button>
-                  ))}
-
-                  {eventosDelDia.length > 2 && (
-                    <div className="text-xs text-gray-500 text-center">
-                      +{eventosDelDia.length - 2} más
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -952,8 +956,8 @@ const Calendario = ({ user }) => {
                       setBusquedaUsuario('');
                     }}
                     className={`p-3 rounded-lg border-2 transition-all ${tipoCliente === 'cliente_externo'
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
-                        : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                      : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
                       }`}
                   >
                     <User className="w-5 h-5 mx-auto mb-1" />
@@ -967,8 +971,8 @@ const Calendario = ({ user }) => {
                       setNuevaReserva({ ...nuevaReserva, cliente_nombre: '', cliente_email: '', cliente_telefono: '' });
                     }}
                     className={`p-3 rounded-lg border-2 transition-all ${tipoCliente === 'usuario_registrado'
-                        ? 'border-blue-500 bg-blue-50 text-blue-900'
-                        : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+                      ? 'border-blue-500 bg-blue-50 text-blue-900'
+                      : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
                       }`}
                   >
                     <Mail className="w-5 h-5 mx-auto mb-1" />

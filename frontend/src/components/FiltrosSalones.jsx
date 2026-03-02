@@ -1,15 +1,39 @@
 import { FaFilter, FaTimes } from "react-icons/fa";
-import { useEffect } from "react";
-import { useGeoref } from "../hooks/useGeoref";
+import { useEffect, useState } from "react";
+import { salonesApi } from "../api/salonesApi";
+import { useServicios } from "../hooks/useServicios";
 
-const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, totalResultados }) => {
-  const { departamentos, localidades, getLocalidades } = useGeoref();
+const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, totalResultados, isMobileModal = false }) => {
+  const [ubicacionesActivas, setUbicacionesActivas] = useState([]);
+  const [departamentos, setDepartamentos] = useState([]);
+  const [localidades, setLocalidades] = useState([]);
+  const { servicios, loading: loadingServicios } = useServicios();
+
+  useEffect(() => {
+    const fetchUbicaciones = async () => {
+      try {
+        const data = await salonesApi.getUbicacionesActivas();
+        setUbicacionesActivas(data);
+        setDepartamentos(data.map(u => u.departamento));
+      } catch (error) {
+        console.error("Error cargando ubicaciones activas:", error);
+      }
+    };
+    fetchUbicaciones();
+  }, []);
 
   useEffect(() => {
     if (filtros.departamento) {
-      getLocalidades(filtros.departamento);
+      const depto = ubicacionesActivas.find(u => u.departamento === filtros.departamento);
+      if (depto) {
+        setLocalidades(depto.localidades);
+      } else {
+        setLocalidades([]);
+      }
+    } else {
+      setLocalidades([]);
     }
-  }, [filtros.departamento]);
+  }, [filtros.departamento, ubicacionesActivas]);
 
   const toggleServicio = (serv) => {
     setFiltros((prev) => ({
@@ -33,24 +57,39 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, t
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow-md w-full lg:w-72 sticky top-20">
+    <div className={isMobileModal ? "w-full" : "bg-white p-6 rounded-xl shadow-md w-full lg:w-72 sticky top-20"}>
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <FaFilter className="text-emerald-600" />
-          <h2 className="text-lg font-semibold text-gray-800">Filtros</h2>
+      {!isMobileModal && (
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <FaFilter className="text-emerald-600" />
+            <h2 className="text-lg font-semibold text-gray-800">Filtros</h2>
+          </div>
+          {hayFiltrosActivos() && (
+            <button
+              onClick={limpiarFiltros}
+              className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1"
+              title="Limpiar todos los filtros"
+            >
+              <FaTimes size={10} />
+              Limpiar
+            </button>
+          )}
         </div>
-        {hayFiltrosActivos() && (
+      )}
+
+      {/* Botón limpiar extra para modal, al principio */}
+      {isMobileModal && hayFiltrosActivos() && (
+        <div className="flex justify-end mb-4">
           <button
             onClick={limpiarFiltros}
-            className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1"
-            title="Limpiar todos los filtros"
+            className="text-sm text-red-600 hover:text-red-700 flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-lg w-full justify-center"
           >
-            <FaTimes size={10} />
-            Limpiar
+            <FaTimes size={12} />
+            Limpiar todos los filtros
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Total de resultados */}
       {totalResultados !== undefined && (
@@ -100,7 +139,7 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, t
         >
           <option value="">Todos los departamentos</option>
           {departamentos.map(d => (
-            <option key={d.id} value={d.nombre}>{d.nombre}</option>
+            <option key={d} value={d}>{d}</option>
           ))}
         </select>
       </div>
@@ -118,7 +157,7 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, t
         >
           <option>Todas las localidades</option>
           {localidades.map(l => (
-            <option key={l.id} value={l.nombre}>{l.nombre}</option>
+            <option key={l} value={l}>{l}</option>
           ))}
         </select>
       </div>
@@ -176,18 +215,24 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, t
         <label className="block text-sm font-medium text-gray-700 mb-2">
           Servicios Incluidos
         </label>
-        <div className="space-y-2">
-          {["Catering", "Sonido", "Decoración", "Pileta", "Estacionamiento", "WiFi"].map((serv) => (
-            <label key={serv} className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer hover:text-gray-800">
-              <input
-                type="checkbox"
-                checked={filtros.servicios.includes(serv)}
-                onChange={() => toggleServicio(serv)}
-                className="text-emerald-600 focus:ring-emerald-500 rounded"
-              />
-              {serv}
-            </label>
-          ))}
+        <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+          {loadingServicios ? (
+            <p className="text-sm text-gray-500 italic">Cargando servicios...</p>
+          ) : servicios.length === 0 ? (
+            <p className="text-sm text-gray-500">No hay servicios disponibles.</p>
+          ) : (
+            servicios.map((serv) => (
+              <label key={serv.id} className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer hover:text-gray-800">
+                <input
+                  type="checkbox"
+                  checked={filtros.servicios.includes(serv.nombre)}
+                  onChange={() => toggleServicio(serv.nombre)}
+                  className="text-emerald-600 focus:ring-emerald-500 rounded"
+                />
+                <span className="truncate">{serv.nombre}</span>
+              </label>
+            ))
+          )}
         </div>
         {filtros.servicios.length > 0 && (
           <p className="mt-2 text-xs text-gray-500">

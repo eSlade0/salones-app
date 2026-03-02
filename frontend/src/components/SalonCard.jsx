@@ -61,28 +61,28 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
           }}
         />
 
-        {/* Badge de descuento */}
-        {salon.descuento_activo && salon.descuento_porcentaje > 0 && !small && (
-          <span className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg z-10 animate-pulse">
-            -{salon.descuento_porcentaje}% OFF
-          </span>
-        )}
-
         {/* Botón de favoritos */}
         {showFavoriteButton && !small && (
-          <div className={`absolute ${salon.descuento_activo ? 'top-10' : 'top-2'} left-2 z-10`}>
+          <div className="absolute top-2 left-2 z-10">
             <FavoritoButton salonId={salon.id} />
           </div>
         )}
 
         <span
           className={`absolute top-2 right-2 px-2 py-0.5 text-xs font-medium rounded-full ${disponible
-              ? "bg-emerald-100 text-emerald-700"
-              : "bg-red-100 text-red-600"
+            ? "bg-emerald-100 text-emerald-700"
+            : "bg-red-100 text-red-600"
             }`}
         >
           {disponible ? "Disponible" : "No disponible"}
         </span>
+
+        {/* Badge de descuento */}
+        {salon.tiene_descuentos && !small && (
+          <span className="absolute bottom-2 left-2 bg-gradient-to-r from-orange-500 to-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg z-10 flex items-center gap-1">
+            🔥 Descuentos disponibles
+          </span>
+        )}
       </div>
 
       {/* Contenido */}
@@ -120,20 +120,9 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
         )}
 
         {/* Precio */}
-        {salon.descuento_activo && salon.descuento_porcentaje > 0 ? (
-          <div className={`mt-2 ${small ? "text-sm" : "text-lg"}`}>
-            <span className="text-gray-400 line-through text-sm mr-2">
-              ${precio.toLocaleString("es-AR")}
-            </span>
-            <span className="font-bold text-orange-600">
-              ${Math.round(precio - (precio * salon.descuento_porcentaje / 100)).toLocaleString("es-AR")}
-            </span>
-          </div>
-        ) : (
-          <p className={`mt-2 font-bold text-emerald-600 ${small ? "text-sm" : "text-lg"}`}>
-            ${precio.toLocaleString("es-AR")}
-          </p>
-        )}
+        <p className={`mt-2 font-bold text-emerald-600 ${small ? "text-sm" : "text-lg"}`}>
+          ${precio.toLocaleString("es-AR")}
+        </p>
         <p className={`${small ? "text-xs" : "text-sm"} text-gray-500`}>
           Hasta {salon.capacidad} personas
         </p>

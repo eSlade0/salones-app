@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  Calendar, 
-  Clock, 
-  MapPin, 
-  User, 
-  Phone, 
-  Mail, 
+import {
+  X,
+  Calendar,
+  Clock,
+  MapPin,
+  User,
+  Phone,
+  Mail,
   DollarSign,
   Building,
   Users,
@@ -15,11 +15,11 @@ import {
   Ban
 } from 'lucide-react';
 
-const ReservaDetailModal = ({ 
-  reserva, 
-  isOpen, 
-  onClose, 
-  onCambiarEstado 
+const ReservaDetailModal = ({
+  reserva,
+  isOpen,
+  onClose,
+  onCambiarEstado
 }) => {
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -71,26 +71,26 @@ const ReservaDetailModal = ({
       case 'pendiente':
       case 'pendiente_confirmacion':
         return [
-          { 
-            accion: 'pendiente_pago', 
-            texto: 'Confirmar y solicitar pago', 
-            color: 'bg-green-600 hover:bg-green-700', 
-            icon: Check 
+          {
+            accion: 'pendiente_pago',
+            texto: 'Confirmar y solicitar pago',
+            color: 'bg-green-600 hover:bg-green-700',
+            icon: Check
           },
-          { 
-            accion: 'cancelada', 
-            texto: 'Rechazar Reserva', 
-            color: 'bg-red-600 hover:bg-red-700', 
-            icon: Ban 
+          {
+            accion: 'cancelada',
+            texto: 'Rechazar Reserva',
+            color: 'bg-red-600 hover:bg-red-700',
+            icon: Ban
           }
         ];
       case 'confirmada':
         return [
-          { 
-            accion: 'completada', 
-            texto: 'Marcar como Completada', 
-            color: 'bg-blue-600 hover:bg-blue-700', 
-            icon: Check 
+          {
+            accion: 'completada',
+            texto: 'Marcar como Completada',
+            color: 'bg-blue-600 hover:bg-blue-700',
+            icon: Check
           }
         ];
       default:
@@ -151,7 +151,7 @@ const ReservaDetailModal = ({
                   <p className="font-medium">{reserva.salon_nombre}</p>
                 </div>
               </div>
-              
+
               <div className="flex items-center gap-3">
                 <Calendar className="w-5 h-5 text-gray-400" />
                 <div>
@@ -202,27 +202,94 @@ const ReservaDetailModal = ({
               <div className="flex items-center gap-3">
                 <User className="w-5 h-5 text-gray-400" />
                 <div>
-                  <p className="text-sm text-gray-600">Nombre</p>
-                  <p className="font-medium">{reserva.cliente_nombre}</p>
+                  <p className="text-sm text-gray-600">Nombre completo</p>
+                  <p className="font-medium">{reserva.cliente_nombre || 'No disponible'}</p>
                 </div>
               </div>
-              
-              {reserva.cliente_email && (
+
+              <div className="flex items-center gap-3">
+                <Mail className="w-5 h-5 text-gray-400" />
+                <div>
+                  <p className="text-sm text-gray-600">Email</p>
+                  {reserva.cliente_email ? (
+                    <a href={`mailto:${reserva.cliente_email}`} className="font-medium text-emerald-600 hover:underline">
+                      {reserva.cliente_email}
+                    </a>
+                  ) : (
+                    <p className="font-medium text-gray-400 italic">No proporcionado</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Phone className="w-5 h-5 text-gray-400" />
+                <div>
+                  <p className="text-sm text-gray-600">Teléfono</p>
+                  {reserva.cliente_telefono ? (
+                    <a href={`tel:${reserva.cliente_telefono}`} className="font-medium text-emerald-600 hover:underline">
+                      {reserva.cliente_telefono}
+                    </a>
+                  ) : (
+                    <p className="font-medium text-gray-400 italic">No proporcionado</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Users className="w-5 h-5 text-gray-400" />
+                <div>
+                  <p className="text-sm text-gray-600">Tipo de cliente</p>
+                  <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full ${(reserva.tipo_cliente === 'usuario_registrado' || reserva.usuario_id)
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-orange-100 text-orange-700'
+                    }`}>
+                    {(reserva.tipo_cliente === 'usuario_registrado' || reserva.usuario_id) ? 'Registrado' : 'Externo'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Información del Turno y Pago */}
+          <div className="bg-gray-50 rounded-lg p-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Detalles de Pago</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {reserva.turno_nombre && (
                 <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-gray-400" />
+                  <Clock className="w-5 h-5 text-gray-400" />
                   <div>
-                    <p className="text-sm text-gray-600">Email</p>
-                    <p className="font-medium">{reserva.cliente_email}</p>
+                    <p className="text-sm text-gray-600">Turno</p>
+                    <p className="font-medium">{reserva.turno_nombre}</p>
                   </div>
                 </div>
               )}
 
-              {reserva.cliente_telefono && (
+              {reserva.estado_pago && (
                 <div className="flex items-center gap-3">
-                  <Phone className="w-5 h-5 text-gray-400" />
+                  <DollarSign className="w-5 h-5 text-gray-400" />
                   <div>
-                    <p className="text-sm text-gray-600">Teléfono</p>
-                    <p className="font-medium">{reserva.cliente_telefono}</p>
+                    <p className="text-sm text-gray-600">Estado del pago</p>
+                    <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full ${reserva.estado_pago === 'pagado'
+                      ? 'bg-green-100 text-green-700'
+                      : reserva.estado_pago === 'pendiente'
+                        ? 'bg-yellow-100 text-yellow-700'
+                        : 'bg-gray-100 text-gray-600'
+                      }`}>
+                      {reserva.estado_pago.charAt(0).toUpperCase() + reserva.estado_pago.slice(1)}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {reserva.horas_extension > 0 && (
+                <div className="flex items-center gap-3">
+                  <Clock className="w-5 h-5 text-blue-400" />
+                  <div>
+                    <p className="text-sm text-gray-600">Extensión</p>
+                    <p className="font-medium text-blue-700">
+                      +{reserva.horas_extension} hora{reserva.horas_extension > 1 ? 's' : ''}
+                      {reserva.precio_extension && ` ($${parseFloat(reserva.precio_extension).toLocaleString('es-AR')})`}
+                    </p>
                   </div>
                 </div>
               )}
@@ -237,7 +304,7 @@ const ReservaDetailModal = ({
                 <p className="text-gray-600">Creada el</p>
                 <p className="font-medium">{formatearFecha(reserva.created_at)}</p>
               </div>
-              
+
               {reserva.updated_at && reserva.updated_at !== reserva.created_at && (
                 <div>
                   <p className="text-gray-600">Última actualización</p>

@@ -256,5 +256,14 @@ export const salonesApi = {
     }
 
     return response.json();
+  },
+
+  // Obtener ubicaciones activas (departamentos y localidades con salones aprobados)
+  getUbicacionesActivas: async () => {
+    const response = await fetch(`${API_BASE_URL}/salones/ubicaciones-activas`);
+    if (!response.ok) {
+      throw new Error('Error al obtener ubicaciones activas');
+    }
+    return response.json();
   }
 };

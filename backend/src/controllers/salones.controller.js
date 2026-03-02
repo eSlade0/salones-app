@@ -34,6 +34,16 @@ export const getSalones = async (req, res) => {
   }
 };
 
+export const getUbicacionesActivas = async (req, res) => {
+  try {
+    const ubicaciones = await salonesService.getUbicacionesActivas();
+    res.json(ubicaciones);
+  } catch (error) {
+    console.error('Error en getUbicacionesActivas:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
 export const getSalonesByBounds = async (req, res) => {
   try {
     const { minLat, maxLat, minLng, maxLng } = req.query;

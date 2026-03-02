@@ -19,6 +19,7 @@ import usuariosRoutes from './routes/usuarios.routes.js';
 import reportesRoutes from './routes/reportes.routes.js';
 import faqsRoutes from './routes/faqs.routes.js';
 import preguntasUsuariosRoutes from './routes/preguntasUsuarios.routes.js';
+import descuentosRoutes from './routes/descuentos.routes.js';
 
 
 
@@ -48,6 +49,7 @@ app.get('/health', async (_req, res) => {
 
 // Rutas
 app.use('/api/auth', authRouter);
+app.use('/api/salones', descuentosRoutes); // ANTES de salonesRouter para evitar conflicto con /:id
 app.use('/api/salones', salonesRouter);
 app.use('/api/servicios', serviciosRoutes);
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));

@@ -207,12 +207,6 @@ const MiSalon = ({ user }) => {
           onPhotoUpload={handlePhotoUpload}
           onDeletePhoto={eliminarFotoSalon}
           onSetMainPhoto={marcarFotoPrincipal}
-          onUpdateDescuento={async (descuentoData) => {
-            await salonesApi.updateDescuento(salonActual.id, descuentoData);
-            const salonActualizado = await obtenerSalonPorId(salonActual.id);
-            setSalonActual(salonActualizado);
-            await cargarSalones();
-          }}
         />
       )}
     </div>

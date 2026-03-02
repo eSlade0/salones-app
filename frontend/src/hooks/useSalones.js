@@ -79,7 +79,8 @@ export const useSalones = (filtrosIniciales = {}, autoLoad = true) => {
           departamento: salon.departamento,
           localidad: salon.localidad,
           lat: salon.lat,
-          lng: salon.lng
+          lng: salon.lng,
+          tiene_descuentos: salon.tiene_descuentos || false
         };
       });
 

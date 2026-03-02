@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Clock, DollarSign, Plus } from 'lucide-react';
 
-export default function SelectorTurnos({ 
-  turnosDisponibles, 
-  loading, 
+export default function SelectorTurnos({
+  turnosDisponibles,
+  loading,
   error,
-  onTurnoSelect, 
+  onTurnoSelect,
   selectedTurno,
   horasExtension,
   onHorasExtensionChange
 }) {
-  
+
   if (loading) {
     return (
       <div className="flex justify-center items-center py-12">
@@ -21,7 +21,7 @@ export default function SelectorTurnos({
       </div>
     );
   }
-  
+
   if (error) {
     return (
       <div className="text-center py-8">
@@ -35,7 +35,7 @@ export default function SelectorTurnos({
       </div>
     );
   }
-  
+
   if (!turnosDisponibles || turnosDisponibles.length === 0) {
     return (
       <div className="text-center py-8">
@@ -55,7 +55,7 @@ export default function SelectorTurnos({
   }
 
   const turnosDisponiblesActivos = turnosDisponibles.filter(t => t.disponible);
-  
+
   if (turnosDisponiblesActivos.length === 0) {
     return (
       <div className="text-center py-8">
@@ -68,7 +68,7 @@ export default function SelectorTurnos({
           Todos los turnos están ocupados
         </h3>
         <p className="text-gray-600">
-          Todos los turnos ya están reservados para esta fecha. 
+          Todos los turnos ya están reservados para esta fecha.
           Intenta seleccionar otra fecha.
         </p>
       </div>
@@ -76,7 +76,10 @@ export default function SelectorTurnos({
   }
 
   const calcularPrecioTotal = (turno, horas) => {
-    let total = parseFloat(turno.precio);
+    const precioBase = turno.precio_con_descuento
+      ? parseFloat(turno.precio_con_descuento)
+      : parseFloat(turno.precio);
+    let total = precioBase;
     if (horas > 0 && turno.precio_extension) {
       total += parseFloat(turno.precio_extension) * horas;
     }
@@ -86,7 +89,7 @@ export default function SelectorTurnos({
   const TurnoCard = ({ turno }) => {
     const isSelected = selectedTurno && selectedTurno.id === turno.id;
     const precioTotal = calcularPrecioTotal(
-      turno, 
+      turno,
       isSelected ? horasExtension : 0
     );
 
@@ -94,8 +97,8 @@ export default function SelectorTurnos({
       <div
         className={`
           border-2 rounded-lg p-4 cursor-pointer transition-all
-          ${isSelected 
-            ? 'border-emerald-500 bg-emerald-50' 
+          ${isSelected
+            ? 'border-emerald-500 bg-emerald-50'
             : turno.disponible
               ? 'border-gray-200 hover:border-emerald-300 hover:bg-emerald-50'
               : 'border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed'
@@ -112,10 +115,27 @@ export default function SelectorTurnos({
             </div>
           </div>
           <div className="text-right">
-            <div className="flex items-center text-emerald-600 font-semibold text-xl">
-              <DollarSign className="w-5 h-5" />
-              <span>{precioTotal}</span>
-            </div>
+            {turno.descuento_porcentaje ? (
+              <>
+                <div className="flex items-center gap-1.5 justify-end">
+                  <span className="text-sm text-gray-400 line-through">
+                    ${parseFloat(turno.precio).toFixed(2)}
+                  </span>
+                  <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    -{turno.descuento_porcentaje}%
+                  </span>
+                </div>
+                <div className="flex items-center text-orange-600 font-semibold text-xl">
+                  <DollarSign className="w-5 h-5" />
+                  <span>{precioTotal}</span>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center text-emerald-600 font-semibold text-xl">
+                <DollarSign className="w-5 h-5" />
+                <span>{precioTotal}</span>
+              </div>
+            )}
             {isSelected && horasExtension > 0 && (
               <span className="text-xs text-gray-600">
                 (+${turno.precio_extension}/h × {horasExtension})
@@ -150,7 +170,7 @@ export default function SelectorTurnos({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
                 </svg>
               </button>
-              
+
               <div className="flex-1 text-center">
                 <span className="text-2xl font-semibold text-gray-900">{horasExtension}</span>
                 <span className="text-sm text-gray-600 ml-1">hora{horasExtension !== 1 ? 's' : ''}</span>
@@ -176,7 +196,7 @@ export default function SelectorTurnos({
         {turno.es_extendible && !isSelected && (
           <div className="mt-3 bg-blue-50 rounded-lg p-2">
             <p className="text-xs text-blue-700">
-              <span className="font-medium">Extendible:</span> +${turno.precio_extension}/hora 
+              <span className="font-medium">Extendible:</span> +${turno.precio_extension}/hora
               (máx {turno.horas_extension_max}h)
             </p>
           </div>

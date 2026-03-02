@@ -44,6 +44,41 @@ async function notificarAdministradoresNuevaSolicitud(salon) {
 }
 
 export const salonesService = {
+  getUbicacionesActivas: async () => {
+    const query = `
+      SELECT DISTINCT departamento, localidad
+      FROM salones
+      WHERE estado_aprobacion = 'aprobado' 
+        AND departamento IS NOT NULL
+        AND localidad IS NOT NULL
+      ORDER BY departamento, localidad
+    `;
+
+    try {
+      const result = await pool.query(query);
+
+      // Agrupar localidades por departamento
+      const agrupado = result.rows.reduce((acc, row) => {
+        if (!acc[row.departamento]) {
+          acc[row.departamento] = [];
+        }
+        if (!acc[row.departamento].includes(row.localidad)) {
+          acc[row.departamento].push(row.localidad);
+        }
+        return acc;
+      }, {});
+
+      // Formato para el frontend
+      return Object.keys(agrupado).map(depto => ({
+        departamento: depto,
+        localidades: agrupado[depto]
+      }));
+    } catch (error) {
+      console.error('Error en getUbicacionesActivas:', error);
+      throw error;
+    }
+  },
+
   getSalonesConFiltros: async (filtros) => {
     let query = `
       SELECT 
@@ -68,7 +103,12 @@ export const salonesService = {
         sf.url as foto_principal_url,
         COALESCE(AVG(r.puntuacion), 0) as calificacion_promedio,
         COUNT(DISTINCT r.id) as total_resenas,
-        array_agg(DISTINCT serv.nombre) FILTER (WHERE serv.nombre IS NOT NULL) as servicios_nombres
+        array_agg(DISTINCT serv.nombre) FILTER (WHERE serv.nombre IS NOT NULL) as servicios_nombres,
+        EXISTS (
+          SELECT 1 FROM turno_descuentos td
+          WHERE td.salon_id = s.id AND td.activo = true
+          AND EXISTS (SELECT 1 FROM unnest(td.fechas) f WHERE f >= CURRENT_DATE)
+        ) as tiene_descuentos
       FROM salones s
       LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
       LEFT JOIN resenas r ON s.id = r.salon_id
@@ -228,7 +268,12 @@ export const salonesService = {
         s.updated_at,
         sf.url as foto_principal_url,
         COALESCE(AVG(r.puntuacion), 0) as calificacion_promedio,
-        COUNT(DISTINCT r.id) as total_resenas
+        COUNT(DISTINCT r.id) as total_resenas,
+        EXISTS (
+          SELECT 1 FROM turno_descuentos td
+          WHERE td.salon_id = s.id AND td.activo = true
+          AND EXISTS (SELECT 1 FROM unnest(td.fechas) f WHERE f >= CURRENT_DATE)
+        ) as tiene_descuentos
       FROM salones s
       LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
       LEFT JOIN resenas r ON s.id = r.salon_id
@@ -382,10 +427,13 @@ export const salonesService = {
         s.created_at,
         s.updated_at,
         sf.url as foto_principal_url,
-        COUNT(DISTINCT r.id) as total_reservas
+        COUNT(DISTINCT r.id) as total_reservas,
+        COALESCE(AVG(res.puntuacion), 0) as calificacion_promedio,
+        COUNT(DISTINCT res.id) as total_resenas
       FROM salones s
       LEFT JOIN salon_fotos sf ON s.id = sf.salon_id AND sf.es_principal = true
       LEFT JOIN reservas r ON s.id = r.salon_id
+      LEFT JOIN resenas res ON s.id = res.salon_id
       WHERE s.usuario_id = $1
       GROUP BY s.id, sf.url
       ORDER BY s.fecha_solicitud DESC
@@ -397,6 +445,8 @@ export const salonesService = {
       const salonesConFotos = result.rows.map(salon => ({
         ...salon,
         total_reservas: parseInt(salon.total_reservas || 0),
+        calificacion_promedio: parseFloat(salon.calificacion_promedio || 0),
+        total_resenas: parseInt(salon.total_resenas || 0),
         fotos: salon.foto_principal_url ? [{
           url: salon.foto_principal_url,
           es_principal: true

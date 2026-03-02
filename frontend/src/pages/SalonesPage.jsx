@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import FiltrosSalones from "../components/FiltrosSalones";
 import OrdenarVista from "../components/OrdenarVista";
 import SalonCard from "../components/SalonCard";
-import MapaSalones from "../components/MapaSalones";
-import { FaMapMarkedAlt, FaSpinner } from "react-icons/fa";
+import { FaMapMarkedAlt, FaSpinner, FaSearch, FaTimes, FaFilter } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSalones } from "../hooks/useSalones";
 
@@ -12,8 +11,9 @@ export default function SalonesPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mapaActivo, setMapaActivo] = useState(false);
-  const [vistaGrid, setVistaGrid] = useState(true); // 🔹 NUEVO: Vista grid/list
-  const [ordenar, setOrdenar] = useState('recientes'); // 🔹 NUEVO: Ordenamiento
+  const [vistaGrid, setVistaGrid] = useState(true);
+  const [ordenar, setOrdenar] = useState('recientes');
+  const [filtrosAbiertosMobile, setFiltrosAbiertosMobile] = useState(false);
 
   // 🔹 Filtros actuales
   const [filtros, setFiltros] = useState({
@@ -31,6 +31,18 @@ export default function SalonesPage() {
 
   // 🔹 Salones del mapa (se actualizan dinámicamente por zona)
   const [salonesDelMapa, setSalonesDelMapa] = useState([]);
+  const [busqueda, setBusqueda] = useState('');
+
+  // Filtrar salones por nombre en tiempo real
+  const salonesFiltrados = useMemo(() => {
+    if (!busqueda.trim()) return salones;
+    const termino = busqueda.toLowerCase().trim();
+    return salones.filter(salon =>
+      salon.nombre?.toLowerCase().includes(termino) ||
+      salon.ubicacion?.toLowerCase().includes(termino) ||
+      salon.localidad?.toLowerCase().includes(termino)
+    );
+  }, [salones, busqueda]);
 
   // 🔹 Función para manejar navegación a detalles desde el mapa
   const handleVerDetalles = (salon) => {
@@ -154,18 +166,30 @@ export default function SalonesPage() {
 
   return (
     <div className="relative min-h-screen bg-gray-50 pt-16 pb-10 px-6 lg:px-20">
-      {/* Botón flotante para abrir el mapa */}
+      {/* Botones Flotantes (Mobile) */}
       {!mapaActivo && (
-        <motion.button
-          initial={{ scale: 0 }}
-          animate={{ scale: [1, 1.1, 1] }}
-          transition={{ duration: 1, repeat: 2 }}
-          onClick={() => setMapaActivo(true)}
-          className="fixed top-24 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-3 rounded-full shadow-lg hover:bg-emerald-700 transition font-medium"
-        >
-          <FaMapMarkedAlt size={18} />
-          <span>Ver en mapa</span>
-        </motion.button>
+        <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 lg:top-24 lg:bottom-auto lg:flex-row">
+          <motion.button
+            initial={{ scale: 0 }}
+            animate={{ scale: [1, 1.1, 1] }}
+            transition={{ duration: 1, repeat: 2 }}
+            onClick={() => setMapaActivo(true)}
+            className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-3 rounded-full shadow-lg hover:bg-emerald-700 transition font-medium"
+          >
+            <FaMapMarkedAlt size={18} />
+            <span className="hidden lg:inline">Ver en mapa</span>
+            <span className="lg:hidden">Mapa</span>
+          </motion.button>
+          <motion.button
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            onClick={() => setFiltrosAbiertosMobile(true)}
+            className="flex lg:hidden items-center gap-2 bg-gray-900 text-white px-4 py-3 rounded-full shadow-lg hover:bg-gray-800 transition font-medium"
+          >
+            <FaFilter size={18} />
+            <span>Filtros</span>
+          </motion.button>
+        </div>
       )}
 
       <AnimatePresence mode="wait">
@@ -178,8 +202,8 @@ export default function SalonesPage() {
             exit={{ opacity: 0 }}
             className="flex flex-col lg:flex-row gap-8"
           >
-            {/* Sidebar de Filtros */}
-            <aside className="w-full lg:w-72">
+            {/* Sidebar de Filtros (Desktop) */}
+            <aside className="hidden lg:block w-72 flex-shrink-0">
               <FiltrosSalones
                 filtros={filtros}
                 setFiltros={setFiltros}
@@ -188,6 +212,55 @@ export default function SalonesPage() {
                 totalResultados={salones.length}
               />
             </aside>
+
+            {/* Modal/Drawer de Filtros (Mobile) */}
+            <AnimatePresence>
+              {filtrosAbiertosMobile && (
+                <>
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setFiltrosAbiertosMobile(false)}
+                    className="fixed inset-0 bg-black/50 z-[60] lg:hidden"
+                  />
+                  <motion.aside
+                    initial={{ x: "-100%" }}
+                    animate={{ x: 0 }}
+                    exit={{ x: "-100%" }}
+                    transition={{ type: "spring", damping: 25, stiffness: 200 }}
+                    className="fixed inset-y-0 left-0 w-[85vw] max-w-[320px] bg-white z-[70] overflow-y-auto lg:hidden shadow-2xl"
+                  >
+                    <div className="p-4 border-b flex justify-between items-center sticky top-0 bg-white z-10">
+                      <h2 className="text-xl font-bold text-gray-800">Filtros</h2>
+                      <button
+                        onClick={() => setFiltrosAbiertosMobile(false)}
+                        className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors"
+                      >
+                        <FaTimes size={20} />
+                      </button>
+                    </div>
+                    {/* Contenedor sin padding extra para que use el del componente original, 
+                        o modificamos FiltrosSalones para que no tenga bg-white y shadow extra si es modal.
+                        Actualmente FiltrosSalones tiene p-6 bg-white rounded-xl shadow-md.
+                        Para limpiar eso le sacamos bg y sombra vía CSS o hacemos wrapper */}
+                    <div className="p-2 pb-24">
+                      <FiltrosSalones
+                        filtros={filtros}
+                        setFiltros={setFiltros}
+                        aplicarFiltros={() => {
+                          aplicarFiltros();
+                          setFiltrosAbiertosMobile(false);
+                        }}
+                        limpiarFiltros={limpiarFiltros}
+                        totalResultados={salones.length}
+                        isMobileModal={true}
+                      />
+                    </div>
+                  </motion.aside>
+                </>
+              )}
+            </AnimatePresence>
 
             {/* Contenido Principal */}
             <main className="flex-1">
@@ -201,30 +274,60 @@ export default function SalonesPage() {
                 </div>
               </div>
 
+              {/* Buscador por nombre */}
+              <div className="relative mb-5">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <FaSearch className="text-gray-400" />
+                </div>
+                <input
+                  type="text"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="Buscar salón por nombre o ubicación..."
+                  className="w-full pl-11 pr-12 py-3 bg-white border border-gray-200 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent shadow-sm transition-all"
+                />
+                {busqueda && (
+                  <button
+                    onClick={() => setBusqueda('')}
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    <FaTimes />
+                  </button>
+                )}
+              </div>
+              {busqueda && (
+                <p className="text-sm text-gray-500 mb-4 -mt-2">
+                  {salonesFiltrados.length} resultado{salonesFiltrados.length !== 1 ? 's' : ''} para "{busqueda}"
+                </p>
+              )}
+
               {/* Ordenar y Vista */}
               <OrdenarVista
                 ordenar={ordenar}
                 setOrdenar={setOrdenar}
                 vistaGrid={vistaGrid}
                 setVistaGrid={setVistaGrid}
-                totalSalones={salones.length}
+                totalSalones={salonesFiltrados.length}
               />
 
               {/* Grid de Salones o Estado Vacío */}
-              {salones.length === 0 ? (
+              {salonesFiltrados.length === 0 ? (
                 <div className="text-center py-16 bg-white rounded-xl shadow-sm">
-                  <div className="text-gray-400 text-7xl mb-4">🏢</div>
+                  <div className="text-gray-400 text-7xl mb-4">{busqueda ? '🔍' : '🏢'}</div>
                   <h3 className="text-2xl font-semibold text-gray-700 mb-2">
-                    No se encontraron salones
+                    {busqueda ? `No se encontró "${busqueda}"` : 'No se encontraron salones'}
                   </h3>
                   <p className="text-gray-500 mb-6">
-                    Prueba ajustando los filtros de búsqueda
+                    {busqueda
+                      ? 'Probá con otro nombre o revisá los filtros'
+                      : 'Prueba ajustando los filtros de búsqueda'
+                    }
                   </p>
                   <button
-                    onClick={limpiarFiltros}
+                    onClick={() => { setBusqueda(''); limpiarFiltros(); }}
                     className="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700 transition font-medium"
                   >
-                    Limpiar filtros
+                    Limpiar búsqueda
                   </button>
                 </div>
               ) : (
@@ -233,7 +336,7 @@ export default function SalonesPage() {
                     ? "grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
                     : "flex flex-col gap-4"
                 }>
-                  {salones.map((salon) => (
+                  {salonesFiltrados.map((salon) => (
                     <SalonCard
                       key={salon.id}
                       salon={salon}

@@ -154,6 +154,13 @@ export default function SalonesCarousel() {
                         }`}
                     />
                   </button>
+
+                  {/* Badge de descuento */}
+                  {salon.tiene_descuentos && (
+                    <span className="absolute bottom-2 left-2 bg-gradient-to-r from-orange-500 to-red-500 text-white text-[11px] font-bold px-2 py-1 rounded-full shadow-lg z-10">
+                      🔥 Descuentos
+                    </span>
+                  )}
                 </div>
 
                 {/* Info */}
@@ -182,23 +189,9 @@ export default function SalonesCarousel() {
                     )}
                   </div>
 
-                  {salon.descuento_activo && salon.descuento_porcentaje > 0 ? (
-                    <div className="mt-3">
-                      <span className="text-gray-400 line-through text-sm mr-2">
-                        ${parseFloat(salon.precio_base).toLocaleString('es-AR')}
-                      </span>
-                      <span className="text-orange-600 font-bold">
-                        ${Math.round(parseFloat(salon.precio_base) - (parseFloat(salon.precio_base) * salon.descuento_porcentaje / 100)).toLocaleString('es-AR')}
-                      </span>
-                      <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-2">
-                        -{salon.descuento_porcentaje}%
-                      </span>
-                    </div>
-                  ) : (
-                    <p className="text-green-600 font-bold mt-3">
-                      ${parseFloat(salon.precio_base).toLocaleString('es-AR')}
-                    </p>
-                  )}
+                  <p className="text-green-600 font-bold mt-3">
+                    ${parseFloat(salon.precio_base).toLocaleString('es-AR')}
+                  </p>
 
                   <button
                     onClick={(e) => {

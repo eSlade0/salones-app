@@ -11,7 +11,8 @@ import {
   updateSalonEtiquetas,
   deleteFotoFromSalon,
   updateFotoPrincipal,
-  updateDescuento
+  updateDescuento,
+  getUbicacionesActivas
 } from '../controllers/salones.controller.js';
 import {
   uploadMultipleSalonPhotos
@@ -31,6 +32,7 @@ const router = express.Router();
 // Rutas públicas
 // IMPORTANTE: Las rutas específicas deben ir ANTES de las rutas con parámetros dinámicos (:id)
 router.get('/by-bounds', getSalonesByBounds); // NUEVA RUTA - ANTES de /:id
+router.get('/ubicaciones-activas', getUbicacionesActivas); // ANTES de /:id
 router.get('/etiquetas', getAllEtiquetas);
 router.get('/', getSalones);
 router.get('/propietario/mis-salones', verifyToken, getSalonesByPropietario); // Rutas protegidas - requieren autenticación

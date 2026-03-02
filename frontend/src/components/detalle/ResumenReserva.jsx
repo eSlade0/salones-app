@@ -1,16 +1,16 @@
-export default function ResumenReserva({ 
-  salon, 
-  fechaEvento, 
-  horario, 
+export default function ResumenReserva({
+  salon,
+  fechaEvento,
+  horario,
   precioTotal,
   serviciosAdicionales,
   availableServices,
   onToggleService,
-  onConfirm, 
-  loading, 
-  error 
+  onConfirm,
+  loading,
+  error
 }) {
-  
+
   const formatearFecha = (fecha) => {
     return new Date(fecha).toLocaleDateString('es-ES', {
       weekday: 'long',
@@ -29,10 +29,14 @@ export default function ResumenReserva({
   };
 
   // Calcular totales
-  const precioBase = horario?.precio || 0;
+  const precioOriginalTurno = horario?.precio ? parseFloat(horario.precio) : 0;
+  const tieneDescuento = horario?.descuento_porcentaje && horario.descuento_porcentaje > 0;
+  const precioBase = tieneDescuento
+    ? parseFloat(horario.precio_con_descuento || (precioOriginalTurno - (precioOriginalTurno * horario.descuento_porcentaje / 100)))
+    : precioOriginalTurno;
   const precioExtension = horario?.precio_extension || 0;
   const totalServicios = (serviciosAdicionales || []).reduce(
-    (sum, s) => sum + parseFloat(s.precio_adicional || 0), 
+    (sum, s) => sum + parseFloat(s.precio_adicional || 0),
     0
   );
 
@@ -100,13 +104,11 @@ export default function ResumenReserva({
             {availableServices.map(servicio => {
               const esSeleccionado = (serviciosAdicionales || []).some(s => s.id === servicio.id);
               return (
-                <label key={servicio.id} className={`flex items-center justify-between cursor-pointer p-3 rounded-lg border transition-all ${
-                  esSeleccionado ? 'bg-emerald-50 border-emerald-500' : 'bg-white border-gray-200 hover:border-emerald-300'
-                }`}>
+                <label key={servicio.id} className={`flex items-center justify-between cursor-pointer p-3 rounded-lg border transition-all ${esSeleccionado ? 'bg-emerald-50 border-emerald-500' : 'bg-white border-gray-200 hover:border-emerald-300'
+                  }`}>
                   <div className="flex items-center space-x-3">
-                    <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
-                      esSeleccionado ? 'bg-emerald-600 border-emerald-600' : 'bg-white border-gray-300'
-                    }`}>
+                    <div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${esSeleccionado ? 'bg-emerald-600 border-emerald-600' : 'bg-white border-gray-300'
+                      }`}>
                       {esSeleccionado && (
                         <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
@@ -134,23 +136,39 @@ export default function ResumenReserva({
           </div>
         </div>
       )}
-      
+
       {/* Resumen de costos */}
       <div className="border rounded-lg p-4">
         <h4 className="font-medium text-gray-800 mb-3">Resumen de costos</h4>
         <div className="space-y-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-gray-600">Precio base del turno</span>
-            <span>${precioBase.toLocaleString('es-AR')}</span>
-          </div>
-          
+          {tieneDescuento ? (
+            <>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Precio del turno</span>
+                <span className="line-through text-gray-400">${precioOriginalTurno.toLocaleString('es-AR')}</span>
+              </div>
+              <div className="flex justify-between text-orange-600">
+                <span className="flex items-center gap-1">
+                  <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">-{horario.descuento_porcentaje}%</span>
+                  Descuento aplicado
+                </span>
+                <span className="font-semibold">${Math.round(precioBase).toLocaleString('es-AR')}</span>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-between">
+              <span className="text-gray-600">Precio base del turno</span>
+              <span>${precioBase.toLocaleString('es-AR')}</span>
+            </div>
+          )}
+
           {horario?.horas_extension > 0 && (
             <div className="flex justify-between text-blue-700">
               <span>Extensión ({horario.horas_extension}h)</span>
               <span>+ ${precioExtension.toLocaleString('es-AR')}</span>
             </div>
           )}
-          
+
           {/* Servicios adicionales */}
           {serviciosAdicionales && serviciosAdicionales.length > 0 && (
             <div className="border-t pt-2 mt-2">
@@ -163,12 +181,19 @@ export default function ResumenReserva({
               ))}
             </div>
           )}
-          
+
           <div className="border-t pt-2 mt-2">
             <div className="flex justify-between font-semibold text-lg">
               <span>Total:</span>
-              <span className="text-emerald-600">${precioTotal?.toLocaleString('es-AR')}</span>
+              <span className={tieneDescuento ? 'text-orange-600' : 'text-emerald-600'}>
+                ${precioTotal?.toLocaleString('es-AR')}
+              </span>
             </div>
+            {tieneDescuento && (
+              <p className="text-xs text-orange-500 text-right mt-1">
+                Ahorrás ${Math.round(precioOriginalTurno - precioBase).toLocaleString('es-AR')} con el descuento
+              </p>
+            )}
           </div>
         </div>
       </div>

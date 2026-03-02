@@ -246,8 +246,8 @@ const OwnerDashboard = ({ user }) => {
                   <div className="text-right">
                     <p className="font-semibold text-gray-900">${reserva.monto}</p>
                     <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${reserva.estado === 'confirmada'
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-yellow-100 text-yellow-800'
+                      ? 'bg-green-100 text-green-800'
+                      : 'bg-yellow-100 text-yellow-800'
                       }`}>
                       {reserva.estado === 'confirmada' ? 'Confirmada' : 'Pendiente'}
                     </span>
@@ -302,9 +302,9 @@ const OwnerDashboard = ({ user }) => {
   };
 
   return (
-    <div className="h-screen bg-gray-50 flex flex-col overflow-hidden pt-16">
-      <div className="flex flex-1 w-full relative overflow-hidden">
-        <aside className="w-64 bg-white border-r border-gray-200 fixed top-16 left-0 bottom-0 z-30 overflow-y-auto shadow-sm">
+    <div className="min-h-screen bg-gray-50 flex flex-col pt-16">
+      <div className="flex flex-1 w-full relative">
+        <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-gray-200 fixed top-16 left-0 bottom-0 z-30 overflow-y-auto shadow-sm">
           {/* Cabecera del Sidebar */}
           <div className="px-6 py-5 border-b border-gray-100">
             <div className="flex items-center space-x-3">
@@ -333,8 +333,8 @@ const OwnerDashboard = ({ user }) => {
             </div>
           </div>
 
-          {/* Navegación */}
-          <nav className="p-4 space-y-1">
+          {/* Navegación Desktop */}
+          <nav className="p-4 space-y-1 flex-1">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -342,11 +342,10 @@ const OwnerDashboard = ({ user }) => {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                    isActive
+                  className={`w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${isActive
                       ? 'bg-emerald-50 text-emerald-700 shadow-sm'
                       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  }`}
+                    }`}
                 >
                   <Icon className={`w-5 h-5 ${isActive ? 'text-emerald-600' : 'text-gray-400'}`} />
                   <span>{item.label}</span>
@@ -360,11 +359,42 @@ const OwnerDashboard = ({ user }) => {
             })}
           </nav>
         </aside>
- 
-        {/* Contenido principal con margen del sidebar */}
-        <main className="flex-1 ml-64 overflow-y-auto bg-gray-50">
-          <div className="p-8 pb-10">
-            <div className="animate-in fade-in duration-500">
+
+        {/* Contenido principal */}
+        <main className="flex-1 lg:ml-64 overflow-y-auto bg-gray-50 min-h-[calc(100vh-4rem)] flex flex-col w-full overflow-x-hidden">
+
+          {/* Navegación Mobile: Scroll Horizontal */}
+          <div className="lg:hidden w-full overflow-hidden bg-white shadow-sm border-b border-gray-200 sticky top-0 z-20">
+            <div className="overflow-x-auto hide-scrollbar scroll-smooth flex w-full">
+              <div className="flex px-2 w-max min-w-full">
+                {menuItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveTab(item.id)}
+                      className={`flex flex-col items-center justify-center px-4 py-3 min-w-[80px] text-sm font-medium transition-colors whitespace-nowrap border-b-2 relative ${isActive
+                          ? "border-emerald-500 text-emerald-600 bg-emerald-50"
+                          : "border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                        }`}
+                    >
+                      <Icon className={`w-5 h-5 mb-1 ${isActive ? "text-emerald-600" : "text-gray-400"}`} />
+                      {item.label}
+                      {item.id === 'mensajes' && (
+                        <span className="absolute top-2 right-2 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-bold">
+                          2
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-6 lg:p-8 pb-10 w-full overflow-x-auto">
+            <div className="animate-in fade-in duration-500 w-full">
               {renderContent()}
             </div>
             {/* Espaciador final para que no quede pegado abajo */}

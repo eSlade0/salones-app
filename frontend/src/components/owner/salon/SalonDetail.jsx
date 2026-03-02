@@ -15,8 +15,7 @@ const SalonDetail = ({
   onBack,
   onPhotoUpload,
   onDeletePhoto,
-  onSetMainPhoto,
-  onUpdateDescuento
+  onSetMainPhoto
 }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showDescuentoModal, setShowDescuentoModal] = useState(false);
@@ -63,8 +62,8 @@ const SalonDetail = ({
           <button
             onClick={() => setShowDescuentoModal(true)}
             className={`inline-flex items-center space-x-2 px-4 py-2 border rounded-lg transition-colors ${salon.descuento_activo
-                ? 'text-orange-600 border-orange-500 bg-orange-50 hover:bg-orange-100'
-                : 'text-orange-600 border-orange-400 hover:bg-orange-50'
+              ? 'text-orange-600 border-orange-500 bg-orange-50 hover:bg-orange-100'
+              : 'text-orange-600 border-orange-400 hover:bg-orange-50'
               }`}
           >
             <Percent className="w-4 h-4" />
@@ -218,7 +217,6 @@ const SalonDetail = ({
         isOpen={showDescuentoModal}
         onClose={() => setShowDescuentoModal(false)}
         salon={salon}
-        onSave={onUpdateDescuento}
       />
     </div>
   );
@@ -394,37 +392,14 @@ const EtiquetasCard = ({ etiquetas }) => (
 
 // Componente de precio
 const PrecioCard = ({ precio, modo, salon }) => {
-  const tieneDescuento = salon?.descuento_activo && salon?.descuento_porcentaje > 0;
-  const precioConDescuento = tieneDescuento
-    ? precio - (precio * salon.descuento_porcentaje / 100)
-    : precio;
-
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
       <div className="mb-4">
         <span className="text-sm text-gray-500 uppercase tracking-widest font-semibold">Precio Base</span>
-        {tieneDescuento ? (
-          <>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-lg text-gray-400 line-through">${precio}</span>
-              <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">-{salon.descuento_porcentaje}%</span>
-            </div>
-            <div className="flex items-baseline mt-1">
-              <span className="text-4xl font-bold text-orange-600">
-                ${precioConDescuento.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
-              </span>
-              <span className="ml-2 text-gray-500">/ evento</span>
-            </div>
-            {salon.descuento_motivo && (
-              <p className="text-xs text-orange-500 mt-1 font-medium">{salon.descuento_motivo}</p>
-            )}
-          </>
-        ) : (
-          <div className="flex items-baseline mt-1">
-            <span className="text-4xl font-bold text-emerald-600">${precio}</span>
-            <span className="ml-2 text-gray-500">/ evento</span>
-          </div>
-        )}
+        <div className="flex items-baseline mt-1">
+          <span className="text-4xl font-bold text-emerald-600">${precio}</span>
+          <span className="ml-2 text-gray-500">/ evento</span>
+        </div>
       </div>
 
       <div className={`p-3 rounded-lg border flex items-center gap-3 ${modo === 'automatico'

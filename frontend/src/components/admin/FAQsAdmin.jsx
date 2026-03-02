@@ -290,104 +290,106 @@ const FAQsAdmin = () => {
                         </div>
                     ) : (
                         <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
-                                    <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Orden
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Pregunta
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Categoría
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Estado
-                                        </th>
-                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Acciones
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
-                                    {faqs.map((faq, index) => (
-                                        <tr key={faq.id} className="hover:bg-gray-50">
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center space-x-1">
-                                                    <button
-                                                        onClick={() => subirOrden(faq, index)}
-                                                        disabled={index === 0}
-                                                        className="p-1 text-gray-400 hover:text-emerald-600 disabled:opacity-30 disabled:cursor-not-allowed"
-                                                    >
-                                                        <ArrowUp className="w-4 h-4" />
-                                                    </button>
-                                                    <span className="text-sm text-gray-900 font-medium">{faq.orden}</span>
-                                                    <button
-                                                        onClick={() => bajarOrden(faq, index)}
-                                                        disabled={index === faqs.length - 1}
-                                                        className="p-1 text-gray-400 hover:text-emerald-600 disabled:opacity-30 disabled:cursor-not-allowed"
-                                                    >
-                                                        <ArrowDown className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <div className="text-sm font-medium text-gray-900">{faq.titulo}</div>
-                                                {faq.contenido && (
-                                                    <div className="text-sm text-gray-500 truncate max-w-md">
-                                                        {faq.contenido}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getCategoriaColor(faq.categoria)}`}>
-                                                    {categorias.find(c => c.value === faq.categoria)?.label}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <button
-                                                    onClick={() => toggleActiva(faq.id)}
-                                                    className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${faq.activa
-                                                        ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                                        }`}
-                                                >
-                                                    {faq.activa ? (
-                                                        <>
-                                                            <Eye className="w-3 h-3 mr-1" />
-                                                            Activa
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <EyeOff className="w-3 h-3 mr-1" />
-                                                            Inactiva
-                                                        </>
-                                                    )}
-                                                </button>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                <div className="flex items-center justify-end space-x-2">
-                                                    <button
-                                                        onClick={() => editarFaq(faq)}
-                                                        className="text-blue-600 hover:text-blue-800 p-1"
-                                                        title="Editar"
-                                                    >
-                                                        <Edit2 className="w-4 h-4" />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => setFaqEliminar(faq)}
-                                                        className="text-red-600 hover:text-red-800 p-1"
-                                                        title="Eliminar"
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full divide-y divide-gray-200">
+                                    <thead className="bg-gray-50">
+                                        <tr>
+                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Orden
+                                            </th>
+                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Pregunta
+                                            </th>
+                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Categoría
+                                            </th>
+                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Estado
+                                            </th>
+                                            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Acciones
+                                            </th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody className="bg-white divide-y divide-gray-200">
+                                        {faqs.map((faq, index) => (
+                                            <tr key={faq.id} className="hover:bg-gray-50">
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="flex items-center space-x-1">
+                                                        <button
+                                                            onClick={() => subirOrden(faq, index)}
+                                                            disabled={index === 0}
+                                                            className="p-1 text-gray-400 hover:text-emerald-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                        >
+                                                            <ArrowUp className="w-4 h-4" />
+                                                        </button>
+                                                        <span className="text-sm text-gray-900 font-medium">{faq.orden}</span>
+                                                        <button
+                                                            onClick={() => bajarOrden(faq, index)}
+                                                            disabled={index === faqs.length - 1}
+                                                            className="p-1 text-gray-400 hover:text-emerald-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                                                        >
+                                                            <ArrowDown className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <div className="text-sm font-medium text-gray-900">{faq.titulo}</div>
+                                                    {faq.contenido && (
+                                                        <div className="text-sm text-gray-500 truncate max-w-md">
+                                                            {faq.contenido}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getCategoriaColor(faq.categoria)}`}>
+                                                        {categorias.find(c => c.value === faq.categoria)?.label}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <button
+                                                        onClick={() => toggleActiva(faq.id)}
+                                                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${faq.activa
+                                                            ? 'bg-green-100 text-green-700 hover:bg-green-200'
+                                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                                            }`}
+                                                    >
+                                                        {faq.activa ? (
+                                                            <>
+                                                                <Eye className="w-3 h-3 mr-1" />
+                                                                Activa
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <EyeOff className="w-3 h-3 mr-1" />
+                                                                Inactiva
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                                    <div className="flex items-center justify-end space-x-2">
+                                                        <button
+                                                            onClick={() => editarFaq(faq)}
+                                                            className="text-blue-600 hover:text-blue-800 p-1"
+                                                            title="Editar"
+                                                        >
+                                                            <Edit2 className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => setFaqEliminar(faq)}
+                                                            className="text-red-600 hover:text-red-800 p-1"
+                                                            title="Eliminar"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
 
                             {faqs.length === 0 && (
                                 <div className="text-center py-12">
