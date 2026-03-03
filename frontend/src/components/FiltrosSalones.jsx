@@ -200,7 +200,7 @@ const FiltrosSalones = ({ filtros, setFiltros, aplicarFiltros, limpiarFiltros, t
           step="10000"
           value={filtros.precioMax}
           onChange={(e) => setFiltros({ ...filtros, precioMax: Number(e.target.value) })}
-          className="w-full mb-2 accent-emerald-600 h-2 rounded-lg appearance-none cursor-pointer"
+          className="w-full mb-2 bg-gray-200 accent-emerald-600 h-2 rounded-lg appearance-none cursor-pointer"
         />
         <div className="flex justify-between items-center text-xs text-gray-600">
           <span>$50.000</span>

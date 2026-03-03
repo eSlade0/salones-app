@@ -104,14 +104,15 @@ export default function SalonesPage() {
     const localidad = params.get('localidad') || params.get('ubicacion');
     const invitados = params.get('invitados');
     // Para filtros futuros si se usa share URL
-    const precioMax = params.get('precioMax');
+    const precioMaxUrl = params.get('precioMax');
+    const capacidadUrl = params.get('capacidad');
 
     // Si hay params, usarlos
-    if (fecha || departamento || localidad || invitados || precioMax) {
-      let capacidadFiltro = "";
+    if (fecha || departamento || localidad || invitados || capacidadUrl || precioMaxUrl) {
+      let capacidadFiltro = capacidadUrl || "";
 
       // Mapear invitados a rango de capacidad
-      if (invitados) {
+      if (invitados && !capacidadFiltro) {
         const inv = parseInt(invitados);
         if (inv <= 50) capacidadFiltro = "Hasta 50 personas";
         else if (inv <= 100) capacidadFiltro = "50 - 100 personas";
@@ -125,6 +126,7 @@ export default function SalonesPage() {
         departamento: departamento || "",
         localidad: localidad || "Todas las localidades",
         capacidad: capacidadFiltro,
+        ...(precioMaxUrl && { precioMax: parseInt(precioMaxUrl) })
       };
 
       setFiltros(nuevosFiltros);
