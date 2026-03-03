@@ -156,13 +156,22 @@ export const reservasService = {
       s.provincia as salon_provincia,
       s.localidad as salon_localidad,
       s.departamento as salon_departamento,
-      u.nombre || ' ' || u.apellido as cliente_nombre,
-      u.email as cliente_email,  -- ✅ Ya está bien
-      u.telefono as cliente_telefono,
+      CASE 
+        WHEN r.tipo_cliente = 'usuario_registrado' THEN u.nombre || ' ' || u.apellido
+        ELSE r.cliente_nombre_manual
+      END as cliente_nombre,
+      CASE 
+        WHEN r.tipo_cliente = 'usuario_registrado' THEN u.email
+        ELSE r.cliente_email_manual
+      END as cliente_email,
+      CASE 
+        WHEN r.tipo_cliente = 'usuario_registrado' THEN u.telefono
+        ELSE r.cliente_telefono_manual
+      END as cliente_telefono,
       t.nombre as turno_nombre
     FROM reservas r
     INNER JOIN salones s ON r.salon_id = s.id
-    INNER JOIN usuarios u ON r.usuario_id = u.usuario_id
+    LEFT JOIN usuarios u ON r.usuario_id = u.usuario_id
     LEFT JOIN turnos_salon t ON r.turno_id = t.id
     WHERE r.id = $1
   `;

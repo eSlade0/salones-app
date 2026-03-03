@@ -32,6 +32,7 @@ const OwnerDashboard = ({ user }) => {
   const [loading, setLoading] = useState(true);
   const [salones, setSalones] = useState([]);
   const [salonSeleccionado, setSalonSeleccionado] = useState(''); // '' para todos, ID para específico
+  const [mensajesSinLeer, setMensajesSinLeer] = useState(0);
 
   // Cargar salones del propietario
   useEffect(() => {
@@ -65,9 +66,43 @@ const OwnerDashboard = ({ user }) => {
       }
     };
 
+    const fetchMensajesNoLeidos = async () => {
+        try {
+            // Re-use API logic from the Mensajes component but lightweight
+            const authStr = localStorage.getItem('user');
+            if(authStr) {
+                const asUser = JSON.parse(authStr);
+                const esPropietario = asUser && (asUser.rol === 'propietario' || asUser.rol === 2);
+                if(esPropietario){
+                    const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000/api'}/mensajes/propietario/conversaciones`, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        }
+                    });
+                    
+                    if(response.ok){
+                        const data = await response.json();
+                        // Sum up unread conversations
+                        const totalSinLeer = data.reduce((acc, curr) => acc + (parseInt(curr.no_leidos) || 0), 0);
+                        setMensajesSinLeer(totalSinLeer);
+                    }
+                }
+            }
+        } catch(err){
+            console.error('Error al calcular mensajes sin leer base:', err);
+        }
+    };
+
     if (activeTab === 'dashboard') {
       fetchStats();
     }
+    fetchMensajesNoLeidos();
+    
+    // Refresh indicator unread messages count periodically
+    const inId = setInterval(fetchMensajesNoLeidos, 30000);
+    return () => clearInterval(inId);
   }, [activeTab, salonSeleccionado]);
 
   if (loading && activeTab === 'dashboard') {
@@ -349,9 +384,9 @@ const OwnerDashboard = ({ user }) => {
                 >
                   <Icon className={`w-5 h-5 ${isActive ? 'text-emerald-600' : 'text-gray-400'}`} />
                   <span>{item.label}</span>
-                  {item.id === 'mensajes' && (
-                    <span className="ml-auto bg-red-500 text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">
-                      2
+                  {item.id === 'mensajes' && mensajesSinLeer > 0 && (
+                    <span className="ml-auto bg-red-500 text-white text-[10px] rounded-full px-2 h-5 flex items-center justify-center font-bold">
+                      {mensajesSinLeer > 99 ? '+99' : mensajesSinLeer}
                     </span>
                   )}
                 </button>
@@ -381,9 +416,9 @@ const OwnerDashboard = ({ user }) => {
                     >
                       <Icon className={`w-5 h-5 mb-1 ${isActive ? "text-emerald-600" : "text-gray-400"}`} />
                       {item.label}
-                      {item.id === 'mensajes' && (
-                        <span className="absolute top-2 right-2 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-bold">
-                          2
+                      {item.id === 'mensajes' && mensajesSinLeer > 0 && (
+                        <span className="absolute top-2 right-2 px-1.5 min-w-[16px] bg-red-500 text-white text-[10px] rounded-full h-4 flex items-center justify-center font-bold">
+                          {mensajesSinLeer > 99 ? '+99' : mensajesSinLeer}
                         </span>
                       )}
                     </button>

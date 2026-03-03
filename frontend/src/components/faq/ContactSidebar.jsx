@@ -42,7 +42,15 @@ export default function ContactSidebar() {
             </div>
             <div>
               <div className="font-medium text-gray-900">Email</div>
-              <div className="text-gray-600">soporte@eventum.com</div>
+              <a 
+                href="https://mail.google.com/mail/?view=cm&fs=1&to=soporte@eventum.com" 
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gray-600 hover:text-emerald-500 transition-colors"
+                title="Abrir en Gmail"
+              >
+                soporte@eventum.com
+              </a>
             </div>
           </div>
         </div>

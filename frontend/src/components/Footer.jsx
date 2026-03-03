@@ -83,25 +83,7 @@ function Footer() {
               </li>
               <li>
                 <Link 
-                  to="/como-funciona" 
-                  className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
-                >
-                  <i className="fas fa-info-circle mr-2 group-hover:text-emerald-400"></i>
-                  Cómo Funciona
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/categorias" 
-                  className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
-                >
-                  <i className="fas fa-tags mr-2 group-hover:text-emerald-400"></i>
-                  Categorías
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/reservas" 
+                  to="/perfil" 
                   className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
                 >
                   <i className="fas fa-calendar-check mr-2 group-hover:text-emerald-400"></i>
@@ -110,7 +92,7 @@ function Footer() {
               </li>
               <li>
                 <Link 
-                  to="/favoritos" 
+                  to="/perfil" 
                   className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
                 >
                   <i className="fas fa-heart mr-2 group-hover:text-emerald-400"></i>
@@ -126,7 +108,7 @@ function Footer() {
             <ul className="space-y-3">
               <li>
                 <Link 
-                  to="/publicar-salon" 
+                  to="/perfil" 
                   className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
                 >
                   <i className="fas fa-plus-circle mr-2 group-hover:text-emerald-400"></i>
@@ -135,38 +117,11 @@ function Footer() {
               </li>
               <li>
                 <Link 
-                  to="/dashboard" 
+                  to="/perfil" 
                   className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
                 >
                   <i className="fas fa-chart-line mr-2 group-hover:text-emerald-400"></i>
                   Panel de Control
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/comisiones" 
-                  className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
-                >
-                  <i className="fas fa-percentage mr-2 group-hover:text-emerald-400"></i>
-                  Comisiones
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/recursos" 
-                  className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
-                >
-                  <i className="fas fa-book mr-2 group-hover:text-emerald-400"></i>
-                  Recursos
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/consejos" 
-                  className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
-                >
-                  <i className="fas fa-lightbulb mr-2 group-hover:text-emerald-400"></i>
-                  Consejos
                 </Link>
               </li>
             </ul>
@@ -178,16 +133,7 @@ function Footer() {
             <ul className="space-y-3 mb-6">
               <li>
                 <Link 
-                  to="/ayuda" 
-                  className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
-                >
-                  <i className="fas fa-question-circle mr-2 group-hover:text-emerald-400"></i>
-                  Centro de Ayuda
-                </Link>
-              </li>
-              <li>
-                <Link 
-                  to="/faq" 
+                  to="/como-funciona" 
                   className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
                 >
                   <i className="fas fa-comments mr-2 group-hover:text-emerald-400"></i>
@@ -195,13 +141,15 @@ function Footer() {
                 </Link>
               </li>
               <li>
-                <Link 
-                  to="/contacto" 
+                <a 
+                  href="https://mail.google.com/mail/?view=cm&fs=1&to=soporte@eventum.com" 
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-400 hover:text-emerald-400 transition-colors duration-200 flex items-center group"
                 >
                   <i className="fas fa-envelope mr-2 group-hover:text-emerald-400"></i>
                   Contáctanos
-                </Link>
+                </a>
               </li>
             </ul>
 
@@ -213,7 +161,7 @@ function Footer() {
               </div>
               <div className="flex items-center text-gray-400">
                 <i className="fas fa-envelope mr-3 text-emerald-400"></i>
-                <span className="text-sm">eventum@gmail.com</span>
+                <span className="text-sm">soporte@eventum.com</span>
               </div>
               <div className="flex items-start text-gray-400">
                 <i className="fas fa-map-marker-alt mr-3 text-emerald-400 mt-1"></i>
@@ -224,27 +172,6 @@ function Footer() {
         </div>
       </div>
 
-      {/* Newsletter Section */}
-      <div className="border-t border-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex flex-col lg:flex-row items-center justify-between">
-            
-            <div className="flex w-full lg:w-auto">
-              <div className="flex rounded-lg overflow-hidden bg-gray-800 border border-gray-700">
-                <input
-                  type="email"
-                  placeholder="Tu email aquí..."
-                  className="px-4 py-3 bg-transparent text-white placeholder-gray-400 focus:outline-none w-64"
-                />
-                <button className="bg-emerald-600 text-white px-6 py-3 hover:bg-emerald-700 transition-colors duration-200 font-medium">
-                  <i className="fas fa-paper-plane mr-2"></i>
-                  Suscribirse
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Bottom Footer */}
       <div className="border-t border-gray-800">

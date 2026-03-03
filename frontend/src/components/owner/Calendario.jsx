@@ -6,6 +6,7 @@ import { reservasApi } from '../../api/reservasApi';
 import { turnosApi } from '../../api/turnosApi';
 import { salonesApi } from '../../api/salonesApi';
 import { usuariosApi } from '../../api/usuariosApi';
+import Swal from 'sweetalert2';
 
 const Calendario = ({ user }) => {
   const [fechaActual, setFechaActual] = useState(new Date());
@@ -235,7 +236,7 @@ const Calendario = ({ user }) => {
   const abrirModalBloquear = (fecha, e) => {
     e.stopPropagation();
     if (!salonSeleccionado) {
-      alert('Por favor selecciona un salón primero');
+      Swal.fire({ icon: 'warning', title: 'Atención', text: 'Por favor selecciona un salón primero' });
       return;
     }
 
@@ -253,7 +254,7 @@ const Calendario = ({ user }) => {
   // Abrir modal para crear reserva
   const abrirModalCrearReserva = (fecha) => {
     if (!salonSeleccionado) {
-      alert('Por favor selecciona un salón primero');
+      Swal.fire({ icon: 'warning', title: 'Atención', text: 'Por favor selecciona un salón primero' });
       return;
     }
 
@@ -299,7 +300,7 @@ const Calendario = ({ user }) => {
       setMotivoBloqueo('');
     } catch (error) {
       console.error('Error al bloquear el día:', error);
-      alert('Error al bloquear el día: ' + error.message);
+      Swal.fire({ icon: 'error', title: 'Error', text: 'Error al bloquear el día: ' + error.message });
     }
   };
 
@@ -310,7 +311,7 @@ const Calendario = ({ user }) => {
       setDiasBloqueados(prev => prev.filter(dia => dia.id !== diaBloqueadoId));
     } catch (error) {
       console.error('Error al desbloquear el día:', error);
-      alert('Error al desbloquear el día: ' + error.message);
+      Swal.fire({ icon: 'error', title: 'Error', text: 'Error al desbloquear el día: ' + error.message });
     }
   };
 
@@ -347,22 +348,22 @@ const Calendario = ({ user }) => {
     // Validaciones según tipo_cliente
     if (tipoCliente === 'cliente_externo') {
       if (!nuevaReserva.cliente_nombre.trim()) {
-        alert('Por favor ingresa el nombre del cliente');
+        Swal.fire({ icon: 'warning', title: 'Faltan datos', text: 'Por favor ingresa el nombre del cliente' });
         return;
       }
     } else if (tipoCliente === 'usuario_registrado') {
       if (!usuarioSeleccionado) {
-        alert('Por favor selecciona un usuario registrado');
+        Swal.fire({ icon: 'warning', title: 'Selección requerida', text: 'Por favor selecciona un usuario registrado de la lista' });
         return;
       }
     }
 
     if (!nuevaReserva.hora_inicio || !nuevaReserva.hora_fin) {
-      alert('Por favor selecciona el horario');
+      Swal.fire({ icon: 'warning', title: 'Horario requerido', text: 'Por favor selecciona el horario de inicio y fin' });
       return;
     }
     if (!nuevaReserva.precio_total || parseFloat(nuevaReserva.precio_total) <= 0) {
-      alert('Por favor ingresa un precio válido');
+      Swal.fire({ icon: 'warning', title: 'Precio inválido', text: 'Por favor ingresa un precio válido mayor a 0' });
       return;
     }
 
@@ -415,10 +416,21 @@ const Calendario = ({ user }) => {
       const clienteNombre = tipoCliente === 'usuario_registrado'
         ? usuarioSeleccionado.nombre
         : nuevaReserva.cliente_nombre;
-      alert(`Reserva creada exitosamente para ${clienteNombre}`);
+      
+      Swal.fire({
+        icon: 'success',
+        title: '¡Reserva Creada!',
+        text: `Reserva creada exitosamente para ${clienteNombre}`,
+        timer: 3000,
+        showConfirmButton: false
+      });
     } catch (error) {
       console.error('Error al crear la reserva:', error);
-      alert('Error al crear la reserva: ' + (error.response?.data?.message || error.message));
+      Swal.fire({
+        icon: 'error',
+        title: 'Error de creación',
+        text: 'Error al crear la reserva: ' + (error.response?.data?.message || error.message)
+      });
     } finally {
       setLoadingCrearReserva(false);
     }

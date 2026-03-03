@@ -721,6 +721,38 @@ export const createReservaManual = async (req, res) => {
       ? reservaCompleta.rows[0].cliente_nombre
       : cliente_nombre;
 
+    // Obtener el email del cliente a notificar
+    const emailToUse = tipo_cliente === 'usuario_registrado'
+      ? reservaCompleta.rows[0].cliente_email
+      : cliente_email;
+
+    if (emailToUse) {
+      try {
+        console.log(`⏳ Preparando email de confirmación para ${emailToUse}...`);
+
+        // Obtener datos completos de la reserva para el PDF
+        const datosCompletos = await reservasService.getDatosCompletosReserva(result.rows[0].id);
+
+        if (datosCompletos) {
+          // Importar servicios dinámicamente para generar PDF y enviar el email de comprobante
+          const { generarComprobantePDF } = await import('../services/pdf.service.js');
+          const { enviarEmailComprobanteReserva } = await import('../services/email.service.js');
+
+          // Generar el PDF
+          console.log('📄 Generando comprobante PDF para reserva manual...');
+          const pdfBuffer = await generarComprobantePDF(datosCompletos);
+
+          // Enviar email con el PDF adjunto (El template dice "Reserva Confirmada")
+          console.log('📧 Enviando email con comprobante...');
+          await enviarEmailComprobanteReserva(datosCompletos, pdfBuffer);
+
+          console.log('✅ Comprobante generado y enviado exitosamente al cliente: ' + emailToUse);
+        }
+      } catch (emailError) {
+        console.error('⚠️ Error al generar/enviar comprobante PDF de reserva manual:', emailError);
+      }
+    }
+
     console.log(`✅ Reserva manual creada: ID ${result.rows[0].id} para ${nombreCliente} (${tipo_cliente})`);
 
   } catch (error) {
