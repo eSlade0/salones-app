@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Calendar, Clock, MapPin, DollarSign, FileText, Download, Mail, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ResenaModal from './ResenaModal';
+import { useToast } from '../../hooks/useToast';
+import Toast from '../Toast';
 // CheckoutMP removido - usando página de pago ficticio
 import { useResenaForm, usePuedeResenar, useResenaUsuario } from '../../hooks/useResenas';
 import { reservasApi } from '../../api/reservasApi';
@@ -11,6 +13,7 @@ const ReservationCard = ({ reserva }) => {
   const navigate = useNavigate();
   const { openChat } = useChat();
   const [showResenaModal, setShowResenaModal] = useState(false);
+  const { toast, showToast, hideToast } = useToast();
 
   // 🆕 Estados para comprobante
   const [descargando, setDescargando] = useState(false);
@@ -113,9 +116,9 @@ const ReservationCard = ({ reserva }) => {
       }
       setShowResenaModal(false);
       refetchResena();
-      alert(resenaExistente ? 'Reseña actualizada exitosamente' : 'Reseña publicada exitosamente');
+      showToast(resenaExistente ? 'Reseña actualizada exitosamente' : 'Reseña publicada exitosamente', 'success');
     } catch (error) {
-      alert(error.message);
+      showToast(error.message || 'Error al guardar la reseña', 'error');
     }
   };
 
@@ -472,6 +475,7 @@ const ReservationCard = ({ reserva }) => {
       />
 
       {/* Modal de pago removido - ahora usa página de pago ficticio */}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
     </>
   );
 };

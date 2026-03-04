@@ -3,6 +3,8 @@ import { FaStar, FaUser, FaFlag } from 'react-icons/fa';
 import { useResenasSalon, useEstadisticasResenas } from '../../hooks/useResenas';
 import ReportModal from '../ReportModal';
 import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../hooks/useToast';
+import Toast from '../Toast';
 
 export default function Resenas({ salonId }) {
   const { resenas, loading, error } = useResenasSalon(salonId);
@@ -10,6 +12,7 @@ export default function Resenas({ salonId }) {
   const [reporteModalOpen, setReporteModalOpen] = useState(false);
   const [reporteSeleccionado, setReporteSeleccionado] = useState(null);
   const { user } = useAuth();
+  const { toast, showToast, hideToast } = useToast();
 
   // Renderizar estrellas
   const renderEstrellas = (puntuacion, size = 'text-base') => {
@@ -180,11 +183,13 @@ export default function Resenas({ salonId }) {
             setReporteModalOpen(false);
             setReporteSeleccionado(null);
           }}
+          onSuccess={(msg) => showToast(msg, 'success')}
           resenaId={reporteSeleccionado.id}
           reportadoId={reporteSeleccionado.usuario_id}
           tipoReporteGlobal="resena"
         />
       )}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
     </section>
   );
 }

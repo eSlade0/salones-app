@@ -17,13 +17,13 @@ export const getTurnosBySalon = async (req, res) => {
 export const getTurnosDisponiblesPorFecha = async (req, res) => {
   try {
     const { salonId, fecha } = req.params;
-    
+
     // Validar fecha
     const fechaObj = new Date(fecha);
     if (isNaN(fechaObj.getTime())) {
       return res.status(400).json({ error: 'Fecha inválida' });
     }
-    
+
     const turnos = await turnosService.getTurnosDisponiblesPorFecha(salonId, fecha);
     res.json(turnos);
   } catch (error) {
@@ -51,15 +51,15 @@ export const createTurno = async (req, res) => {
     // Validaciones
     const { nombre, hora_inicio, hora_fin, precio } = req.body;
     if (!nombre || !hora_inicio || !hora_fin || !precio) {
-      return res.status(400).json({ 
-        error: 'Los campos nombre, hora_inicio, hora_fin y precio son obligatorios' 
+      return res.status(400).json({
+        error: 'Los campos nombre, hora_inicio, hora_fin y precio son obligatorios'
       });
     }
 
-    // Validar que hora_fin sea mayor que hora_inicio
-    if (hora_inicio >= hora_fin) {
-      return res.status(400).json({ 
-        error: 'La hora de fin debe ser posterior a la hora de inicio' 
+    // Validar que la hora de inicio y fin no sean exactamente iguales (evitar turnos de 0 mins)
+    if (hora_inicio === hora_fin) {
+      return res.status(400).json({
+        error: 'La hora de inicio y fin no pueden ser iguales'
       });
     }
 
@@ -104,9 +104,9 @@ export const updateTurno = async (req, res) => {
 
     // Validar horarios si se están actualizando
     if (req.body.hora_inicio && req.body.hora_fin) {
-      if (req.body.hora_inicio >= req.body.hora_fin) {
-        return res.status(400).json({ 
-          error: 'La hora de fin debe ser posterior a la hora de inicio' 
+      if (req.body.hora_inicio === req.body.hora_fin) {
+        return res.status(400).json({
+          error: 'La hora de inicio y fin no pueden ser iguales'
         });
       }
     }

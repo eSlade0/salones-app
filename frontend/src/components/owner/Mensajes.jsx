@@ -1053,6 +1053,7 @@ const Mensajes = ({ user: propUser }) => {
           reportadoId={chatSeleccionado.cliente_id}
           mensajes={chatSeleccionado.mensajes} // Pasar mensajes para selección
           tipoUsuario="cliente"
+          onSuccess={(msg) => showToast(msg, 'success')}
         />
       )}
     </div>

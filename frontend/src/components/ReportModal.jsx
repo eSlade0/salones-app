@@ -3,7 +3,7 @@ import { X, AlertTriangle, Send, MessageSquare, CheckCircle } from 'lucide-react
 import { reportesApi } from '../api/reportesApi';
 import { useToast } from '../hooks/useToast';
 
-const ReportModal = ({ isOpen, onClose, conversacionId, resenaId, reportadoId, tipoUsuario, mensajes = [], tipoReporteGlobal = 'mensaje' }) => {
+const ReportModal = ({ isOpen, onClose, conversacionId, resenaId, reportadoId, tipoUsuario, mensajes = [], tipoReporteGlobal = 'mensaje', onSuccess }) => {
   const [motivo, setMotivo] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [tipoReporte, setTipoReporte] = useState(tipoReporteGlobal === 'resena' ? 'resena' : 'conversacion'); // 'conversacion' | 'mensajes' | 'resena'
@@ -69,7 +69,11 @@ const ReportModal = ({ isOpen, onClose, conversacionId, resenaId, reportadoId, t
         tipo_reporte: tipoReporteGlobal
       });
       
-      alert('¡Reporte enviado correctamente! Nuestro equipo lo revisará a la brevedad.');
+      if (onSuccess) {
+        onSuccess('¡Reporte enviado correctamente! Nuestro equipo lo revisará a la brevedad.');
+      } else {
+        showToast('¡Reporte enviado correctamente! Nuestro equipo lo revisará a la brevedad.', 'success');
+      }
       onClose();
       setMotivo('');
       setDescripcion('');

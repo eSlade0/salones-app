@@ -62,8 +62,8 @@ export default function TurnoFormModal({ salonId, turno = null, onClose }) {
     setSubmitting(true);
 
     try {
-      if (formData.hora_inicio >= formData.hora_fin) {
-        setError('La hora de fin debe ser posterior a la hora de inicio');
+      if (formData.hora_inicio === formData.hora_fin) {
+        setError('La hora de inicio y fin no pueden ser iguales');
         setSubmitting(false);
         return;
       }

@@ -4,9 +4,12 @@ import { mensajesApi } from '../api/mensajesApi';
 import { useAuth } from '../contexts/AuthContext';
 import { useChat } from '../contexts/ChatContext';
 import ReportModal from './ReportModal';
+import { useToast } from '../hooks/useToast';
+import Toast from './Toast';
 
 const ChatBubble = () => {
   const { user } = useAuth();
+  const { toast, showToast, hideToast } = useToast();
   const { chatState, resetChatState } = useChat();
   const [isOpen, setIsOpen] = useState(false);
   const [conversaciones, setConversaciones] = useState([]);
@@ -474,8 +477,10 @@ const ChatBubble = () => {
           reportadoId={chatSeleccionado.propietario_id} // Necesitamos asegurar que este dato esté disponible
           mensajes={mensajes} // Pasar mensajes para selección
           tipoUsuario="propietario"
+          onSuccess={(msg) => showToast(msg, 'success')}
         />
       )}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
     </div>
   );
 };

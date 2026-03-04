@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { reservasApi } from '../api/reservasApi';
-import { CheckCircle, CreditCard, Calendar, Clock, MapPin } from 'lucide-react';
+import { CheckCircle, CreditCard, Calendar, Clock, MapPin, Lock } from 'lucide-react';
 
 export default function PagoFicticio() {
     const { reservaId } = useParams();
@@ -90,7 +90,7 @@ export default function PagoFicticio() {
                     {/* Header */}
                     <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 p-6 text-white">
                         <h1 className="text-2xl font-bold mb-2">Confirmar Pago</h1>
-                        <p className="text-emerald-100">Simulación de pasarela de pago</p>
+                        <p className="text-emerald-100">Complete su pago de forma segura para confirmar la reserva</p>
                     </div>
 
                     {/* Body */}
@@ -154,15 +154,15 @@ export default function PagoFicticio() {
                                 </div>
 
                                 {/* Payment Info */}
-                                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
                                     <div className="flex gap-3">
-                                        <CreditCard className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                                        <Lock className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
                                         <div>
-                                            <p className="font-medium text-blue-900 text-sm">
-                                                Pago Ficticio - Solo Para Pruebas
+                                            <p className="font-medium text-emerald-900 text-sm">
+                                                Pago Seguro
                                             </p>
-                                            <p className="text-xs text-blue-700 mt-1">
-                                                Este es un sistema de pago simulado. Al hacer clic en "Simular Pago", la reserva se confirmará automáticamente sin realizar ningún cargo real.
+                                            <p className="text-xs text-emerald-700 mt-1">
+                                                Tu pago se procesará de forma segura. Al confirmar la transacción, aceptas los términos y condiciones de la reserva.
                                             </p>
                                         </div>
                                     </div>
@@ -185,12 +185,12 @@ export default function PagoFicticio() {
                                         {processing ? (
                                             <>
                                                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                                <span>Procesando...</span>
+                                                <span>Procesando pago...</span>
                                             </>
                                         ) : (
                                             <>
                                                 <CreditCard className="w-5 h-5" />
-                                                <span>Simular Pago</span>
+                                                <span>Confirmar Pago</span>
                                             </>
                                         )}
                                     </button>
