@@ -35,11 +35,11 @@ const formatearFechaEmail = (fecha) => {
   if (!fecha) return 'Fecha no disponible';
 
   try {
-    const fechaStr = fecha.toString().split('T')[0];
-    const [year, month, day] = fechaStr.split('-');
-    const fechaObj = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+    const fechaObj = new Date(fecha);
+    if (isNaN(fechaObj.getTime())) return 'Fecha no disponible';
 
     return fechaObj.toLocaleDateString('es-AR', {
+      timeZone: 'America/Argentina/Buenos_Aires',
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -501,21 +501,6 @@ export const enviarEmailComprobanteReserva = async (reservaData, pdfBuffer) => {
                 <span class="label">Precio total:</span> $${precioFormateado}
               </div>
             </div>
-
-            ${monto_sena && parseFloat(monto_sena) > 0 ? `
-              <div class="highlight-box">
-                <h3 style="margin-top: 0; color: #92400e;">💵 Información de Seña</h3>
-                <p style="margin: 10px 0;">
-                  <strong>Seña requerida (${porcentaje_sena || 30}%):</strong> 
-                  <span style="font-size: 18px; color: #92400e; font-weight: bold;">
-                    $${montoSenaFormateado}
-                  </span>
-                </p>
-                <p style="font-size: 14px; color: #78350f; margin: 5px 0;">
-                  Por favor, coordina con el propietario el método de pago de la seña.
-                </p>
-              </div>
-            ` : ''}
 
             <div class="attachment-note">
               <strong>📎 Comprobante adjunto</strong>

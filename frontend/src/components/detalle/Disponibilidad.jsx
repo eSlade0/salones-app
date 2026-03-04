@@ -65,16 +65,6 @@ export default function Disponibilidad({ salonId, salon, serviciosAdicionales })
           )}
         </div>
 
-        {/* Horarios de atención */}
-        <div className="mb-6">
-          <h4 className="font-medium text-gray-800 mb-2">Horarios disponibles</h4>
-          <div className="text-sm text-gray-600 space-y-1">
-            <p>• Lunes a Domingo: 8:00 - 23:00</p>
-            <p>• Reservas mínimas de 1 hora</p>
-            <p>• Confirmación inmediata del propietario</p>
-          </div>
-        </div>
-
         {/* Estado de disponibilidad */}
         <div className="mb-6">
           <div className="flex items-center space-x-2 text-green-600 mb-2">

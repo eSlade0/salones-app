@@ -91,7 +91,7 @@ export const salonesService = {
         s.direccion,
         s.descripcion,
         s.capacidad,
-        s.precio_base,
+        COALESCE((SELECT MIN(precio) FROM turnos_salon WHERE salon_id = s.id AND activo = true), 0) as precio_base,
         s.modo_reserva,
         s.descuento_porcentaje,
         s.descuento_motivo,
@@ -157,7 +157,7 @@ export const salonesService = {
 
     // Filtro por precio máximo
     if (filtros.precioMax) {
-      query += ` AND s.precio_base <= $${paramCount}`;
+      query += ` AND COALESCE((SELECT MIN(precio) FROM turnos_salon WHERE salon_id = s.id AND activo = true), 0) <= $${paramCount}`;
       params.push(filtros.precioMax);
       paramCount++;
     }
@@ -181,10 +181,10 @@ export const salonesService = {
     if (filtros.ordenar) {
       switch (filtros.ordenar) {
         case 'precio_asc':
-          query += ` ORDER BY s.precio_base ASC`;
+          query += ` ORDER BY precio_base ASC`;
           break;
         case 'precio_desc':
-          query += ` ORDER BY s.precio_base DESC`;
+          query += ` ORDER BY precio_base DESC`;
           break;
         case 'valoracion':
           query += ` ORDER BY calificacion_promedio DESC`;
@@ -258,7 +258,7 @@ export const salonesService = {
         s.direccion,
         s.descripcion,
         s.capacidad,
-        s.precio_base,
+        COALESCE((SELECT MIN(precio) FROM turnos_salon WHERE salon_id = s.id AND activo = true), 0) as precio_base,
         s.descuento_porcentaje,
         s.descuento_motivo,
         s.descuento_activo,
@@ -331,7 +331,7 @@ export const salonesService = {
         direccion,
         descripcion,
         capacidad,
-        precio_base,
+        COALESCE((SELECT MIN(precio) FROM turnos_salon WHERE salon_id = salones.id AND activo = true), 0) as precio_base,
         descuento_porcentaje,
         descuento_motivo,
         descuento_activo,
@@ -413,7 +413,7 @@ export const salonesService = {
         s.direccion,
         s.descripcion,
         s.capacidad,
-        s.precio_base,
+        COALESCE((SELECT MIN(precio) FROM turnos_salon WHERE salon_id = s.id AND activo = true), 0) as precio_base,
         s.descuento_porcentaje,
         s.descuento_motivo,
         s.descuento_activo,
@@ -518,7 +518,7 @@ export const salonesService = {
         direccion || null,
         descripcion || null,
         parseInt(capacidad),
-        parseFloat(precio_base),
+        0, // precio_base ahora es dinámico, ignoramos el valor del cliente
         modo_reserva || 'automatico',
         lat || null,
         lng || null,
@@ -567,7 +567,7 @@ export const salonesService = {
 
       const camposPermitidos = [
         'nombre', 'provincia', 'departamento', 'localidad',
-        'direccion', 'descripcion', 'capacidad', 'precio_base', 'modo_reserva', 'lat', 'lng',
+        'direccion', 'descripcion', 'capacidad', 'modo_reserva', 'lat', 'lng',
         'tiene_estacionamiento', 'politica_cancelacion', 'normas_salon'
       ];
 
@@ -577,8 +577,6 @@ export const salonesService = {
 
           if (campo === 'capacidad') {
             valores.push(parseInt(salonData[campo]));
-          } else if (campo === 'precio_base') {
-            valores.push(parseFloat(salonData[campo]));
           } else if (campo === 'tiene_estacionamiento') {
             valores.push(Boolean(salonData[campo]));
           } else {

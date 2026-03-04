@@ -19,6 +19,7 @@ export class AdminService {
       LEFT JOIN reservas r ON u.usuario_id = r.usuario_id
       LEFT JOIN salones s ON u.usuario_id = s.usuario_id
       LEFT JOIN resenas res ON s.id = res.salon_id AND u.rol_id = 2
+      LEFT JOIN propietarios p ON u.usuario_id = p.usuario_id AND u.rol_id = 2
       WHERE u.rol_id IN (1, 2, 3)
     `;
 
@@ -28,6 +29,8 @@ export class AdminService {
     if (filters.estado && filters.estado !== 'todos') {
       baseQuery += ` AND u.estado = $${paramCount++}`;
       params.push(filters.estado);
+    } else {
+      baseQuery += ` AND u.estado != 'inactivo'`;
     }
 
     if (filters.tipo && filters.tipo !== 'todos') {
@@ -70,9 +73,14 @@ export class AdminService {
         COALESCE(SUM(r.precio_total) FILTER (WHERE u.rol_id = 3), 0) as gasto_total,
         COUNT(DISTINCT s.id) FILTER (WHERE u.rol_id = 2) as salones_publicados,
         COALESCE(AVG(res.puntuacion) FILTER (WHERE u.rol_id = 2), 0) as calificacion,
-        COUNT(DISTINCT res.id) FILTER (WHERE u.rol_id = 2) as total_resenas
+        COUNT(DISTINCT res.id) FILTER (WHERE u.rol_id = 2) as total_resenas,
+        p.cuit,
+        p.razon_social,
+        p.direccion_comercial,
+        p.foto_dni_frente,
+        p.foto_dni_dorso
       ${baseQuery}
-      GROUP BY u.usuario_id 
+      GROUP BY u.usuario_id, p.id
       ORDER BY u.created_at DESC
       LIMIT $${paramCount++} OFFSET $${paramCount++}
     `;
@@ -117,7 +125,10 @@ export class AdminService {
         COUNT(DISTINCT res.id) FILTER (WHERE u.rol_id = 2) as total_resenas,
         (SELECT MAX(r2.created_at) FROM reservas r2 WHERE r2.usuario_id = u.usuario_id) as ultima_reserva,
         p.cuit,
-        p.razon_social
+        p.razon_social,
+        p.direccion_comercial,
+        p.foto_dni_frente,
+        p.foto_dni_dorso
       FROM usuarios u
       LEFT JOIN reservas r ON u.usuario_id = r.usuario_id
       LEFT JOIN salones s ON u.usuario_id = s.usuario_id
@@ -142,6 +153,7 @@ export class AdminService {
         COUNT(CASE WHEN rol_id = 2 THEN 1 END) as propietarios,
         COUNT(CASE WHEN rol_id = 1 THEN 1 END) as administradores
       FROM usuarios
+      WHERE estado != 'inactivo'
     `;
 
     const result = await pool.query(query);
@@ -205,7 +217,7 @@ export class AdminService {
           s.direccion,
           s.descripcion,
           s.capacidad,
-          s.precio_base,
+          COALESCE((SELECT MIN(precio) FROM turnos_salon WHERE salon_id = s.id AND activo = true), 0) as precio_base,
           s.estado_aprobacion,
           s.created_at,
           s.updated_at,
@@ -304,6 +316,50 @@ export class AdminService {
     }
   }
 
+  // Cambiar el estado de aprobación de un salón
+  static async toggleSalonStatus(salonId, newStatus) {
+    const query = `
+      UPDATE salones 
+      SET estado_aprobacion = $2, updated_at = NOW()
+      WHERE id = $1
+      RETURNING *
+    `;
+    const result = await pool.query(query, [salonId, newStatus]);
+    return result.rows[0] || null;
+  }
+
+  // Eliminar un salón de forma permanente
+  static async deleteSalon(salonId) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Eliminar dependencias
+      await client.query('DELETE FROM salon_fotos WHERE salon_id = $1', [salonId]);
+      await client.query('DELETE FROM turnos_salon WHERE salon_id = $1', [salonId]);
+      await client.query('DELETE FROM favoritos WHERE salon_id = $1', [salonId]);
+      await client.query('DELETE FROM resenas WHERE salon_id = $1', [salonId]).catch(() => { }); // catch if table differs
+      await client.query('DELETE FROM reservas WHERE salon_id = $1', [salonId]);
+
+      // Eliminar salón
+      const query = `
+        DELETE FROM salones
+        WHERE id = $1
+        RETURNING id
+      `;
+      const result = await client.query(query, [salonId]);
+
+      await client.query('COMMIT');
+      return result.rows[0] || null;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      console.error('Error al eliminar salón:', error);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   // ========================================
   // GESTIÓN DE SOLICITUDES DE SALONES
   // ========================================
@@ -322,7 +378,7 @@ export class AdminService {
           s.direccion,
           s.descripcion,
           s.capacidad,
-          s.precio_base,
+          COALESCE((SELECT MIN(precio) FROM turnos_salon WHERE salon_id = s.id AND activo = true), 0) as precio_base,
           s.estado_aprobacion,
           s.motivo_rechazo,
           s.cambios_requeridos,
@@ -662,14 +718,20 @@ export class AdminService {
   // ========================================
 
   // Obtener estadísticas completas para el dashboard del administrador
-  static async getDashboardStats() {
+  static async getDashboardStats(meses = 1) {
     try {
-      // Obtener fecha del mes actual y mes anterior
-      const currentDate = new Date();
-      const currentMonth = currentDate.getMonth() + 1;
-      const currentYear = currentDate.getFullYear();
-      const lastMonth = currentMonth === 1 ? 12 : currentMonth - 1;
-      const lastMonthYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+      let dateConditionCurrent = '';
+      let dateConditionPrevious = '';
+
+      if (meses === 1) {
+        // current month
+        dateConditionCurrent = `EXTRACT(MONTH FROM created_at) = EXTRACT(MONTH FROM CURRENT_DATE) AND EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE)`;
+        dateConditionPrevious = `EXTRACT(MONTH FROM created_at) = EXTRACT(MONTH FROM CURRENT_DATE - INTERVAL '1 month') AND EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE - INTERVAL '1 month')`;
+      } else {
+        // last X months
+        dateConditionCurrent = `created_at >= CURRENT_DATE - INTERVAL '${meses} months'`;
+        dateConditionPrevious = `created_at >= CURRENT_DATE - INTERVAL '${meses * 2} months' AND created_at < CURRENT_DATE - INTERVAL '${meses} months'`;
+      }
 
       // Consulta principal de estadísticas optimizada con subconsultas
       const statsQuery = `
@@ -679,11 +741,11 @@ export class AdminService {
           (SELECT COUNT(*) FROM usuarios WHERE estado = 'activo' AND rol_id IN (1, 2, 3)) as usuarios_activos,
           (SELECT COUNT(*) FROM usuarios WHERE rol_id = 2) as total_propietarios,
           
-          -- Usuarios mes anterior
-          (SELECT COUNT(*) FROM usuarios WHERE rol_id IN (1, 2, 3) AND EXTRACT(MONTH FROM created_at) = $1 AND EXTRACT(YEAR FROM created_at) = $2) as usuarios_mes_anterior,
+          -- Usuarios periodo anterior
+          (SELECT COUNT(*) FROM usuarios WHERE rol_id IN (1, 2, 3) AND ${dateConditionPrevious}) as usuarios_mes_anterior,
           
-          -- Propietarios mes anterior
-          (SELECT COUNT(*) FROM usuarios WHERE rol_id = 2 AND EXTRACT(MONTH FROM created_at) = $1 AND EXTRACT(YEAR FROM created_at) = $2) as propietarios_mes_anterior,
+          -- Propietarios periodo anterior
+          (SELECT COUNT(*) FROM usuarios WHERE rol_id = 2 AND ${dateConditionPrevious}) as propietarios_mes_anterior,
           
           -- Salones
           (SELECT COUNT(*) FROM salones) as total_salones,
@@ -692,36 +754,36 @@ export class AdminService {
           -- Solicitudes pendientes
           (SELECT COUNT(*) FROM salones WHERE estado_aprobacion = 'pendiente') as solicitudes_pendientes,
           
-          -- Reservas del mes actual
-          (SELECT COUNT(*) FROM reservas WHERE EXTRACT(MONTH FROM created_at) = $3 AND EXTRACT(YEAR FROM created_at) = $4 AND estado != 'cancelada') as reservas_mes,
+          -- Reservas del periodo actual
+          (SELECT COUNT(*) FROM reservas WHERE ${dateConditionCurrent} AND estado != 'cancelada') as reservas_mes,
           
-          -- Reservas mes anterior
-          (SELECT COUNT(*) FROM reservas WHERE EXTRACT(MONTH FROM created_at) = $1 AND EXTRACT(YEAR FROM created_at) = $2 AND estado != 'cancelada') as reservas_mes_anterior,
+          -- Reservas periodo anterior
+          (SELECT COUNT(*) FROM reservas WHERE ${dateConditionPrevious} AND estado != 'cancelada') as reservas_mes_anterior,
           
-          -- Ingresos del mes actual
-          (SELECT COALESCE(SUM(precio_total), 0) FROM reservas WHERE EXTRACT(MONTH FROM created_at) = $3 AND EXTRACT(YEAR FROM created_at) = $4 AND estado IN ('confirmada', 'completada')) as ingresos_mes,
+          -- Ingresos del periodo actual
+          (SELECT COALESCE(SUM(precio_total), 0) FROM reservas WHERE ${dateConditionCurrent} AND estado IN ('confirmada', 'completada')) as ingresos_mes,
           
-          -- Ingresos mes anterior
-          (SELECT COALESCE(SUM(precio_total), 0) FROM reservas WHERE EXTRACT(MONTH FROM created_at) = $1 AND EXTRACT(YEAR FROM created_at) = $2 AND estado IN ('confirmada', 'completada')) as ingresos_mes_anterior,
+          -- Ingresos periodo anterior
+          (SELECT COALESCE(SUM(precio_total), 0) FROM reservas WHERE ${dateConditionPrevious} AND estado IN ('confirmada', 'completada')) as ingresos_mes_anterior,
           
           -- Reportes sin resolver
           (SELECT COUNT(*) FROM reportes WHERE estado = 'pendiente') as reportes_sin_resolver,
           
-          -- Tasa de conversión (reservas confirmadas vs totales del mes)
+          -- Tasa de conversión
           (SELECT 
             CASE 
               WHEN COUNT(*) > 0 THEN ROUND((COUNT(*) FILTER (WHERE estado IN ('confirmada', 'completada'))::numeric / COUNT(*)::numeric * 100), 0)
               ELSE 0 
             END 
            FROM reservas 
-           WHERE EXTRACT(MONTH FROM created_at) = $3 AND EXTRACT(YEAR FROM created_at) = $4
+           WHERE ${dateConditionCurrent}
           ) as tasa_conversion,
           
-          -- Usuarios nuevos hoy
-          (SELECT COUNT(*) FROM usuarios WHERE DATE(created_at) = CURRENT_DATE) as usuarios_nuevos_hoy
+          -- Usuarios nuevos en el periodo
+          (SELECT COUNT(*) FROM usuarios WHERE ${dateConditionCurrent}) as usuarios_nuevos_hoy
       `;
 
-      const statsResult = await pool.query(statsQuery, [lastMonth, lastMonthYear, currentMonth, currentYear]);
+      const statsResult = await pool.query(statsQuery);
       const stats = statsResult.rows[0];
 
       // Calcular cambios porcentuales
@@ -871,7 +933,7 @@ export class AdminService {
         WITH meses_serie AS (
           SELECT 
             generate_series(
-              date_trunc('month', CURRENT_DATE - INTERVAL '${meses - 1} months'),
+              date_trunc('month', CURRENT_DATE - INTERVAL '${Math.max(1, meses - 1)} months'),
               date_trunc('month', CURRENT_DATE),
               '1 month'::interval
             ) AS mes

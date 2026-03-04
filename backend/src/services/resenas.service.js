@@ -9,7 +9,6 @@ export const resenasService = {
       WHERE usuario_id = $1 
         AND salon_id = $2 
         AND estado = 'completada'
-        AND fecha_evento < CURRENT_DATE
       LIMIT 1
     `;
 
@@ -142,6 +141,33 @@ export const resenasService = {
       return result.rows[0];
     } catch (error) {
       console.error('Error en getResenaById:', error);
+      throw error;
+    }
+  },
+
+  // Obtener todas las reseñas escritas por un usuario en particular
+  getMisResenas: async (usuarioId) => {
+    const query = `
+      SELECT 
+        r.id,
+        r.salon_id,
+        r.usuario_id,
+        r.puntuacion,
+        r.comentario,
+        r.created_at,
+        s.nombre as salon_nombre,
+        s.direccion as salon_direccion
+      FROM resenas r
+      INNER JOIN salones s ON r.salon_id = s.id
+      WHERE r.usuario_id = $1
+      ORDER BY r.created_at DESC
+    `;
+
+    try {
+      const result = await pool.query(query, [usuarioId]);
+      return result.rows;
+    } catch (error) {
+      console.error('Error en getMisResenas:', error);
       throw error;
     }
   },

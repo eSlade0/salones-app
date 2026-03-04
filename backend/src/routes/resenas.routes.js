@@ -6,7 +6,8 @@ import {
   updateResena,
   deleteResena,
   checkPuedeResenar,
-  getEstadisticasResenas
+  getEstadisticasResenas,
+  getMisResenas
 } from '../controllers/resenas.controller.js';
 import { verifyToken } from '../middlewares/authMiddleware.js';
 
@@ -27,6 +28,9 @@ router.post('/', createResena);
 
 // Verificar si el usuario puede reseñar un salón
 router.get('/check/:salonId', checkPuedeResenar);
+
+// Obtener todas las reseñas hechas por el usuario
+router.get('/mis-resenas', getMisResenas);
 
 // Obtener reseña del usuario para un salón específico
 router.get('/usuario/:salonId', getResenaUsuario);

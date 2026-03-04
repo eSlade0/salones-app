@@ -1,10 +1,15 @@
-import React from 'react';
-import { FaStar, FaUser } from 'react-icons/fa';
+import React, { useState } from 'react';
+import { FaStar, FaUser, FaFlag } from 'react-icons/fa';
 import { useResenasSalon, useEstadisticasResenas } from '../../hooks/useResenas';
+import ReportModal from '../ReportModal';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function Resenas({ salonId }) {
   const { resenas, loading, error } = useResenasSalon(salonId);
   const { estadisticas } = useEstadisticasResenas(salonId);
+  const [reporteModalOpen, setReporteModalOpen] = useState(false);
+  const [reporteSeleccionado, setReporteSeleccionado] = useState(null);
+  const { user } = useAuth();
 
   // Renderizar estrellas
   const renderEstrellas = (puntuacion, size = 'text-base') => {
@@ -140,8 +145,22 @@ export default function Resenas({ salonId }) {
                   </div>
                 </div>
 
-                {/* Estrellas */}
-                {renderEstrellas(resena.puntuacion, 'text-sm')}
+                {/* Acciones e Estrellas */}
+                <div className="flex flex-col items-end space-y-2">
+                  {renderEstrellas(resena.puntuacion, 'text-sm')}
+                  {user && user.id !== resena.usuario_id && (
+                    <button 
+                      onClick={() => {
+                          setReporteSeleccionado(resena);
+                          setReporteModalOpen(true);
+                      }}
+                      className="text-gray-400 hover:text-red-500 transition-colors flex items-center justify-center p-1 rounded-full hover:bg-red-50"
+                      title="Reportar reseña"
+                    >
+                      <FaFlag className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Comentario */}
@@ -154,6 +173,18 @@ export default function Resenas({ salonId }) {
           ))
         )}
       </div>
+      {reporteSeleccionado && (
+        <ReportModal
+          isOpen={reporteModalOpen}
+          onClose={() => {
+            setReporteModalOpen(false);
+            setReporteSeleccionado(null);
+          }}
+          resenaId={reporteSeleccionado.id}
+          reportadoId={reporteSeleccionado.usuario_id}
+          tipoReporteGlobal="resena"
+        />
+      )}
     </section>
   );
 }

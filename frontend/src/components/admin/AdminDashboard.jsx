@@ -22,10 +22,28 @@ import SalonesAdmin from "./SalonesAdmin";
 import EstadisticasAdmin from "./EstadisticasAdmin";
 import FAQsAdmin from "./FAQsAdmin";
 import ConfiguracionAdmin from "./ConfiguracionAdmin";
+import solicitudesApi from "../../api/solicitudesApi";
 
 const AdminDashboard = ({ user }) => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [pendientesCount, setPendientesCount] = useState(0);
+
+  React.useEffect(() => {
+    const fetchPendientes = async () => {
+      try {
+        const stats = await solicitudesApi.obtenerEstadisticas();
+        setPendientesCount(parseInt(stats.data?.pendientes) || 0);
+      } catch (err) {
+        console.error("Error al obtener pendientes:", err);
+      }
+    };
+    fetchPendientes();
+    
+    // Opcional: podrías establecer un intervalo para actualizar cada X tiempo
+    const interval = setInterval(fetchPendientes, 60000); // 1 min
+    return () => clearInterval(interval);
+  }, []);
 
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: Home },
@@ -114,9 +132,9 @@ const AdminDashboard = ({ user }) => {
                     }`}
                 />
                 {item.label}
-                {item.id === 'solicitudes' && (
+                {item.id === 'solicitudes' && pendientesCount > 0 && (
                   <span className="ml-auto bg-yellow-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
-                    !
+                    {pendientesCount}
                   </span>
                 )}
               </button>
@@ -146,9 +164,9 @@ const AdminDashboard = ({ user }) => {
                   >
                     <Icon className={`w-5 h-5 mb-1 ${isActive ? "text-green-600" : "text-gray-400"}`} />
                     {item.label}
-                    {item.id === 'solicitudes' && (
+                    {item.id === 'solicitudes' && pendientesCount > 0 && (
                       <span className="absolute top-2 right-2 bg-yellow-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">
-                        !
+                        {pendientesCount}
                       </span>
                     )}
                   </button>

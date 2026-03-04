@@ -6,7 +6,6 @@ import {
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { adminApi } from '../../api/adminApi.js';
 import Swal from 'sweetalert2';
-import html2pdf from 'html2pdf.js';
 
 const EstadisticasAdmin = () => {
   const [stats, setStats] = useState(null);
@@ -21,10 +20,9 @@ const EstadisticasAdmin = () => {
       try {
         setLoading(true);
         setError(null);
-        
         // Ejecutamos las peticiones necesarias.
         const results = await Promise.allSettled([
-          adminApi.getDashboardStats(),
+          adminApi.getDashboardStats(periodo),
           adminApi.getTendenciaReservas(periodo)
         ]);
 
@@ -104,7 +102,7 @@ const EstadisticasAdmin = () => {
       tendencia: 'up'
     },
     { 
-      label: "Ingresos Mensuales", 
+      label: "Ingresos", 
       valor: `$${(stats?.ingresosMes || 0).toLocaleString()}`, 
       cambio: `${stats?.cambioIngresos >= 0 ? '+' : ''}${stats?.cambioIngresos}%`,
       icon: DollarSign, 
@@ -112,7 +110,7 @@ const EstadisticasAdmin = () => {
       tendencia: stats?.cambioIngresos >= 0 ? 'up' : 'down'
     },
     { 
-      label: "Reservas del Mes", 
+      label: "Reservas", 
       valor: stats?.reservasMes || "0", 
       cambio: `${stats?.cambioReservas >= 0 ? '+' : ''}${stats?.cambioReservas}%`,
       icon: Calendar, 
@@ -128,38 +126,28 @@ const EstadisticasAdmin = () => {
       tendencia: 'up'
     },
     { 
-      label: "Usuarios Hoy", 
+      label: "Usuarios Nuevos", 
       valor: stats?.usuariosNuevosHoy || "0", 
-      cambio: "Registros 24h",
+      cambio: "Registros periodo",
       icon: Clock, 
       color: "bg-indigo-500",
       tendencia: "up"
     },
   ];
 
-  const handleExportPDF = () => {
-    const element = document.getElementById('reporte-estadisticas-admin');
-    if (!element) return;
-    
-    // Configurar swal para mostrar que está procesando
-    Swal.fire({
-      title: 'Generando PDF',
-      text: 'Por favor espera unos segundos...',
-      allowOutsideClick: false,
-      didOpen: () => {
-        Swal.showLoading();
-      }
-    });
+  const handleExportPDF = async () => {
+    try {
+      Swal.fire({
+        title: 'Generando PDF',
+        text: 'Por favor espera... construyendo el reporte...',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
 
-    const opt = {
-      margin:       [10, 10, 10, 10],
-      filename:     `estadisticas_admin_${new Date().toISOString().split('T')[0]}.pdf`,
-      image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
-      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
-    };
+      await adminApi.exportarDashboardPdf(periodo);
 
-    html2pdf().set(opt).from(element).save().then(() => {
       Swal.close();
       Swal.fire({
         icon: 'success',
@@ -168,7 +156,15 @@ const EstadisticasAdmin = () => {
         timer: 2000,
         showConfirmButton: false
       });
-    });
+    } catch (err) {
+      console.error('Error al exportar PDF:', err);
+      Swal.close();
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'No se pudo generar el reporte PDF. Intenta nuevamente.'
+      });
+    }
   };
 
   return (
@@ -210,7 +206,7 @@ const EstadisticasAdmin = () => {
                   <span className={`text-sm font-medium ${c.tendencia === 'up' ? 'text-green-600' : 'text-red-600'}`}>
                     {c.cambio}
                   </span>
-                  <span className="text-xs text-gray-400 ml-1">vs mes anterior</span>
+                  <span className="text-xs text-gray-400 ml-1">vs ant.</span>
                 </div>
               </div>
               <div className={`${c.color} p-4 rounded-full text-white shadow-lg`}>
@@ -335,13 +331,13 @@ const EstadisticasAdmin = () => {
       {/* Resumen adicional */}
       <div className="grid md:grid-cols-3 gap-6">
         <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200 shadow-sm">
-          <h3 className="text-sm font-medium text-green-800 mb-2">Ingresos Mes Actual</h3>
+          <h3 className="text-sm font-medium text-green-800 mb-2">Ingresos del Periodo</h3>
           <p className="text-3xl font-bold text-green-900 mb-1">
             ${(stats?.ingresosMes || 0).toLocaleString()}
           </p>
           <p className="text-sm text-green-700 flex items-center">
             <TrendingUp className="w-4 h-4 mr-1" />
-            {stats?.cambioIngresos >= 0 ? '+' : ''}{stats?.cambioIngresos}% vs mes ant.
+            {stats?.cambioIngresos >= 0 ? '+' : ''}{stats?.cambioIngresos}% vs ant.
           </p>
         </div>
         
@@ -356,7 +352,7 @@ const EstadisticasAdmin = () => {
           <p className="text-3xl font-bold text-purple-900 mb-1">
             ${stats?.reservasMes > 0 ? Math.round(stats.ingresosMes / stats.reservasMes).toLocaleString() : '0'}
           </p>
-          <p className="text-sm text-purple-700">Por reserva este mes</p>
+          <p className="text-sm text-purple-700">Por reserva en periodo</p>
         </div>
       </div>
     </div>

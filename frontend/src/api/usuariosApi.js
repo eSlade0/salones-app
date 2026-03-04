@@ -19,9 +19,12 @@ export const usuariosApi = {
     if (filtros.estado && filtros.estado !== 'todos') params.append('estado', filtros.estado);
     if (filtros.page) params.append('page', filtros.page);
 
+    params.append('_t', new Date().getTime());
+
     const response = await fetch(`${API_BASE_URL}/admin/usuarios?${params}`, {
       method: 'GET',
-      headers: getAuthHeaders()
+      headers: getAuthHeaders(),
+      cache: 'no-store'
     });
 
     if (!response.ok) {
@@ -34,11 +37,49 @@ export const usuariosApi = {
     return response.json();
   },
 
+  // Exportar usuarios a PDF
+  exportarUsuarios: async (filtros = {}) => {
+    const params = new URLSearchParams();
+
+    if (filtros.search) params.append('search', filtros.search);
+    if (filtros.tipo && filtros.tipo !== 'todos') params.append('tipo', filtros.tipo);
+    if (filtros.estado && filtros.estado !== 'todos') params.append('estado', filtros.estado);
+
+    params.append('_t', new Date().getTime());
+
+    const response = await fetch(`${API_BASE_URL}/admin/usuarios/exportar?${params}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      cache: 'no-store'
+    });
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error('No tienes permiso para acceder a esta sección');
+      }
+      throw new Error('Error al exportar usuarios');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Usuarios_${new Date().toISOString().split('T')[0]}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  },
+
   // Obtener estadísticas generales
   getEstadisticas: async () => {
-    const response = await fetch(`${API_BASE_URL}/admin/usuarios/estadisticas`, {
+    const params = new URLSearchParams();
+    params.append('_t', new Date().getTime());
+
+    const response = await fetch(`${API_BASE_URL}/admin/usuarios/estadisticas?${params}`, {
       method: 'GET',
-      headers: getAuthHeaders()
+      headers: getAuthHeaders(),
+      cache: 'no-store'
     });
 
     if (!response.ok) {
@@ -116,6 +157,72 @@ export const usuariosApi = {
         throw new Error('No tienes permiso para acceder a esta sección');
       }
       throw new Error('Error al obtener salones');
+    }
+
+    return response.json();
+  },
+
+  // Exportar salones a PDF
+  exportarSalones: async (filtros = {}) => {
+    const params = new URLSearchParams();
+
+    if (filtros.busqueda) params.append('busqueda', filtros.busqueda);
+    if (filtros.estado && filtros.estado !== 'Todos') params.append('estado', filtros.estado);
+    if (filtros.propietario && filtros.propietario !== 'Todos') params.append('propietario', filtros.propietario);
+    if (filtros.capacidad && filtros.capacidad !== 'Todos') params.append('capacidad', filtros.capacidad);
+
+    params.append('_t', new Date().getTime());
+
+    const response = await fetch(`${API_BASE_URL}/admin/salones/exportar?${params}`, {
+      method: 'GET',
+      headers: getAuthHeaders(),
+      cache: 'no-store'
+    });
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error('No tienes permiso para acceder a esta sección');
+      }
+      throw new Error('Error al exportar salones');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Salones_${new Date().toISOString().split('T')[0]}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  },
+
+  // Cambiar estado del salón
+  toggleSalonStatus: async (id, estado) => {
+    const response = await fetch(`${API_BASE_URL}/admin/salones/${id}/status`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ estado })
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Error al actualizar el estado del salón');
+    }
+
+    return response.json();
+  },
+
+  // Eliminar salón permanentemente
+  deleteSalon: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/admin/salones/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Error al eliminar el salón');
     }
 
     return response.json();

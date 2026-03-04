@@ -23,7 +23,9 @@ const ReservasList = ({
   // Filtrar reservas por estado
   const reservasFiltradas = filtroEstado === 'todas'
     ? reservas
-    : reservas.filter(r => r.estado === filtroEstado);
+    : filtroEstado === 'pendientes'
+      ? reservas.filter(r => ['pendiente', 'pendiente_pago', 'pendiente_confirmacion'].includes(r.estado))
+      : reservas.filter(r => r.estado === filtroEstado);
 
   // Ordenar reservas
   const reservasOrdenadas = [...reservasFiltradas].sort((a, b) => {
@@ -127,9 +129,7 @@ const ReservasList = ({
               className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
             >
               <option value="todas">Todas</option>
-              <option value="pendiente">Pendientes</option>
-              <option value="pendiente_confirmacion">Pendientes Confirmación</option>
-              <option value="pendiente_pago">Pendientes Pago</option>
+              <option value="pendientes">Pendientes</option>
               <option value="confirmada">Confirmadas</option>
               <option value="cancelada">Canceladas</option>
               <option value="completada">Completadas</option>

@@ -12,7 +12,6 @@ export default function SalonesPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mapaActivo, setMapaActivo] = useState(false);
-  const [vistaGrid, setVistaGrid] = useState(true);
   const [ordenar, setOrdenar] = useState('recientes');
   const [filtrosAbiertosMobile, setFiltrosAbiertosMobile] = useState(false);
 
@@ -304,12 +303,10 @@ export default function SalonesPage() {
                 </p>
               )}
 
-              {/* Ordenar y Vista */}
+              {/* Ordenar */}
               <OrdenarVista
                 ordenar={ordenar}
                 setOrdenar={setOrdenar}
-                vistaGrid={vistaGrid}
-                setVistaGrid={setVistaGrid}
                 totalSalones={salonesFiltrados.length}
               />
 
@@ -334,16 +331,11 @@ export default function SalonesPage() {
                   </button>
                 </div>
               ) : (
-                <div className={
-                  vistaGrid
-                    ? "grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-                    : "flex flex-col gap-4"
-                }>
+                <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                   {salonesFiltrados.map((salon) => (
                     <SalonCard
                       key={salon.id}
                       salon={salon}
-                      small={!vistaGrid}
                     />
                   ))}
                 </div>
@@ -385,22 +377,24 @@ export default function SalonesPage() {
 
             {/* Mapa */}
             <div className="w-full lg:w-[40%] relative ml-auto">
-              <button
-                onClick={() => setMapaActivo(false)}
-                className="absolute top-3 right-3 z-50 bg-emerald-600 text-white p-3 rounded-full shadow-lg hover:bg-emerald-700 transition"
-                aria-label="Cerrar mapa"
-              >
-                <FaMapMarkedAlt size={18} />
-              </button>
+              <div className="sticky top-20 h-[70vh]">
+                <div className="relative w-full h-full shadow-lg rounded-xl overflow-hidden">
+                  <button
+                    onClick={() => setMapaActivo(false)}
+                    className="absolute top-3 right-3 z-[1000] bg-emerald-600 text-white p-3 rounded-full shadow-lg hover:bg-emerald-700 transition shadow-[0_4px_10px_rgba(0,0,0,0.3)]"
+                    aria-label="Cerrar mapa"
+                  >
+                    <FaMapMarkedAlt size={18} />
+                  </button>
 
-              <div className="sticky top-20 h-[70vh] rounded-xl overflow-hidden shadow-lg">
-                <MapaSalones
-                  center={[-28.4696, -65.7852]}
-                  zoom={13}
-                  onVerDetalles={handleVerDetalles}
-                  useDynamicLoading={true}
-                  onSalonesChange={handleSalonesMapaChange}
-                />
+                  <MapaSalones
+                    center={[-28.4696, -65.7852]}
+                    zoom={13}
+                    onVerDetalles={handleVerDetalles}
+                    useDynamicLoading={true}
+                    onSalonesChange={handleSalonesMapaChange}
+                  />
+                </div>
               </div>
             </div>
           </motion.div>

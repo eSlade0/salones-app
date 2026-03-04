@@ -91,6 +91,23 @@ export const resenasApi = {
     return response.json();
   },
 
+  // Obtener las reseñas hechas por el usuario
+  getMisResenas: async () => {
+    const response = await fetch(`${API_BASE_URL}/resenas/mis-resenas`, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('No autorizado');
+      }
+      throw new Error('Error al obtener tus reseñas');
+    }
+
+    return response.json();
+  },
+
   // Actualizar reseña
   updateResena: async (resenaId, resenaData) => {
     const response = await fetch(`${API_BASE_URL}/resenas/${resenaId}`, {

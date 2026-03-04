@@ -8,34 +8,34 @@ export const createResena = async (req, res) => {
 
     // Validaciones básicas
     if (!salon_id || !puntuacion) {
-      return res.status(400).json({ 
-        error: 'El salon_id y puntuacion son obligatorios' 
+      return res.status(400).json({
+        error: 'El salon_id y puntuacion son obligatorios'
       });
     }
 
     if (puntuacion < 1 || puntuacion > 5) {
-      return res.status(400).json({ 
-        error: 'La puntuación debe estar entre 1 y 5' 
+      return res.status(400).json({
+        error: 'La puntuación debe estar entre 1 y 5'
       });
     }
 
     // Verificar que el salón existe
     const { pool } = await import('../db.js');
     const salonResult = await pool.query('SELECT id FROM salones WHERE id = $1', [salon_id]);
-    
+
     if (salonResult.rows.length === 0) {
       return res.status(404).json({ error: 'Salón no encontrado' });
     }
 
     // Verificar que el usuario tiene al menos una reserva completada en este salón
     const tieneReservaCompletada = await resenasService.verificarReservaCompletada(
-      usuarioId, 
+      usuarioId,
       salon_id
     );
 
     if (!tieneReservaCompletada) {
-      return res.status(403).json({ 
-        error: 'Solo puedes reseñar salones donde hayas completado una reserva' 
+      return res.status(403).json({
+        error: 'Solo puedes reseñar salones donde hayas completado una reserva'
       });
     }
 
@@ -43,8 +43,8 @@ export const createResena = async (req, res) => {
     const yaReseno = await resenasService.verificarResenaExistente(usuarioId, salon_id);
 
     if (yaReseno) {
-      return res.status(409).json({ 
-        error: 'Ya has reseñado este salón. Puedes editar tu reseña existente.' 
+      return res.status(409).json({
+        error: 'Ya has reseñado este salón. Puedes editar tu reseña existente.'
       });
     }
 
@@ -86,7 +86,7 @@ export const getResenaUsuario = async (req, res) => {
     const { salonId } = req.params;
 
     const resena = await resenasService.getResenaUsuarioSalon(usuarioId, salonId);
-    
+
     if (!resena) {
       return res.status(404).json({ error: 'No has reseñado este salón' });
     }
@@ -94,6 +94,18 @@ export const getResenaUsuario = async (req, res) => {
     res.json(resena);
   } catch (error) {
     console.error('Error en getResenaUsuario:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Obtener todas las reseñas escritas por un usuario en particular
+export const getMisResenas = async (req, res) => {
+  try {
+    const usuarioId = req.user.id;
+    const misResenas = await resenasService.getMisResenas(usuarioId);
+    res.json(misResenas);
+  } catch (error) {
+    console.error('Error en getMisResenas:', error);
     res.status(500).json({ error: error.message });
   }
 };
@@ -107,21 +119,21 @@ export const updateResena = async (req, res) => {
 
     // Validar puntuación
     if (puntuacion && (puntuacion < 1 || puntuacion > 5)) {
-      return res.status(400).json({ 
-        error: 'La puntuación debe estar entre 1 y 5' 
+      return res.status(400).json({
+        error: 'La puntuación debe estar entre 1 y 5'
       });
     }
 
     // Verificar que la reseña pertenece al usuario
     const resenaExistente = await resenasService.getResenaById(id);
-    
+
     if (!resenaExistente) {
       return res.status(404).json({ error: 'Reseña no encontrada' });
     }
 
     if (resenaExistente.usuario_id !== usuarioId) {
-      return res.status(403).json({ 
-        error: 'No tienes permisos para editar esta reseña' 
+      return res.status(403).json({
+        error: 'No tienes permisos para editar esta reseña'
       });
     }
 
@@ -150,14 +162,14 @@ export const deleteResena = async (req, res) => {
 
     // Verificar que la reseña pertenece al usuario
     const resenaExistente = await resenasService.getResenaById(id);
-    
+
     if (!resenaExistente) {
       return res.status(404).json({ error: 'Reseña no encontrada' });
     }
 
     if (resenaExistente.usuario_id !== usuarioId) {
-      return res.status(403).json({ 
-        error: 'No tienes permisos para eliminar esta reseña' 
+      return res.status(403).json({
+        error: 'No tienes permisos para eliminar esta reseña'
       });
     }
 
@@ -179,7 +191,7 @@ export const checkPuedeResenar = async (req, res) => {
 
     // Verificar reserva completada
     const tieneReservaCompletada = await resenasService.verificarReservaCompletada(
-      usuarioId, 
+      usuarioId,
       salonId
     );
 

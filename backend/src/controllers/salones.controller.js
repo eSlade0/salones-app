@@ -104,10 +104,10 @@ export const createSalon = async (req, res) => {
       usuario_id: usuarioId
     };
 
-    const { nombre, provincia, departamento, localidad, capacidad, precio_base, modo_reserva } = salonData;
-    if (!nombre || !provincia || !departamento || !localidad || !capacidad || !precio_base) {
+    const { nombre, provincia, departamento, localidad, capacidad, modo_reserva } = salonData;
+    if (!nombre || !provincia || !departamento || !localidad || !capacidad) {
       return res.status(400).json({
-        error: 'Los campos nombre, provincia, departamento, localidad, capacidad y precio_base son obligatorios'
+        error: 'Los campos nombre, provincia, departamento, localidad y capacidad son obligatorios'
       });
     }
 

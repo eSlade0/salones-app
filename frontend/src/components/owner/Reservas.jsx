@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { RefreshCw, Loader, AlertCircle } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { RefreshCw, Loader, AlertCircle, Building2 } from 'lucide-react';
 import { useReservasPropietario } from '../../hooks/useReservasPropietario';
 import ReservasStatsCards from './reservas/ReservasStatsCards';
 import ReservasList from './reservas/ReservasList';
 import ReservaDetailModal from './reservas/ReservaDetailModal';
 
-const Reservas = ({ user }) => {
+const Reservas = ({ user, salones = [], salonId = '', onSalonChange }) => {
   const [reservaSeleccionada, setReservaSeleccionada] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
 
@@ -18,6 +18,32 @@ const Reservas = ({ user }) => {
     obtenerReservaPorId,
     refetchAll
   } = useReservasPropietario();
+
+  const reservasFiltradas = useMemo(() => {
+    return salonId 
+      ? reservas.filter(r => r.salon_id === salonId || r.salon_id === parseInt(salonId))
+      : reservas;
+  }, [reservas, salonId]);
+
+  const estadisticasFiltradas = useMemo(() => {
+    if (!salonId) return estadisticas;
+    
+    const hoy = new Date();
+    const esEsteMes = (dateStr) => {
+      const d = new Date(dateStr);
+      return d.getMonth() === hoy.getMonth() && d.getFullYear() === hoy.getFullYear();
+    };
+
+    return {
+      totalReservas: reservasFiltradas.length,
+      pendientes: reservasFiltradas.filter(r => ['pendiente', 'pendiente_pago', 'pendiente_confirmacion'].includes(r.estado)).length,
+      confirmadas: reservasFiltradas.filter(r => r.estado === 'confirmada').length,
+      canceladas: reservasFiltradas.filter(r => r.estado === 'cancelada').length,
+      completadas: reservasFiltradas.filter(r => r.estado === 'completada').length,
+      ingresosTotales: reservasFiltradas.filter(r => ['confirmada', 'completada'].includes(r.estado)).reduce((acc, r) => acc + parseFloat(r.precio_total || 0), 0),
+      ingresosMesActual: reservasFiltradas.filter(r => ['confirmada', 'completada'].includes(r.estado) && esEsteMes(r.fecha_evento)).reduce((acc, r) => acc + parseFloat(r.precio_total || 0), 0),
+    };
+  }, [reservasFiltradas, salonId, estadisticas]);
 
   // Manejar ver detalle de reserva
   const handleVerDetalle = async (reserva) => {
@@ -69,20 +95,37 @@ const Reservas = ({ user }) => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Reservas</h1>
           <p className="text-gray-600">Gestiona las reservas de tus salones</p>
         </div>
         
-        <button
-          onClick={handleRefresh}
-          disabled={loading}
-          className="inline-flex items-center space-x-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          <span>Actualizar</span>
-        </button>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {salones.length > 0 && onSalonChange && (
+            <div className="flex items-center space-x-3 bg-white p-2 rounded-lg border border-gray-200 shadow-sm">
+              <Building2 className="w-5 h-5 text-gray-400" />
+              <select
+                value={salonId}
+                onChange={(e) => onSalonChange(e.target.value ? parseInt(e.target.value) : '')}
+                className="border-none text-sm font-medium text-gray-700 focus:ring-0 cursor-pointer bg-transparent outline-none min-w-[200px]"
+              >
+                <option value="">Todos los salones</option>
+                {salones.map(salon => (
+                  <option key={salon.id} value={salon.id}>{salon.nombre}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          <button
+            onClick={handleRefresh}
+            disabled={loading}
+            className="inline-flex items-center space-x-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <span>Actualizar</span>
+          </button>
+        </div>
       </div>
 
       {/* Mensaje de error */}
@@ -105,13 +148,13 @@ const Reservas = ({ user }) => {
 
       {/* Estadísticas */}
       <ReservasStatsCards 
-        estadisticas={estadisticas} 
+        estadisticas={estadisticasFiltradas} 
         loading={loading && !estadisticas.totalReservas}
       />
 
       {/* Lista de reservas */}
       <ReservasList
-        reservas={reservas}
+        reservas={reservasFiltradas}
         loading={loading && reservas.length === 0}
         onVerDetalle={handleVerDetalle}
         onCambiarEstado={handleCambiarEstado}
@@ -129,7 +172,7 @@ const Reservas = ({ user }) => {
       />
 
       {/* Estado vacío personalizado */}
-      {!loading && reservas.length === 0 && !error && (
+      {!loading && reservasFiltradas.length === 0 && !error && (
         <div className="text-center py-20">
           <div className="max-w-md mx-auto">
             <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">

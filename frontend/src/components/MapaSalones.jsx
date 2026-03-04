@@ -108,55 +108,66 @@ export default function MapaSalones({
       }
     };
 
+    // Obtener la imagen principal
+    let imagenPrincipal = 'https://picsum.photos/400/250?random=1';
+    if (salon.fotos && salon.fotos.length > 0) {
+      const fotoPrincipal = salon.fotos.find(foto => foto.es_principal) || salon.fotos[0];
+      if (fotoPrincipal.url.startsWith('http')) {
+        imagenPrincipal = fotoPrincipal.url;
+      } else {
+        imagenPrincipal = `${import.meta.env.VITE_API_URL || 'http://localhost:4000'}${fotoPrincipal.url}`;
+      }
+    } else if (salon.imagen) {
+      imagenPrincipal = salon.imagen;
+    }
+
     return (
-      <div style={{ minWidth: 160, maxWidth: 250 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>
-          {salon.nombre}
+      <div className="flex flex-col w-48 max-w-[200px] -m-1 font-sans overflow-hidden">
+        {/* Foto Princial */}
+        <div className="w-full h-24 relative">
+          <img 
+            src={imagenPrincipal} 
+            alt={salon.nombre} 
+            className="w-full h-full object-cover rounded-t-lg"
+            onError={(e) => {
+              e.target.src = 'https://picsum.photos/400/250?random=1';
+            }}
+          />
+          {salon.tiene_descuentos && (
+            <div className="absolute top-1 right-1 bg-emerald-600/90 backdrop-blur-sm text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm shadow border border-emerald-400/50 uppercase tracking-widest">
+              % OFF
+            </div>
+          )}
         </div>
         
-        {(salon.localidad || salon.ubicacion) && (
-          <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 2 }}>
-            📍 {salon.localidad || salon.ubicacion}
+        {/* Cuerpo del Popup */}
+        <div className="p-2 border-t border-gray-100 bg-white rounded-b-lg flex flex-col gap-1">
+          <div className="font-bold text-gray-800 text-[13px] leading-tight line-clamp-1">
+            {salon.nombre}
           </div>
-        )}
-        
-        {salon.capacidad && (
-          <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 2 }}>
-            👥 Capacidad: {salon.capacidad} personas
+          
+          <div className="text-gray-500 text-[10px] leading-tight line-clamp-1 truncate">
+            {salon.localidad || salon.ubicacion}
           </div>
-        )}
-        
-        {(salon.precio_base || salon.precio) && (
-          <div style={{ 
-            marginTop: 6, 
-            marginBottom: 8, 
-            color: "#16a34a", 
-            fontWeight: 700,
-            fontSize: 14
-          }}>
-            💰 ${(salon.precio_base || salon.precio).toLocaleString("es-AR")}
+          
+          <div className="flex items-center justify-between mt-0.5">
+            <div className="text-gray-500 text-[10px]">
+              {salon.capacidad ? `Hasta ${salon.capacidad} est.` : ''}
+            </div>
+            {(salon.precio_base || salon.precio) && (
+              <div className="text-emerald-600 font-bold text-[12px]">
+                Desde ${(salon.precio_base || salon.precio).toLocaleString("es-AR")}
+              </div>
+            )}
           </div>
-        )}
-        
-        <button
-          onClick={handleVerDetalles}
-          style={{
-            width: '100%',
-            backgroundColor: '#16a34a',
-            color: 'white',
-            border: 'none',
-            borderRadius: '6px',
-            padding: '8px 12px',
-            fontSize: '12px',
-            fontWeight: '600',
-            cursor: 'pointer',
-            transition: 'background-color 0.2s'
-          }}
-          onMouseOver={(e) => e.target.style.backgroundColor = '#15803d'}
-          onMouseOut={(e) => e.target.style.backgroundColor = '#16a34a'}
-        >
-          👁️ Ver detalles
-        </button>
+          
+          <button
+            onClick={handleVerDetalles}
+            className="mt-1.5 w-full bg-emerald-600 hover:bg-emerald-700 text-white border-0 rounded-md py-1.5 px-2 text-[11px] font-semibold transition-colors shadow-sm"
+          >
+            Ver catálogo
+          </button>
+        </div>
       </div>
     );
   };

@@ -9,12 +9,14 @@ export const reportesController = {
                 motivo,
                 descripcion,
                 prioridad,
-                mensajes_reportados
+                mensajes_reportados,
+                tipo_reporte,
+                resena_id
             } = req.body;
 
             const reportante_id = req.user.id; // Asumiendo autenticación middleware
 
-            if (!motivo || !conversacion_id) {
+            if (!motivo || (!conversacion_id && !resena_id)) {
                 return res.status(400).json({ error: 'Faltan campos obligatorios' });
             }
 
@@ -24,7 +26,10 @@ export const reportesController = {
                 conversacion_id,
                 motivo,
                 descripcion,
-                prioridad
+                prioridad,
+                mensajes_reportados,
+                tipo_reporte: tipo_reporte || 'mensaje',
+                resena_id: resena_id || null
             });
 
             res.status(201).json(nuevoReporte);

@@ -15,7 +15,7 @@ export const favoritosService = {
         s.direccion,
         s.descripcion,
         s.capacidad,
-        s.precio_base,
+        COALESCE((SELECT MIN(precio) FROM turnos_salon WHERE salon_id = s.id AND activo = true), 0) as precio_base,
         s.lat,
         s.lng,
         (
@@ -56,7 +56,7 @@ export const favoritosService = {
       WHERE f.usuario_id = $1
       ORDER BY f.created_at DESC
     `;
-    
+
     try {
       const result = await pool.query(query, [clienteId]);
       return result.rows;
@@ -73,9 +73,9 @@ export const favoritosService = {
       SELECT id FROM favoritos 
       WHERE usuario_id = $1 AND salon_id = $2
     `;
-    
+
     const checkResult = await pool.query(checkQuery, [clienteId, salonId]);
-    
+
     if (checkResult.rows.length > 0) {
       throw new Error('Este salón ya existe en tus favoritos');
     }
@@ -85,7 +85,7 @@ export const favoritosService = {
       VALUES ($1, $2)
       RETURNING id, usuario_id, salon_id, created_at
     `;
-    
+
     try {
       const result = await pool.query(query, [clienteId, salonId]);
       return result.rows[0];
@@ -102,14 +102,14 @@ export const favoritosService = {
       WHERE usuario_id = $1 AND salon_id = $2
       RETURNING id
     `;
-    
+
     try {
       const result = await pool.query(query, [clienteId, salonId]);
-      
+
       if (result.rows.length === 0) {
         throw new Error('Favorito no encontrado');
       }
-      
+
       return { message: 'Favorito eliminado exitosamente' };
     } catch (error) {
       console.error('Error en removeFavorito:', error);
@@ -123,7 +123,7 @@ export const favoritosService = {
       SELECT id FROM favoritos 
       WHERE usuario_id = $1 AND salon_id = $2
     `;
-    
+
     try {
       const result = await pool.query(query, [clienteId, salonId]);
       return result.rows.length > 0;
@@ -139,17 +139,17 @@ export const favoritosService = {
       SELECT id FROM favoritos 
       WHERE usuario_id = $1 AND salon_id = $2
     `;
-    
+
     try {
       const checkResult = await pool.query(checkQuery, [clienteId, salonId]);
-      
+
       if (checkResult.rows.length > 0) {
         // Ya existe, eliminarlo
         await pool.query(
           'DELETE FROM favoritos WHERE usuario_id = $1 AND salon_id = $2',
           [clienteId, salonId]
         );
-        
+
         return {
           esFavorito: false,
           accion: 'eliminado'
@@ -160,7 +160,7 @@ export const favoritosService = {
           'INSERT INTO favoritos (usuario_id, salon_id) VALUES ($1, $2)',
           [clienteId, salonId]
         );
-        
+
         return {
           esFavorito: true,
           accion: 'agregado'

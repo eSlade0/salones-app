@@ -3,9 +3,12 @@ import {
   Search, Building2, Eye, XCircle, Trash2, Edit,
   Users, MapPin, DollarSign, Calendar, Loader,
   Mail, Phone, Info, Clock, CheckCircle, ExternalLink,
-  ChevronRight, Map as MapIcon
+  ChevronRight, Map as MapIcon, Download, Star, Image as ImageIcon
 } from 'lucide-react';
 import { useSalonesAdmin } from '../../hooks/useSalonesAdmin';
+import { salonesApi } from '../../api/salonesApi';
+import { turnosApi } from '../../api/turnosApi';
+import Toast from '../Toast';
 
 const SalonesAdmin = () => {
   const [busqueda, setBusqueda] = useState("");
@@ -23,7 +26,59 @@ const SalonesAdmin = () => {
   }), [busqueda, filtroEstado, filtroPropietario, filtroCapacidad]);
 
   // Usar el hook con los filtros
-  const { salones, propietariosUnicos, loading, error } = useSalonesAdmin(filtros);
+  const { salones, propietariosUnicos, loading, error, toggleSalonStatus, deleteSalon, exportarReporte } = useSalonesAdmin(filtros);
+
+  const [actionLoading, setActionLoading] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const handleShowToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleVerDetalles = async (salonBase) => {
+    setActionLoading(true);
+    try {
+      // Intentar cargar detalles completos y turnos para mostrar más info
+      const fullSalon = await salonesApi.getSalonById(salonBase.id);
+      let turnos = [];
+      try {
+        const turnosRes = await turnosApi.getTurnosBySalon(salonBase.id);
+        turnos = turnosRes.data || turnosRes || [];
+      } catch(e) { console.warn("No se pudieron cargar los turnos del salón"); }
+      
+      setModal({
+        tipo: 'ver',
+        salon: { ...salonBase, ...fullSalon, turnos: Array.isArray(turnos) ? turnos : [] }
+      });
+    } catch (err) {
+      handleShowToast('Error al cargar detalles extra, abriendo info básica', 'error');
+      // Fallback
+      setModal({ tipo: 'ver', salon: salonBase });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleConfirmarAccion = async () => {
+    if (!modal) return;
+    setActionLoading(true);
+    try {
+      if (modal.tipo === 'desactivar') {
+        const nuevoEstado = modal.salon.estado === 'Activo' ? 'Inactivo' : 'Activo';
+        await toggleSalonStatus(modal.salon.id, nuevoEstado);
+        handleShowToast(`Salón ${nuevoEstado.toLowerCase()} correctamente.`);
+      } else if (modal.tipo === 'eliminar') {
+        await deleteSalon(modal.salon.id);
+        handleShowToast('Salón eliminado correctamente.');
+      }
+      setModal(null);
+    } catch (err) {
+      handleShowToast(err.message || 'Error al procesar la acción', 'error');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   // Aplicar filtros locales adicionales (ya los aplica el backend, pero lo dejamos por si acaso)
   let filtrados = salones.filter((s) => {
@@ -40,6 +95,8 @@ const SalonesAdmin = () => {
 
   return (
     <div className="space-y-6">
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      
       {/* Header */}
       <div className="flex flex-col gap-4">
         <div className="flex justify-between items-center">
@@ -91,6 +148,29 @@ const SalonesAdmin = () => {
             <option>Mediano (100-200)</option>
             <option>Grande (&gt; 200)</option>
           </select>
+          
+          <button 
+            onClick={async () => {
+              try {
+                setActionLoading(true);
+                await exportarReporte();
+                handleShowToast('Reporte generado correctamente', 'success');
+              } catch (err) {
+                handleShowToast('Error al exportar el reporte', 'error');
+              } finally {
+                setActionLoading(false);
+              }
+            }}
+            disabled={actionLoading}
+            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center whitespace-nowrap disabled:opacity-50"
+          >
+            {actionLoading ? (
+              <Loader className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 mr-2" />
+            )}
+            Exportar
+          </button>
         </div>
       </div>
 
@@ -146,7 +226,7 @@ const SalonesAdmin = () => {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-gray-400" /> Precio base
+                        <DollarSign className="w-4 h-4 text-gray-400" /> Precio desde
                       </span>
                       <span className="font-semibold text-green-600">${s.precio.toLocaleString()}</span>
                     </div>
@@ -161,29 +241,28 @@ const SalonesAdmin = () => {
                   {/* Acciones */}
                   <div className="flex gap-2 pt-4 border-t">
                     <button
-                      onClick={() => setModal({ tipo: "ver", salon: s })}
-                      className="flex-1 py-2 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition-colors flex items-center justify-center gap-2 text-sm font-medium"
+                      onClick={() => handleVerDetalles(s)}
+                      disabled={actionLoading}
+                      className="flex-1 py-2 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition-colors flex items-center justify-center gap-2 text-sm font-medium disabled:opacity-50"
                     >
-                      <Eye className="w-4 h-4" /> Ver
+                      {actionLoading ? <Loader className="w-4 h-4 animate-spin"/>  : <Eye className="w-4 h-4" />} Ver
                     </button>
-                    <button
-                      onClick={() => setModal({ tipo: "editar", salon: s })}
-                      className="py-2 px-3 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
-                      title="Editar"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
+                    {/* Boton Editar Removido por Seguridad Administrativa */}
                     <button
                       onClick={() => setModal({ tipo: "desactivar", salon: s })}
-                      className="py-2 px-3 rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 transition-colors"
-                      title="Desactivar"
+                      className={`py-2 px-3 rounded-lg flex items-center justify-center transition-colors ${
+                        s.estado === 'Activo' 
+                          ? 'bg-yellow-50 text-yellow-600 hover:bg-yellow-100' 
+                          : 'bg-green-50 text-green-600 hover:bg-green-100'
+                      }`}
+                      title={s.estado === 'Activo' ? "Desactivar" : "Activar"}
                     >
-                      <XCircle className="w-4 h-4" />
+                      {s.estado === 'Activo' ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
                     </button>
                     <button
                       onClick={() => setModal({ tipo: "eliminar", salon: s })}
                       className="py-2 px-3 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
-                      title="Eliminar"
+                      title="Eliminar permanentemente"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -251,7 +330,7 @@ const SalonesAdmin = () => {
                         </div>
                         <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
                           <p className="text-[10px] uppercase text-gray-500 font-bold mb-1 flex items-center gap-1">
-                            <DollarSign className="w-3 h-3" /> Precio Base
+                            <DollarSign className="w-3 h-3" /> Precio Desde
                           </p>
                           <p className="text-lg font-bold text-green-600">${modal.salon.precio.toLocaleString()}</p>
                         </div>
@@ -330,6 +409,69 @@ const SalonesAdmin = () => {
                         </div>
                       </div>
 
+                      {/* Galería Adicional */}
+                      {modal.salon.fotos && modal.salon.fotos.length > 0 && (
+                        <div>
+                          <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
+                            <ImageIcon className="w-4 h-4 text-green-600" /> Galería de Imágenes
+                          </h4>
+                          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-gray-300">
+                            {modal.salon.fotos.map(foto => (
+                              <img key={foto.id} src={foto.url} alt="Foto salón" className="w-24 h-24 object-cover rounded-xl border border-gray-100 shadow-sm flex-shrink-0" />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Servicios y Turnos (Dos Columnas) */}
+                      <div className="grid md:grid-cols-2 gap-6">
+                        {/* Servicios */}
+                        {modal.salon.servicios && modal.salon.servicios.incluidos && (
+                          <div className="bg-white border rounded-xl shadow-sm p-4">
+                            <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2 border-b pb-2">
+                              <Star className="w-4 h-4 text-yellow-500" /> Servicios Incluidos
+                            </h4>
+                            <div className="flex flex-wrap gap-2">
+                              {modal.salon.servicios.incluidos.length > 0 ? (
+                                modal.salon.servicios.incluidos.map(s => (
+                                  <span key={s.id} className="text-[11px] font-medium bg-green-50 text-green-700 px-2 py-1.5 rounded-lg border border-green-100">
+                                    {s.nombre}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-xs text-gray-400">Sin servicios agregados</span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Turnos */}
+                        {modal.salon.turnos && (
+                          <div className="bg-white border rounded-xl shadow-sm p-4">
+                            <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2 border-b pb-2">
+                              <Clock className="w-4 h-4 text-blue-500" /> Turnos Disponibles
+                            </h4>
+                            <div className="space-y-2 max-h-40 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-gray-200">
+                              {modal.salon.turnos.length > 0 ? (
+                                modal.salon.turnos.map(t => (
+                                  <div key={t.id} className="flex justify-between items-center text-xs p-2 rounded-lg bg-gray-50 border border-gray-100">
+                                    <div className="flex flex-col">
+                                      <span className="font-bold text-gray-800">{t.nombre}</span>
+                                      <span className="text-gray-500">{t.hora_inicio.slice(0,5)} a {t.hora_fin.slice(0,5)} hs</span>
+                                    </div>
+                                    <div className="text-right">
+                                      <span className="font-bold text-green-600">${parseFloat(t.precio).toLocaleString()}</span>
+                                    </div>
+                                  </div>
+                                ))
+                              ) : (
+                                <span className="text-xs text-gray-400">El propietario no configuro ningún turno aún.</span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
                       {/* Footer Info */}
                       <div className="flex items-center justify-between pt-6 border-t text-[11px] text-gray-400">
                         <div className="flex items-center gap-2">
@@ -344,68 +486,21 @@ const SalonesAdmin = () => {
                     </div>
                   )}
 
-                  {modal.tipo === "editar" && (
-                    <div className="space-y-5">
-                      <div className="grid md:grid-cols-2 gap-4">
-                        <div className="col-span-2">
-                          <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                            Nombre del salón
-                          </label>
-                          <input
-                            type="text"
-                            defaultValue={modal.salon.nombre}
-                            className="w-full border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all outline-none border"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                            Capacidad Máxima
-                          </label>
-                          <div className="relative">
-                            <Users className="absolute left-3 top-3.5 w-4 h-4 text-gray-400" />
-                            <input
-                              type="number"
-                              defaultValue={modal.salon.capacidad}
-                              className="w-full border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all outline-none border"
-                            />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                            Precio Base ($)
-                          </label>
-                          <div className="relative">
-                            <DollarSign className="absolute left-3 top-3.5 w-4 h-4 text-gray-400" />
-                            <input
-                              type="number"
-                              defaultValue={modal.salon.precio}
-                              className="w-full border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all outline-none border"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                          Estado del Salón
-                        </label>
-                        <select className="w-full border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all outline-none border appearance-none bg-white">
-                          <option value="aprobado" selected={modal.salon.estado === 'Activo'}>Activo / Aprobado</option>
-                          <option value="pendiente" selected={modal.salon.estado === 'Pendiente'}>Pendiente de Revisión</option>
-                          <option value="rechazado" selected={modal.salon.estado === 'Inactivo'}>Inactivo / Rechazado</option>
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
                   {modal.tipo === "desactivar" && (
                     <div className="py-4 text-center">
-                      <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <XCircle className="w-10 h-10" />
+                      <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
+                        modal.salon.estado === 'Activo' ? 'bg-yellow-100 text-yellow-600' : 'bg-green-100 text-green-600'
+                      }`}>
+                        {modal.salon.estado === 'Activo' ? <XCircle className="w-10 h-10" /> : <CheckCircle className="w-10 h-10" />}
                       </div>
-                      <h4 className="text-xl font-bold text-gray-900 mb-2">¿Confirmar Desactivación?</h4>
+                      <h4 className="text-xl font-bold text-gray-900 mb-2">
+                        {modal.salon.estado === 'Activo' ? '¿Confirmar Desactivación?' : '¿Confirmar Activación?'}
+                      </h4>
                       <p className="text-gray-600 max-w-sm mx-auto">
-                        Al desactivar <span className="font-bold text-gray-900">{modal.salon.nombre}</span>, 
-                        dejará de ser visible para los clientes pero mantendrá toda su información y reservas.
+                        {modal.salon.estado === 'Activo' 
+                          ? <>Al desactivar <span className="font-bold text-gray-900">{modal.salon.nombre}</span>, dejará de ser visible para los clientes pero mantendrá toda su información y reservas.</>
+                          : <>Al activar <span className="font-bold text-gray-900">{modal.salon.nombre}</span>, volverá a estar disponible para recibir clientes y su información será pública nuevamente.</>
+                        }
                       </p>
                     </div>
                   )}
@@ -440,14 +535,15 @@ const SalonesAdmin = () => {
                     </button>
                     {modal.tipo !== "ver" && (
                       <button
-                        onClick={() => setModal(null)}
-                        className={`flex-1 px-6 py-4 rounded-2xl text-white font-bold shadow-lg transform hover:-translate-y-1 transition-all ${
+                        onClick={handleConfirmarAccion}
+                        disabled={actionLoading}
+                        className={`flex-1 flex justify-center items-center px-6 py-4 rounded-2xl text-white font-bold shadow-lg transform hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none ${
                           modal.tipo === "eliminar" ? "bg-red-600 shadow-red-200" :
                           modal.tipo === "desactivar" ? "bg-yellow-500 shadow-yellow-200" :
                           "bg-green-600 shadow-green-200"
                         }`}
                       >
-                        Confirmar Acción
+                        {actionLoading ? <Loader className="w-5 h-5 animate-spin" /> : "Confirmar Acción"}
                       </button>
                     )}
                   </div>

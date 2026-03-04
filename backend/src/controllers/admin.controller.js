@@ -1,5 +1,11 @@
 // src/controllers/admin.controller.js
 import { AdminService } from "../services/admin.service.js";
+import {
+  pdfService,
+  generarReporteUsuariosPDF,
+  generarReporteSalonesPDF,
+  generarReporteDashboardAdminPDF
+} from "../services/pdf.service.js";
 
 export const getUsuarios = async (req, res) => {
   try {
@@ -158,6 +164,32 @@ export const changeUserRole = async (req, res) => {
   }
 };
 
+export const exportarUsuariosPdf = async (req, res) => {
+  try {
+    const { estado, tipo, search } = req.query;
+    const filters = {
+      estado: estado || 'todos',
+      tipo: tipo || 'todos',
+      search: search || '',
+      page: 1,
+      limit: 1000 // Obtener hasta 1000 usuarios para el reporte
+    };
+
+    const result = await AdminService.getUsuarios(filters);
+
+    if (!result || !result.data) {
+      return res.status(404).json({ success: false, error: 'No se encontraron usuarios para exportar' });
+    }
+
+    await generarReporteUsuariosPDF(result.data, res, filters);
+  } catch (error) {
+    console.error('Error al exportar usuarios:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, error: 'Error al generar el reporte PDF' });
+    }
+  }
+};
+
 export const getSalones = async (req, res) => {
   try {
     const { busqueda, estado, propietario, capacidad } = req.query;
@@ -183,6 +215,73 @@ export const getSalones = async (req, res) => {
     });
   }
 };
+
+export const exportarSalonesPdf = async (req, res) => {
+  try {
+    const { busqueda, estado, propietario, capacidad } = req.query;
+
+    const filtros = {
+      busqueda: busqueda || '',
+      estado: estado || 'Todos',
+      propietario: propietario || 'Todos',
+      capacidad: capacidad || 'Todos'
+    };
+
+    const salones = await AdminService.getSalones(filtros);
+
+    if (!salones || salones.length === 0) {
+      return res.status(404).json({ success: false, error: 'No se encontraron salones para exportar' });
+    }
+
+    await generarReporteSalonesPDF(salones, res, filtros);
+  } catch (error) {
+    console.error('Error al exportar salones:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, error: 'Error al generar el reporte PDF' });
+    }
+  }
+};
+
+export const toggleSalonStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { estado } = req.body;
+
+    // Mapear el estado a lo que acepta la BD. Si ya se envía 'aprobado', 'rechazado', usar eso directo.
+    let nuevoEstado = estado;
+    if (estado === 'Activo') nuevoEstado = 'aprobado';
+    else if (estado === 'Pendiente') nuevoEstado = 'pendiente';
+    else if (estado === 'Inactivo') nuevoEstado = 'rechazado';
+
+    const salon = await AdminService.toggleSalonStatus(id, nuevoEstado);
+
+    if (!salon) {
+      return res.status(404).json({ success: false, error: 'Salón no encontrado' });
+    }
+
+    res.json({ success: true, message: 'Estado del salón actualizado', data: salon });
+  } catch (error) {
+    console.error('Error en toggleSalonStatus:', error);
+    res.status(500).json({ success: false, error: 'Error al cambiar estado del salón' });
+  }
+};
+
+export const deleteSalon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const salon = await AdminService.deleteSalon(id);
+
+    if (!salon) {
+      return res.status(404).json({ success: false, error: 'Salón no encontrado' });
+    }
+
+    res.json({ success: true, message: 'Salón eliminado correctamente' });
+  } catch (error) {
+    console.error('Error en deleteSalon:', error);
+    res.status(500).json({ success: false, error: 'Error al eliminar el salón' });
+  }
+};
+
 
 export const obtenerSolicitudes = async (req, res) => {
   try {
@@ -366,7 +465,9 @@ export const obtenerHistorialSalon = async (req, res) => {
 
 export const getDashboardStats = async (req, res) => {
   try {
-    const stats = await AdminService.getDashboardStats();
+    const { meses } = req.query;
+    const mesesNum = meses ? parseInt(meses) : 1;
+    const stats = await AdminService.getDashboardStats(mesesNum);
 
     res.json({
       success: true,
@@ -379,6 +480,28 @@ export const getDashboardStats = async (req, res) => {
       message: 'Error al obtener estadísticas del dashboard',
       error: error.message
     });
+  }
+};
+
+export const exportarDashboardPdf = async (req, res) => {
+  try {
+    const { meses } = req.query;
+    const mesesNum = meses ? parseInt(meses) : 1;
+
+    // Obtener los datos necesarios
+    const [stats, tendencia, topSalones] = await Promise.all([
+      AdminService.getDashboardStats(mesesNum),
+      AdminService.getTendenciaReservas(mesesNum),
+      AdminService.getTopSalones(5)
+    ]);
+
+    // Generar el PDF
+    await generarReporteDashboardAdminPDF(stats, tendencia, topSalones, mesesNum, res);
+  } catch (error) {
+    console.error('Error al exportar dashboard:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, error: 'Error al generar el reporte PDF' });
+    }
   }
 };
 

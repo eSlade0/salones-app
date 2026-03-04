@@ -175,8 +175,8 @@ const SalonDetail = ({
 
         {/* Columna Derecha: Info Lateral */}
         <div className="space-y-6">
-          {/* Precio */}
-          <PrecioCard precio={salon.precio_base} modo={salon.modo_reserva} salon={salon} />
+          {/* Modo de Reserva */}
+          <ModoReservaCard modo={salon.modo_reserva} />
 
           {/* Información básica */}
           <InfoCard salon={salon} />
@@ -390,17 +390,10 @@ const EtiquetasCard = ({ etiquetas }) => (
   </div>
 );
 
-// Componente de precio
-const PrecioCard = ({ precio, modo, salon }) => {
+// Componente de Modo de Reserva
+const ModoReservaCard = ({ modo }) => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-      <div className="mb-4">
-        <span className="text-sm text-gray-500 uppercase tracking-widest font-semibold">Precio Base</span>
-        <div className="flex items-baseline mt-1">
-          <span className="text-4xl font-bold text-emerald-600">${precio}</span>
-          <span className="ml-2 text-gray-500">/ evento</span>
-        </div>
-      </div>
 
       <div className={`p-3 rounded-lg border flex items-center gap-3 ${modo === 'automatico'
         ? 'bg-emerald-50 border-emerald-100 text-emerald-800'

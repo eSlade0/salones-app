@@ -24,7 +24,7 @@ export const useUsuarios = (filtros = {}) => {
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await usuariosApi.getUsuarios({ ...currentFiltros, page });
       setUsuarios(response.data || []);
       setPagination(response.pagination || { page, limit: 10, total: 0, pages: 0 });
@@ -78,6 +78,15 @@ export const useUsuarios = (filtros = {}) => {
     }
   }, [fetchUsuarios, filtros, pagination.pages]);
 
+  const exportarReporte = useCallback(async () => {
+    try {
+      await usuariosApi.exportarUsuarios(filtros);
+    } catch (err) {
+      console.error('Error al exportar reporte:', err);
+      throw err;
+    }
+  }, [filtros]);
+
   return {
     usuarios,
     estadisticas,
@@ -88,6 +97,7 @@ export const useUsuarios = (filtros = {}) => {
     toggleUserStatus,
     deleteUsuario,
     goToPage,
-    changeUserRole
+    changeUserRole,
+    exportarReporte
   };
 };

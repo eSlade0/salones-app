@@ -6,12 +6,19 @@ import {
   FaCar,
   FaWifi,
   FaGift,
+  FaCheckCircle,
+  FaCamera,
+  FaPaintBrush,
+  FaParking,
+  FaSnowflake,
+  FaLightbulb,
+  FaVolumeUp
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import FavoritoButton from "./FavoritoButton";
 
 const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
-  const servicios = ["Catering", "Sonido", "WiFi", "Estacionamiento"];
+
 
   // Obtener la primera imagen - adaptado para salon.fotos
   let imagenPrincipal = 'https://picsum.photos/400/250?random=1'; // default
@@ -38,19 +45,81 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
   const rating = salon.calificacion_promedio || salon.rating || 0;
   const totalResenas = salon.total_resenas || 0;
 
-  // Determinar disponibilidad (por defecto true si no existe el campo)
-  const disponible = salon.disponible !== undefined ? salon.disponible : true;
 
   // Obtener precio desde precio_base
   const precio = salon.precio_base || salon.precio || 0;
 
+  // Lógica de servicios dinámicos
+  let serviciosReales = [];
+  if (Array.isArray(salon.servicios_nombres)) {
+    serviciosReales = salon.servicios_nombres;
+  } else if (salon.servicios && Array.isArray(salon.servicios.incluidos)) {
+    serviciosReales = salon.servicios.incluidos.map(s => s.nombre);
+  } else if (Array.isArray(salon.servicios)) {
+    serviciosReales = salon.servicios.map(s => typeof s === 'string' ? s : s.nombre);
+  }
+
+  // Incluir estacionamiento si está como booleano/propiedad directa
+  if (salon.tiene_estacionamiento && !serviciosReales.some(s => s?.toLowerCase().includes('estacionamiento'))) {
+    serviciosReales.push("Estacionamiento");
+  }
+
+  // Filtrar posibles nulos
+  serviciosReales = serviciosReales.filter(Boolean);
+
+  const getIconForService = (name) => {
+    const lowerName = name.toLowerCase();
+    if (lowerName.includes('cater') || lowerName.includes('comida') || lowerName.includes('gastronom') || lowerName.includes('vajilla') || lowerName.includes('menu')) return FaUtensils;
+    if (lowerName.includes('sonido') || lowerName.includes('audi') || lowerName.includes('dj') || lowerName.includes('musica')) return FaMusic;
+    if (lowerName.includes('wifi') || lowerName.includes('internet')) return FaWifi;
+    if (lowerName.includes('estacionamiento') || lowerName.includes('parking') || lowerName.includes('cochera')) return FaParking;
+    if (lowerName.includes('decor')) return FaGift;
+    if (lowerName.includes('fotograf') || lowerName.includes('video') || lowerName.includes('camara')) return FaCamera;
+    if (lowerName.includes('climatiz') || lowerName.includes('acondicionado') || lowerName.includes('frio') || lowerName.includes('calefac.ice') || lowerName.includes('calefac')) return FaSnowflake;
+    if (lowerName.includes('ilumin') || lowerName.includes('luces') || lowerName.includes('pantalla')) return FaLightbulb;
+    if (lowerName.includes('animac') || lowerName.includes('show')) return FaVolumeUp;
+    return null;
+  };
+
+  const MAX_SERVICES = 4;
+  
+  // Filtrar solo servicios con íconos válidos y evitar íconos duplicados
+  const serviciosMostrables = [];
+  const iconSet = new Set();
+  
+  for (const servicio of serviciosReales) {
+    const Icon = getIconForService(servicio);
+    if (Icon && !iconSet.has(Icon)) {
+      iconSet.add(Icon);
+      serviciosMostrables.push({ nombre: servicio, Icon });
+    }
+  }
+
+  const serviciosMostrar = serviciosMostrables.slice(0, MAX_SERVICES);
+  const serviciosExtra = serviciosReales.length - serviciosMostrar.length;
+
   return (
     <div
-      className={`bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition
+      className={`relative bg-white rounded-xl shadow-lg hover:shadow-xl transition flex flex-col h-full
         ${small ? "h-auto" : ""}`}
     >
+      {/* Badge de descuento (Ribbon 3D) */}
+      {salon.tiene_descuentos && (
+        <div className={`absolute -right-2 z-20 ${small ? "top-2" : "top-4"}`}>
+          <div className={`bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold shadow-[0_2px_8px_rgba(0,0,0,0.25)] flex items-center rounded-l-md border-y border-l border-emerald-400/30 ${small ? "text-[9px] px-2 py-1 gap-1" : "text-[11px] px-2.5 py-1.5 gap-1.5"}`}>
+            <svg className={`${small ? "w-2.5 h-2.5" : "w-3.5 h-3.5"} text-white`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+            <span className="tracking-widest">% OFF</span>
+          </div>
+          <div className="absolute right-0 top-full">
+            <div className={`w-0 h-0 border-r-transparent ${small ? "border-t-[4px] border-t-emerald-900 border-r-[6px]" : "border-t-[6px] border-t-emerald-900 border-r-[8px]"}`}></div>
+          </div>
+        </div>
+      )}
+
       {/* Imagen */}
-      <div className={`relative ${small ? "h-28" : "h-48"}`}>
+      <div className={`relative w-full overflow-hidden rounded-t-xl shrink-0 ${small ? "h-28" : "h-48"}`}>
         <img
           src={imagenPrincipal}
           alt={salon.nombre}
@@ -68,25 +137,10 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
           </div>
         )}
 
-        <span
-          className={`absolute top-2 right-2 px-2 py-0.5 text-xs font-medium rounded-full ${disponible
-            ? "bg-emerald-100 text-emerald-700"
-            : "bg-red-100 text-red-600"
-            }`}
-        >
-          {disponible ? "Disponible" : "No disponible"}
-        </span>
-
-        {/* Badge de descuento */}
-        {salon.tiene_descuentos && !small && (
-          <span className="absolute bottom-2 left-2 bg-gradient-to-r from-orange-500 to-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg z-10 flex items-center gap-1">
-            🔥 Descuentos disponibles
-          </span>
-        )}
       </div>
 
       {/* Contenido */}
-      <div className={`p-4 ${small ? "text-sm" : "p-5 text-base"}`}>
+      <div className={`p-4 flex flex-col flex-grow ${small ? "text-sm" : "p-5 text-base"}`}>
         <h2 className={`${small ? "text-base" : "text-lg"} font-semibold text-gray-800`}>
           {salon.nombre}
         </h2>
@@ -109,32 +163,49 @@ const SalonCard = ({ salon, small, showFavoriteButton = true }) => {
         </div>
 
         {/* Servicios */}
-        {!small && (
-          <div className="flex items-center gap-3 mt-3 text-gray-600 text-lg">
-            {servicios.includes("Catering") && <FaUtensils title="Catering" />}
-            {servicios.includes("Sonido") && <FaMusic title="Sonido" />}
-            {servicios.includes("Decoracion") && <FaGift title="Decoración" />}
-            {servicios.includes("Estacionamiento") && <FaCar title="Estacionamiento" />}
-            {servicios.includes("WiFi") && <FaWifi title="WiFi" />}
+        {!small && serviciosReales.length > 0 && (
+          <div className="flex items-center gap-2 mt-3">
+            {serviciosMostrar.map((item, index) => {
+              const { Icon, nombre } = item;
+              return (
+                <div 
+                  key={index} 
+                  className="flex items-center justify-center w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 hover:bg-emerald-100 hover:scale-110 transition-transform cursor-help"
+                  title={nombre}
+                >
+                  <Icon size={14} />
+                </div>
+              );
+            })}
+            {serviciosExtra > 0 && (
+              <div 
+                className="flex items-center justify-center px-2 h-8 rounded-full bg-gray-50 text-gray-500 border border-gray-200 text-xs font-semibold cursor-help" 
+                title={`+${serviciosExtra} servicios más que no se muestran aquí`}
+              >
+                +{serviciosExtra}
+              </div>
+            )}
           </div>
         )}
 
         {/* Precio */}
         <p className={`mt-2 font-bold text-emerald-600 ${small ? "text-sm" : "text-lg"}`}>
-          ${precio.toLocaleString("es-AR")}
+          Desde ${precio.toLocaleString("es-AR")}
         </p>
         <p className={`${small ? "text-xs" : "text-sm"} text-gray-500`}>
           Hasta {salon.capacidad} personas
         </p>
 
         {/* Botón Ver más */}
-        <Link
-          to={`/salones/${salon.id}`}
-          className={`mt-3 block text-center w-full bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition
-            ${small ? "text-xs py-1" : "py-2 text-sm"}`}
-        >
-          Ver más
-        </Link>
+        <div className="mt-auto pt-3">
+          <Link
+            to={`/salones/${salon.id}`}
+            className={`block text-center w-full bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition
+              ${small ? "text-xs py-1" : "py-2 text-sm"}`}
+          >
+            Ver más
+          </Link>
+        </div>
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ export const useResenasSalon = (salonId) => {
 
   const fetchResenas = useCallback(async () => {
     if (!salonId) return;
-    
+
     setLoading(true);
     setError(null);
     try {
@@ -45,7 +45,7 @@ export const useEstadisticasResenas = (salonId) => {
 
   const fetchEstadisticas = useCallback(async () => {
     if (!salonId) return;
-    
+
     setLoading(true);
     setError(null);
     try {
@@ -144,7 +144,7 @@ export const usePuedeResenar = (salonId) => {
 
   const checkPermisos = useCallback(async () => {
     if (!salonId) return;
-    
+
     setLoading(true);
     setError(null);
     try {
@@ -184,7 +184,7 @@ export const useResenaUsuario = (salonId) => {
 
   const fetchResenaUsuario = useCallback(async () => {
     if (!salonId) return;
-    
+
     setLoading(true);
     setError(null);
     try {
@@ -209,5 +209,39 @@ export const useResenaUsuario = (salonId) => {
     loading,
     error,
     refetch: fetchResenaUsuario
+  };
+};
+
+// Hook para obtener todas las reseñas del usuario activo
+export const useMisResenas = () => {
+  const [misResenas, setMisResenas] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const fetchMisResenas = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await resenasApi.getMisResenas();
+      setMisResenas(data);
+      return data;
+    } catch (err) {
+      setError(err.message);
+      setMisResenas([]);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMisResenas();
+  }, [fetchMisResenas]);
+
+  return {
+    misResenas,
+    loading,
+    error,
+    refetch: fetchMisResenas
   };
 };

@@ -9,9 +9,13 @@ import {
   toggleUserStatus,
   deleteUsuario,
   changeUserRole,
+  exportarUsuariosPdf,
 
   // 🆕 Funciones de salones
   getSalones,
+  exportarSalonesPdf,
+  toggleSalonStatus,
+  deleteSalon,
 
   // 🆕 Funciones de solicitudes
   obtenerSolicitudes,
@@ -24,6 +28,7 @@ import {
 
   // 🆕 Funciones de dashboard
   getDashboardStats,
+  exportarDashboardPdf,
   getTendenciaReservas,
   getTopSalones
 } from "../controllers/admin.controller.js";
@@ -38,6 +43,7 @@ router.use(verifyAdmin);
 // ========================================
 router.get("/usuarios", getUsuarios);
 router.get("/usuarios/estadisticas", getEstadisticas);
+router.get("/usuarios/exportar", exportarUsuariosPdf);
 router.get("/usuarios/:id", getUsuarioById);
 router.put("/usuarios/:id/status", toggleUserStatus);
 router.put("/usuarios/:id/role", changeUserRole);
@@ -47,6 +53,9 @@ router.delete("/usuarios/:id", deleteUsuario);
 // RUTAS DE GESTIÓN DE SALONES
 // ========================================
 router.get("/salones", getSalones);
+router.get("/salones/exportar", exportarSalonesPdf);
+router.put("/salones/:id/status", toggleSalonStatus);
+router.delete("/salones/:id", deleteSalon);
 
 // ========================================
 // 🆕 RUTAS DE GESTIÓN DE SOLICITUDES
@@ -63,6 +72,7 @@ router.post('/solicitudes/:id/en-revision', marcarEnRevision);
 // 🆕 RUTAS DE DASHBOARD
 // ========================================
 router.get('/dashboard/stats', getDashboardStats);
+router.get('/dashboard/exportar', exportarDashboardPdf);
 router.get('/dashboard/tendencia-reservas', getTendenciaReservas);
 router.get('/dashboard/top-salones', getTopSalones);
 

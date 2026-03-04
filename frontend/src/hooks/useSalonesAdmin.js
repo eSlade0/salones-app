@@ -33,11 +33,33 @@ export const useSalonesAdmin = (filtros = {}) => {
         fetchSalones();
     }, [fetchSalones]);
 
+    const toggleSalonStatus = useCallback(async (salonId, estado) => {
+        await usuariosApi.toggleSalonStatus(salonId, estado);
+        await fetchSalones();
+    }, [fetchSalones]);
+
+    const deleteSalon = useCallback(async (salonId) => {
+        await usuariosApi.deleteSalon(salonId);
+        await fetchSalones();
+    }, [fetchSalones]);
+
+    const exportarReporte = useCallback(async () => {
+        try {
+            await usuariosApi.exportarSalones(filtros);
+        } catch (err) {
+            console.error('Error al exportar reporte:', err);
+            throw err;
+        }
+    }, [filtros]);
+
     return {
         salones,
         propietariosUnicos,
         loading,
         error,
-        refresh: fetchSalones
+        refresh: fetchSalones,
+        toggleSalonStatus,
+        deleteSalon,
+        exportarReporte
     };
 };

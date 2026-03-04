@@ -322,7 +322,7 @@ const OwnerDashboard = ({ user }) => {
       case 'salon':
         return <MiSalon user={user} />; // ✅ Componente real
       case 'reservas':
-        return <Reservas user={user} />; // ✅ Componente real
+        return <Reservas user={user} salones={salones} salonId={salonSeleccionado === '' ? '' : salonSeleccionado} onSalonChange={setSalonSeleccionado} />; // ✅ Componente real
       case 'calendario':
         return <Calendario user={user} />; // ✅ Componente real
       case 'estadisticas':

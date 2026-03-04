@@ -89,18 +89,52 @@ export default function MapSection() {
     });
 
     // Icono personalizado para marcadores
-    const salonIcon = L.icon({
-      iconUrl: "https://cdn-icons-png.flaticon.com/512/854/854878.png",
-      iconSize: [30, 30],
-      iconAnchor: [16, 32],
-      popupAnchor: [0, -32],
-    });
+    const createCustomIcon = (precio) => {
+      const priceLabel = precio ? `$${parseFloat(precio).toLocaleString("es-AR")}` : "Ver";
+      
+      const html = `
+        <div class="custom-home-marker" style="display: flex; flex-direction: column; align-items: center; transform: translateY(-8px);">
+          <div class="marker-pill" style="
+            background-color: #111827;
+            color: white;
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            border: 2px solid white;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+          ">
+            ${priceLabel}
+          </div>
+          <div class="marker-arrow" style="
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 8px solid white;
+            margin-top: -1.5px;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+          "></div>
+        </div>
+      `;
+
+      return L.divIcon({
+        className: "leaflet-price-icon-home border-0 bg-transparent",
+        html,
+        iconSize: [80, 48],
+        iconAnchor: [40, 48],
+      });
+    };
 
     // Agregar marcadores
     salones.forEach((salon) => {
       if (salon.lat && salon.lng) {
         const marker = L.marker([parseFloat(salon.lat), parseFloat(salon.lng)], { 
-          icon: salonIcon 
+          icon: createCustomIcon(salon.precio_base) 
         }).addTo(map);
 
         const fotoObj = salon.fotos?.find(f => f.es_principal) || salon.fotos?.[0];
@@ -134,6 +168,21 @@ export default function MapSection() {
 
   return (
     <section className="pt-0 pb-12 bg-white">
+      <style>{`
+        .leaflet-marker-icon:hover {
+          z-index: 1000 !important;
+        }
+        .leaflet-marker-icon:hover .marker-pill {
+          transform: scale(1.15);
+          background-color: #10b981 !important;
+          border-color: #ffffff !important;
+          box-shadow: 0 8px 16px rgba(16, 185, 129, 0.4) !important;
+        }
+        .leaflet-marker-icon:hover .marker-arrow {
+          transform: translateY(2px);
+          border-top-color: #10b981 !important;
+        }
+      `}</style>
       <div className="max-w-6xl mx-auto px-4 text-center">
         <h2 className="text-3xl font-bold mb-4 text-gray-800">
           Salones en Catamarca

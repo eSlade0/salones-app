@@ -16,7 +16,8 @@ import {
   Phone,
   MapPin,
   CheckCircle,
-  Loader
+  Loader,
+  FileText
 } from 'lucide-react';
 import { useUsuarios } from '../../hooks/useUsuarios';
 import Toast from '../Toast';
@@ -38,7 +39,7 @@ const UsuariosAdmin = () => {
     tipo: filterTipo
   }), [searchTerm, filterStatus, filterTipo]);
 
-  const { usuarios, estadisticas, pagination, loading, error, toggleUserStatus, deleteUsuario, goToPage, changeUserRole } = useUsuarios(filtros);
+  const { usuarios, estadisticas, pagination, loading, error, toggleUserStatus, deleteUsuario, goToPage, changeUserRole, exportarReporte } = useUsuarios(filtros);
 
   // Debug pagination
   useEffect(() => {
@@ -235,36 +236,85 @@ const UsuariosAdmin = () => {
 
             {/* Estadísticas según tipo */}
             {selectedUser.tipo === 'propietario' ? (
-              <div className="bg-blue-50 rounded-xl p-4">
-                <h4 className="font-semibold text-gray-900 mb-3">Estadísticas como Propietario</h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <div className="flex items-center space-x-2 mb-1">
-                      <Building2 className="w-4 h-4 text-blue-600" />
-                      <span className="text-sm text-gray-600">Salones</span>
+              <>
+                <div className="bg-blue-50 rounded-xl p-4">
+                  <h4 className="font-semibold text-gray-900 mb-3">Estadísticas como Propietario</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="flex items-center space-x-2 mb-1">
+                        <Building2 className="w-4 h-4 text-blue-600" />
+                        <span className="text-sm text-gray-600">Salones</span>
+                      </div>
+                      <p className="text-2xl font-bold text-gray-900">
+                        {selectedUser.salones_publicados || 0}
+                      </p>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">
-                      {selectedUser.salones_publicados || 0}
-                    </p>
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-2 mb-1">
-                      <Star className="w-4 h-4 text-yellow-500" />
-                      <span className="text-sm text-gray-600">Calificación</span>
+                    <div>
+                      <div className="flex items-center space-x-2 mb-1">
+                        <Star className="w-4 h-4 text-yellow-500" />
+                        <span className="text-sm text-gray-600">Calificación</span>
+                      </div>
+                      <p className="text-2xl font-bold text-gray-900">
+                        {selectedUser.calificacion ? parseFloat(selectedUser.calificacion).toFixed(1) : '0'}
+                      </p>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">
-                      {selectedUser.calificacion ? parseFloat(selectedUser.calificacion).toFixed(1) : '0'}
-                    </p>
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-2 mb-1">
-                      <Users className="w-4 h-4 text-blue-600" />
-                      <span className="text-sm text-gray-600">Reseñas</span>
+                    <div>
+                      <div className="flex items-center space-x-2 mb-1">
+                        <Users className="w-4 h-4 text-blue-600" />
+                        <span className="text-sm text-gray-600">Reseñas</span>
+                      </div>
+                      <p className="text-2xl font-bold text-gray-900">{selectedUser.total_resenas || 0}</p>
                     </div>
-                    <p className="text-2xl font-bold text-gray-900">{selectedUser.total_resenas || 0}</p>
                   </div>
                 </div>
-              </div>
+                
+                {/* Documentación y Facturación */}
+                <div className="bg-orange-50 rounded-xl p-4 mt-4">
+                  <h4 className="font-semibold text-gray-900 mb-3">Documentación y Facturación</h4>
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">CUIT:</span>
+                      <span className="font-medium text-gray-900">{selectedUser.cuit || 'No registrado'}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Razón Social:</span>
+                      <span className="font-medium text-gray-900">{selectedUser.razon_social || 'No registrado'}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Dirección Comercial:</span>
+                      <span className="font-medium text-gray-900">{selectedUser.direccion_comercial || 'No registrado'}</span>
+                    </div>
+                    
+                    {(selectedUser.foto_dni_frente || selectedUser.foto_dni_dorso) && (
+                      <div className="mt-4 pt-3 border-t border-orange-200">
+                        <span className="text-sm font-medium text-gray-700 block mb-2">Documento de Identidad (DNI):</span>
+                        <div className="flex gap-4">
+                          {selectedUser.foto_dni_frente && (
+                            <a 
+                              href={`${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:4000'}/${selectedUser.foto_dni_frente.replace(/^[/]/, '')}`} 
+                              target="_blank" 
+                              rel="noopener noreferrer" 
+                              className="bg-white px-3 py-2 rounded-lg border border-orange-200 text-orange-600 hover:bg-orange-100 transition-colors text-sm flex items-center gap-2 font-medium"
+                            >
+                              <FileText className="w-4 h-4" /> Frente DNI
+                            </a>
+                          )}
+                          {selectedUser.foto_dni_dorso && (
+                            <a 
+                              href={`${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:4000'}/${selectedUser.foto_dni_dorso.replace(/^[/]/, '')}`} 
+                              target="_blank" 
+                              rel="noopener noreferrer" 
+                              className="bg-white px-3 py-2 rounded-lg border border-orange-200 text-orange-600 hover:bg-orange-100 transition-colors text-sm flex items-center gap-2 font-medium"
+                            >
+                              <FileText className="w-4 h-4" /> Dorso DNI
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
             ) : (
               <div className="bg-emerald-50 rounded-xl p-4">
                 <h4 className="font-semibold text-gray-900 mb-3">Estadísticas como Cliente</h4>
@@ -348,17 +398,19 @@ const UsuariosAdmin = () => {
                   {actionLoading ? 'Activando...' : 'Activar Usuario'}
                 </button>
               )}
-              <button
-                onClick={() => {
-                  setUserToDelete(selectedUser);
-                  setShowDeleteConfirm(true);
-                }}
-                disabled={actionLoading}
-                className="flex-1 bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Eliminar Usuario
-              </button>
+              {selectedUser.estado !== 'inactivo' && (
+                <button
+                  onClick={() => {
+                    setUserToDelete(selectedUser);
+                    setShowDeleteConfirm(true);
+                  }}
+                  disabled={actionLoading}
+                  className="flex-1 bg-red-600 text-white px-4 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Eliminar Usuario
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -465,8 +517,26 @@ const UsuariosAdmin = () => {
             <option value="suspendido">Suspendidos</option>
             <option value="inactivo">Inactivos</option>
           </select>
-          <button className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center whitespace-nowrap">
-            <Download className="w-4 h-4 mr-2" />
+          <button 
+            onClick={async () => {
+              try {
+                setActionLoading(true);
+                await exportarReporte();
+                handleShowToast('Reporte generado correctamente', 'success');
+              } catch (err) {
+                handleShowToast('Error al exportar el reporte', 'error');
+              } finally {
+                setActionLoading(false);
+              }
+            }}
+            disabled={actionLoading}
+            className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center whitespace-nowrap disabled:opacity-50"
+          >
+            {actionLoading ? (
+              <Loader className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 mr-2" />
+            )}
             Exportar
           </button>
         </div>
@@ -641,17 +711,19 @@ const UsuariosAdmin = () => {
                                 <Unlock className="w-4 h-4" />
                               </button>
                             )}
-                            <button
-                              onClick={() => {
-                                setUserToDelete(usuario);
-                                setShowDeleteConfirm(true);
-                              }}
-                              disabled={actionLoading}
-                              className="text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                              title="Eliminar"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {usuario.estado !== 'inactivo' && (
+                              <button
+                                onClick={() => {
+                                  setUserToDelete(usuario);
+                                  setShowDeleteConfirm(true);
+                                }}
+                                disabled={actionLoading}
+                                className="text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                                title="Eliminar"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

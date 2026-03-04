@@ -13,8 +13,10 @@ import {
 import { useToast } from '../../hooks/useToast';
 import { usuariosApi } from '../../api/usuariosApi';
 import { cambiarPassword } from '../../api/authApi';
+import { useAuth } from '../../contexts/AuthContext';
 
-const Configuracion = ({ user }) => {
+const Configuracion = () => {
+  const { user, updateUser } = useAuth();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState('perfil');
   const [loading, setLoading] = useState(false);
@@ -76,6 +78,20 @@ const Configuracion = ({ user }) => {
     setLoading(true);
     try {
       await usuariosApi.actualizarPerfil(perfilData);
+      
+      // Actualizar localStorage y contexto local inmediatamente
+      updateUser({
+        nombre: perfilData.nombre,
+        apellido: perfilData.apellido,
+        email: perfilData.email,
+        telefono: perfilData.telefono,
+        propietario: {
+          ...user.propietario,
+          cuit: perfilData.cuit,
+          direccion_comercial: perfilData.direccion_comercial
+        }
+      });
+      
       showToast('Perfil actualizado correctamente', 'success');
     } catch (error) {
       console.error(error);
@@ -121,6 +137,17 @@ const Configuracion = ({ user }) => {
       await usuariosApi.actualizarNotificaciones({
         ...newState,
       });
+
+      // Actualizar localStorage
+      if (user.propietario) {
+        updateUser({
+          propietario: {
+            ...user.propietario,
+            ...newState
+          }
+        });
+      }
+
     } catch (error) {
       console.error(error);
       setNotifData(notifData);
@@ -130,8 +157,7 @@ const Configuracion = ({ user }) => {
 
   const tabs = [
     { id: 'perfil', label: 'Datos Personales', icon: User },
-    { id: 'seguridad', label: 'Seguridad', icon: Shield },
-    { id: 'notificaciones', label: 'Notificaciones', icon: Bell },
+    { id: 'seguridad', label: 'Seguridad', icon: Shield }
   ];
 
   return (
@@ -322,48 +348,7 @@ const Configuracion = ({ user }) => {
           </form>
         )}
 
-        {/* SECCIÓN NOTIFICACIONES */}
-        {activeTab === 'notificaciones' && (
-          <div className="space-y-6">
-            <h2 className="text-xl font-bold text-gray-900 border-b border-gray-100 pb-4">Preferencias de Email</h2>
 
-            <div className="space-y-4">
-              {[
-                {
-                  id: 'notif_reservas',
-                  label: 'Nuevas Reservas',
-                  desc: 'Recibir un email cuando un cliente realice una nueva reserva.'
-                },
-                {
-                  id: 'notif_mensajes',
-                  label: 'Mensajes de Clientes',
-                  desc: 'Recibir un email cuando te envíen un mensaje nuevo.'
-                },
-                {
-                  id: 'notif_cambios',
-                  label: 'Cambios en Reservas',
-                  desc: 'Recibir notificaciones sobre cancelaciones o modificaciones.'
-                }
-              ].map((item) => (
-                <div key={item.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 hover:border-emerald-300 transition-colors">
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{item.label}</h3>
-                    <p className="text-sm text-gray-600 mt-1">{item.desc}</p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={notifData[item.id]}
-                      onChange={() => handleNotifChange(item.id)}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                  </label>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
       </div>
     </div>

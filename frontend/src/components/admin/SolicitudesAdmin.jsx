@@ -326,7 +326,7 @@ const SolicitudesAdmin = ({ user }) => {
                   <div className="flex items-center space-x-2">
                     <DollarSign className="w-5 h-5 text-gray-400" />
                     <div>
-                      <p className="text-xs text-gray-600">Precio Base</p>
+                      <p className="text-xs text-gray-600">Precio Desde</p>
                       <p className="text-sm font-semibold text-gray-900">
                         ${selectedSolicitud.precio_base}
                       </p>

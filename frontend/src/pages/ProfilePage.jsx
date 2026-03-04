@@ -4,6 +4,7 @@ import Header from '../components/Header';
 import { AuthContext } from '../contexts/AuthContext';
 import { useReservas } from '../hooks/useReservas';
 import { useFavoritos } from '../hooks/useFavoritos';
+import { useMisResenas } from '../hooks/useResenas';
 
 // Componentes del perfil de cliente
 import WelcomeSection from '../components/profile/WelcomeSection';
@@ -12,6 +13,7 @@ import ProfileTabs from '../components/profile/ProfileTabs';
 import EmptyState from '../components/profile/EmptyState';
 import ReservationsTab from '../components/profile/ReservationsTab';
 import FavoritosTab from '../components/profile/FavoritosTab';
+import MisResenasTab from '../components/profile/MisResenasTab';
 
 // Panel de propietario
 import OwnerDashboard from '../components/owner/OwnerDashboard';
@@ -24,6 +26,7 @@ const ProfilePage = () => {
   // Hooks para obtener las reservas y favoritos del cliente
   const { reservas, loading: loadingReservas, getEstadisticas } = useReservas();
   const { favoritos, loading: loadingFavoritos } = useFavoritos();
+  const { misResenas } = useMisResenas();
 
   // Si no hay usuario, mostrar mensaje de acceso restringido
   if (!user) {
@@ -67,7 +70,7 @@ const ProfilePage = () => {
     reservasActivas: estadisticas.pendientes + estadisticas.confirmadas,
     eventosRealizados: estadisticas.completadas,
     favoritos: favoritos.length,
-    resenasHechas: 0 // Por implementar
+    resenasHechas: misResenas ? misResenas.length : 0
   };
 
   const renderTabContent = () => {
@@ -122,13 +125,7 @@ const ProfilePage = () => {
         return <FavoritosTab />;
 
       case 'resenas':
-        return (
-          <EmptyState
-            icon={Star}
-            title="Mis Reseñas"
-            description="Las reseñas que escribas sobre los salones aparecerán aquí."
-          />
-        );
+        return <MisResenasTab />;
 
       default:
         return null;

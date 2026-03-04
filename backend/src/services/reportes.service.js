@@ -11,7 +11,9 @@ export const reportesService = {
             motivo,
             descripcion,
             prioridad,
-            mensajes_reportados
+            mensajes_reportados,
+            tipo_reporte,
+            resena_id
         } = reporteData;
 
         const query = `
@@ -22,9 +24,11 @@ export const reportesService = {
         motivo,
         descripcion,
         prioridad,
-        mensajes_reportados
+        mensajes_reportados,
+        tipo_reporte,
+        resena_id
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *
     `;
 
@@ -36,7 +40,9 @@ export const reportesService = {
                 motivo,
                 descripcion,
                 prioridad || 'media',
-                mensajes_reportados ? JSON.stringify(mensajes_reportados) : null
+                mensajes_reportados ? JSON.stringify(mensajes_reportados) : null,
+                tipo_reporte || 'mensaje',
+                resena_id || null
             ]);
             return result.rows[0];
         } catch (error) {
@@ -60,7 +66,8 @@ export const reportesService = {
         u1.rol_id as reportante_rol,
         p1.id as reportante_propietario_id,
         p2.id as reportado_propietario_id,
-        s.nombre as salon_nombre
+        s.nombre as salon_nombre,
+        re.comentario as resena_contenido
       FROM reportes r
       LEFT JOIN usuarios u1 ON r.reportante_id = u1.usuario_id
       LEFT JOIN usuarios u2 ON r.reportado_id = u2.usuario_id
@@ -68,6 +75,7 @@ export const reportesService = {
       LEFT JOIN propietarios p2 ON u2.usuario_id = p2.usuario_id
       LEFT JOIN conversaciones c ON r.conversacion_id = c.id
       LEFT JOIN salones s ON c.salon_id = s.id
+      LEFT JOIN resenas re ON r.resena_id = re.id
     `;
 
         // Aquí se podrían agregar filtros WHERE si fuera necesario
@@ -204,6 +212,18 @@ export const reportesService = {
                         // (que usualmente no tendrá mensajes_reportados o estará vacío).
                         await client.query('UPDATE mensajes SET contenido = $1 WHERE conversacion_id = $2', ['[Mensaje eliminado por moderación]', reporteIds.conversacion_id]);
                     }
+                }
+            } else if (accion_tomada === 'eliminar_resena') {
+                // Eliminar la reseña si el reporte fue sobre una
+                if (reporteIds.resena_id) {
+                    // Preservar el contenido de la reseña antes de borrarla
+                    const resenaQ = await client.query('SELECT comentario FROM resenas WHERE id = $1', [reporteIds.resena_id]);
+                    if (resenaQ.rows.length > 0 && resenaQ.rows[0].comentario) {
+                        const contenido = resenaQ.rows[0].comentario;
+                        const nuevaDescripcion = reporteIds.descripcion + `\n\n[Resolución de Moderación]: Reseña eliminada. Contenido original:\n"${contenido}"`;
+                        await client.query('UPDATE reportes SET descripcion = $1 WHERE id = $2', [nuevaDescripcion, id]);
+                    }
+                    await client.query('DELETE FROM resenas WHERE id = $1', [reporteIds.resena_id]);
                 }
             }
 

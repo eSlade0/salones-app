@@ -11,8 +11,8 @@ const getAuthHeaders = () => {
 
 export const adminApi = {
     // Obtener estadísticas del dashboard del administrador
-    getDashboardStats: async () => {
-        const response = await fetch(`${API_BASE_URL}/admin/dashboard/stats`, {
+    getDashboardStats: async (meses = 1) => {
+        const response = await fetch(`${API_BASE_URL}/admin/dashboard/stats?meses=${meses}`, {
             method: 'GET',
             headers: getAuthHeaders()
         });
@@ -70,5 +70,29 @@ export const adminApi = {
         }
 
         return response.json();
+    },
+
+    // Exportar dashboard
+    exportarDashboardPdf: async (meses = 1) => {
+        const response = await fetch(`${API_BASE_URL}/admin/dashboard/exportar?meses=${meses}`, {
+            method: 'GET',
+            headers: getAuthHeaders()
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            const message = errorData.error || errorData.message || 'Error desconocido';
+            throw new Error(`Error ${response.status}: ${message}`);
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Estadisticas_Dashboard_${new Date().toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
     }
 };

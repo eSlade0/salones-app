@@ -269,8 +269,12 @@ const ModeracionAdmin = ({ user }) => {
               </h3>
 
               <div className="mt-3">
-                <p className="text-sm font-semibold text-gray-700 mb-1">Descripción del problema:</p>
-                <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{contexto}</p>
+                <p className="text-sm font-semibold text-gray-700 mb-1">
+                  {selectedReporte.tipo_reporte === 'resena' ? 'Contenido de la reseña reportada:' : 'Descripción del problema:'}
+                </p>
+                <p className={`text-gray-700 text-sm leading-relaxed whitespace-pre-wrap ${selectedReporte.tipo_reporte === 'resena' ? 'p-3 bg-white border border-gray-200 rounded-lg italic' : ''}`}>
+                  {selectedReporte.tipo_reporte === 'resena' ? (selectedReporte.resena_contenido || contexto) : contexto}
+                </p>
               </div>
 
               {tieneMensajes && (
@@ -307,19 +311,21 @@ const ModeracionAdmin = ({ user }) => {
             </div>
 
             {/* Conversación */}
-            <div className="border-t border-gray-200 pt-4">
-              <button
-                onClick={() => {
-                  setSelectedConversacion(selectedReporte.conversacion_id);
-                  cargarConversacion(selectedReporte.conversacion_id);
-                  setShowConversacionModal(true);
-                }}
-                className="w-full bg-purple-100 text-purple-700 px-4 py-3 rounded-lg hover:bg-purple-200 transition-colors flex items-center justify-center font-medium"
-              >
-                <MessageSquare className="w-5 h-5 mr-2" />
-                Ver conversación completa en contexto
-              </button>
-            </div>
+            {selectedReporte.tipo_reporte !== 'resena' && selectedReporte.conversacion_id && (
+              <div className="border-t border-gray-200 pt-4">
+                <button
+                  onClick={() => {
+                    setSelectedConversacion(selectedReporte.conversacion_id);
+                    cargarConversacion(selectedReporte.conversacion_id);
+                    setShowConversacionModal(true);
+                  }}
+                  className="w-full bg-purple-100 text-purple-700 px-4 py-3 rounded-lg hover:bg-purple-200 transition-colors flex items-center justify-center font-medium"
+                >
+                  <MessageSquare className="w-5 h-5 mr-2" />
+                  Ver conversación completa en contexto
+                </button>
+              </div>
+            )}
 
             {/* Resolución si ya está resuelto */}
             {selectedReporte.estado === 'resuelto' && selectedReporte.resolucion && (
@@ -356,7 +362,11 @@ const ModeracionAdmin = ({ user }) => {
                     <option value="advertencia">Enviar advertencia al usuario</option>
                     <option value="suspension_temporal">Suspensión temporal (7 días)</option>
                     <option value="suspension_permanente">Suspensión permanente</option>
-                    <option value="eliminar_mensajes">Eliminar mensajes ofensivos</option>
+                    {selectedReporte.tipo_reporte === 'resena' ? (
+                      <option value="eliminar_resena">Eliminar reseña</option>
+                    ) : (
+                      <option value="eliminar_mensajes">Eliminar mensajes ofensivos</option>
+                    )}
                     <option value="sin_accion">Sin acción - Falsa alarma</option>
                   </select>
                 </div>
@@ -590,7 +600,7 @@ const ModeracionAdmin = ({ user }) => {
                   <div className="flex items-center space-x-3 mb-2">
                     <h3 className="text-lg font-bold text-gray-900 flex items-center">
                       <Flag className="w-5 h-5 mr-2 text-red-500" />
-                      Reporte #{reporte.id} - {reporte.motivo}
+                      Reporte #{reporte.id} ({reporte.tipo_reporte === 'resena' ? 'Reseña' : 'Chat'}) - {reporte.motivo.substring(0, 30)}{reporte.motivo.length > 30 ? '...' : ''}
                     </h3>
                     <span className={`px-3 py-1 text-xs font-semibold rounded-full ${reporte.estado === 'pendiente' ? 'bg-red-100 text-red-800' :
                       reporte.estado === 'en_revision' ? 'bg-orange-100 text-orange-800' :
@@ -635,11 +645,12 @@ const ModeracionAdmin = ({ user }) => {
                       <Clock className="w-4 h-4 mr-1 text-gray-400" />
                       <span>{new Date(reporte.fecha).toLocaleString()}</span>
                     </div>
-                    <div className="flex items-center">
-                      <MessageSquare className="w-4 h-4 mr-1 text-gray-400" />
-                      <span>{reporte.mensajesReportados} mensajes</span>
-                    </div>
-
+                    {reporte.tipo_reporte !== 'resena' && (
+                      <div className="flex items-center">
+                        <MessageSquare className="w-4 h-4 mr-1 text-gray-400" />
+                        <span>{reporte.mensajesReportados} mensajes</span>
+                      </div>
+                    )}
                   </div>
 
                   {reporte.estado === 'resuelto' && reporte.resolucion && (
@@ -653,17 +664,19 @@ const ModeracionAdmin = ({ user }) => {
 
               {/* Acciones */}
               <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-200">
-                <button
-                  onClick={() => {
-                    setSelectedConversacion(reporte.conversacion_id);
-                    cargarConversacion(reporte.conversacion_id);
-                    setShowConversacionModal(true);
-                  }}
-                  className="px-4 py-2 text-purple-700 bg-purple-100 border border-purple-200 rounded-lg hover:bg-purple-200 transition-colors flex items-center"
-                >
-                  <MessageSquare className="w-4 h-4 mr-2" />
-                  Ver conversación
-                </button>
+                {reporte.tipo_reporte !== 'resena' && reporte.conversacion_id && (
+                  <button
+                    onClick={() => {
+                      setSelectedConversacion(reporte.conversacion_id);
+                      cargarConversacion(reporte.conversacion_id);
+                      setShowConversacionModal(true);
+                    }}
+                    className="px-4 py-2 text-purple-700 bg-purple-100 border border-purple-200 rounded-lg hover:bg-purple-200 transition-colors flex items-center"
+                  >
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    Ver conversación
+                  </button>
+                )}
 
                 <button
                   onClick={() => {

@@ -398,20 +398,7 @@ const Mensajes = ({ user: propUser }) => {
           </div>
         </div>
         
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => setNotificaciones(!notificaciones)}
-            className={`p-2 rounded-lg transition-colors ${
-              notificaciones ? 'text-emerald-600 bg-emerald-50' : 'text-gray-400 hover:bg-gray-100'
-            }`}
-            title={notificaciones ? 'Desactivar notificaciones' : 'Activar notificaciones'}
-          >
-            {notificaciones ? <Bell className="w-5 h-5" /> : <BellOff className="w-5 h-5" />}
-          </button>
-          <button className="p-2 hover:bg-gray-100 rounded-lg text-gray-600" title="Configuración">
-            <Settings className="w-5 h-5" />
-          </button>
-        </div>
+
       </div>
       
       {/* Buscador mejorado */}
@@ -494,7 +481,7 @@ const Mensajes = ({ user: propUser }) => {
           )}
         </div>
         
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 pr-6">
           <div className="flex justify-between items-start mb-1">
             <div className="flex items-center space-x-2">
               <h3 className="font-semibold text-gray-900 truncate">{conv.cliente.nombre}</h3>
@@ -550,7 +537,7 @@ const Mensajes = ({ user: propUser }) => {
           e.stopPropagation();
           setMenuAbierto(menuAbierto === conv.id ? null : conv.id);
         }}
-        className="absolute top-2 right-2 p-1 hover:bg-gray-200 rounded transition-all text-gray-500"
+        className="absolute top-1/2 -translate-y-1/2 right-2 p-1 hover:bg-gray-200 rounded transition-all text-gray-500"
       >
         <MoreVertical className="w-4 h-4" />
       </button>
@@ -574,14 +561,6 @@ const Mensajes = ({ user: propUser }) => {
       </button>
       
       <button
-        onClick={() => toggleSilenciar(conversacion.id)}
-        className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center space-x-3 transition-colors"
-      >
-        {conversacion.silenciado ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-        <span className="font-medium">{conversacion.silenciado ? 'Activar notificaciones' : 'Silenciar'}</span>
-      </button>
-      
-      <button
         onClick={() => setModalInfo(true)}
         className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center space-x-3 transition-colors"
       >
@@ -589,19 +568,7 @@ const Mensajes = ({ user: propUser }) => {
         <span className="font-medium">Ver información</span>
       </button>
       
-      <button
-        onClick={() => archivarConversacion(conversacion.id)}
-        className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center space-x-3 transition-colors"
-      >
-        <Archive className="w-4 h-4" />
-        <span className="font-medium">Archivar</span>
-      </button>
-      
       <div className="border-t border-gray-100 mt-2 pt-2">
-        <button className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center space-x-3 text-red-600 transition-colors">
-          <Trash2 className="w-4 h-4" />
-          <span className="font-medium">Eliminar chat</span>
-        </button>
         <button 
           onClick={() => {
             setChatSeleccionado(conversacion);
@@ -839,10 +806,6 @@ const Mensajes = ({ user: propUser }) => {
                 title="Ver información del cliente"
               >
                 <Info className="w-5 h-5" />
-              </button>
-              
-              <button className="p-2 hover:bg-gray-100 rounded-lg text-gray-600 transition-colors">
-                <MoreVertical className="w-5 h-5" />
               </button>
             </div>
           </div>

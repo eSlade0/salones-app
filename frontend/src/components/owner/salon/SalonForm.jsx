@@ -37,7 +37,6 @@ const SalonForm = ({
     provincia: "Catamarca",
     departamento: "",
     localidad: "",
-    precio_base: "",
     modo_reserva: "automatico",
     etiquetas: [],
     lat: null,
@@ -89,7 +88,6 @@ const SalonForm = ({
         provincia: salon.provincia || "Catamarca",
         departamento: salon.departamento || "",
         localidad: salon.localidad || "",
-        precio_base: salon.precio_base?.toString() || "",
         modo_reserva: salon.modo_reserva || "automatico",
         etiquetas: salon.etiquetas?.map((e) => e.etiqueta_id) || [],
         lat: salon.lat || null,
@@ -228,7 +226,6 @@ const SalonForm = ({
   const isFormValid =
     formData.nombre?.length >= 5 &&
     formData.capacidad &&
-    formData.precio_base &&
     formData.departamento &&
     formData.localidad &&
     formData.descripcion?.length >= 20 &&
@@ -395,27 +392,6 @@ const SalonForm = ({
                     min="1"
                     required
                   />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Precio Base (Referencia) *
-                  </label>
-                  <input
-                    type="number"
-                    name="precio_base"
-                    value={formData.precio_base}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="Ej: 2500"
-                    min="0"
-                    step="0.01"
-                    required
-                  />
-                  <p className="text-xs text-gray-500 mt-1">
-                    Este es un precio de referencia. Los precios específicos se
-                    configuran en los turnos.
-                  </p>
                 </div>
 
                 {/* Modo de Reserva */}

@@ -229,7 +229,7 @@ export const responderPregunta = async (req, res) => {
                 const mailOptions = {
                     from: `"${EMAIL_CONFIG.fromName}" <${EMAIL_CONFIG.from}>`,
                     to: usuario.email,
-                    subject: 'Respuesta a tu pregunta - Salones App',
+                    subject: 'Respuesta a tu pregunta - Eventum',
                     html: `
                         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                             <h2 style="color: #059669;">¡Hemos respondido tu pregunta!</h2>
@@ -249,7 +249,7 @@ export const responderPregunta = async (req, res) => {
                             <p>Si tienes más preguntas, no dudes en contactarnos.</p>
                             <p style="color: #6b7280; font-size: 12px; margin-top: 30px;">
                                 Saludos,<br>
-                                El equipo de Salones App
+                                El equipo de Eventum
                             </p>
                         </div>
                     `

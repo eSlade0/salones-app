@@ -1,6 +1,4 @@
-import { FaTh, FaList } from "react-icons/fa";
-
-const OrdenarVista = ({ ordenar, setOrdenar, vistaGrid, setVistaGrid, totalSalones }) => {
+const OrdenarVista = ({ ordenar, setOrdenar, totalSalones }) => {
   return (
     <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
       {/* Contador de resultados */}
@@ -23,32 +21,6 @@ const OrdenarVista = ({ ordenar, setOrdenar, vistaGrid, setVistaGrid, totalSalon
             <option value="valoracion">Mejor valorados</option>
             <option value="capacidad">Mayor capacidad</option>
           </select>
-        </div>
-
-        {/* Vista Grid/List */}
-        <div className="flex items-center gap-2 border border-gray-300 rounded-lg p-1">
-          <button 
-            onClick={() => setVistaGrid(true)}
-            className={`p-2 rounded transition ${
-              vistaGrid 
-                ? "bg-emerald-600 text-white" 
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
-            title="Vista en cuadrícula"
-          >
-            <FaTh size={16} />
-          </button>
-          <button 
-            onClick={() => setVistaGrid(false)}
-            className={`p-2 rounded transition ${
-              !vistaGrid 
-                ? "bg-emerald-600 text-white" 
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
-            title="Vista en lista"
-          >
-            <FaList size={16} />
-          </button>
         </div>
       </div>
     </div>

@@ -210,19 +210,24 @@ export const loginUser = async (req, res) => {
         nombre: user.nombre,
         apellido: user.apellido,
         email: user.email,
+        telefono: user.telefono,
         rol: user.rol_id,
         estado: user.estado,
         last_login: new Date(),
       },
     };
 
-    // Si es propietario, agregar información adicional
+    // Si es propietario, agregar información adicional adentro del objeto user
     if (user.rol_id === 2) {
       const propietarioInfo = await AuthService.getPropietarioCompleto(user.usuario_id);
-      responseData.propietario = {
+      responseData.user.propietario = {
         cuit: propietarioInfo.cuit,
         razon_social: propietarioInfo.razon_social,
-        estado_verificacion: propietarioInfo.estado_verificacion
+        direccion_comercial: propietarioInfo.direccion_comercial,
+        estado_verificacion: propietarioInfo.estado_verificacion,
+        notif_reservas: propietarioInfo.notif_reservas,
+        notif_mensajes: propietarioInfo.notif_mensajes,
+        notif_cambios: propietarioInfo.notif_cambios
       };
     }
 

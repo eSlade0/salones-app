@@ -3,10 +3,10 @@ import { X, AlertTriangle, Send, MessageSquare, CheckCircle } from 'lucide-react
 import { reportesApi } from '../api/reportesApi';
 import { useToast } from '../hooks/useToast';
 
-const ReportModal = ({ isOpen, onClose, conversacionId, reportadoId, tipoUsuario, mensajes = [] }) => {
+const ReportModal = ({ isOpen, onClose, conversacionId, resenaId, reportadoId, tipoUsuario, mensajes = [], tipoReporteGlobal = 'mensaje' }) => {
   const [motivo, setMotivo] = useState('');
   const [descripcion, setDescripcion] = useState('');
-  const [tipoReporte, setTipoReporte] = useState('conversacion'); // 'conversacion' | 'mensajes'
+  const [tipoReporte, setTipoReporte] = useState(tipoReporteGlobal === 'resena' ? 'resena' : 'conversacion'); // 'conversacion' | 'mensajes' | 'resena'
   const [mensajesSeleccionados, setMensajesSeleccionados] = useState([]);
   const [cargando, setCargando] = useState(false);
   const { showToast } = useToast();
@@ -46,18 +46,27 @@ const ReportModal = ({ isOpen, onClose, conversacionId, reportadoId, tipoUsuario
         ).join('\n');
         
         descripcionFinal = `${descripcion}\n\n--- MENSAJES REPORTADOS ---\n${detallesMensajes}`;
+      } else if (tipoReporte === 'resena') {
+        descripcionFinal = `${descripcion}\n\n--- REPORTE DE RESEÑA ---`;
       } else {
          descripcionFinal = `${descripcion}\n\n--- REPORTE DE CONVERSACIÓN COMPLETA ---`;
       }
 
+      const motivoAdicional = tipoReporte === 'mensajes' 
+        ? ' (Mensajes específicos)' 
+        : tipoReporte === 'resena' 
+          ? ' (Reseña)' 
+          : ' (Conversación completa)';
+
       await reportesApi.crearReporte({
-        conversacion_id: conversacionId,
+        conversacion_id: conversacionId || null,
+        resena_id: resenaId || null,
         reportado_id: reportadoId,
-        motivo: `${motivo} (${tipoReporte === 'mensajes' ? 'Mensajes específicos' : 'Conversación completa'})`,
-        descripcion: descripcionFinal,
+        motivo: `${motivo}${motivoAdicional}`,
         descripcion: descripcionFinal,
         prioridad: 'media',
-        mensajes_reportados: (tipoReporte === 'mensajes' && mensajesSeleccionados.length > 0) ? mensajesSeleccionados : null
+        mensajes_reportados: (tipoReporte === 'mensajes' && mensajesSeleccionados.length > 0) ? mensajesSeleccionados : null,
+        tipo_reporte: tipoReporteGlobal
       });
       
       alert('¡Reporte enviado correctamente! Nuestro equipo lo revisará a la brevedad.');
@@ -65,7 +74,7 @@ const ReportModal = ({ isOpen, onClose, conversacionId, reportadoId, tipoUsuario
       setMotivo('');
       setDescripcion('');
       setMensajesSeleccionados([]);
-      setTipoReporte('conversacion');
+      setTipoReporte(tipoReporteGlobal === 'resena' ? 'resena' : 'conversacion');
     } catch (error) {
       console.error('Error al enviar reporte:', error);
       showToast(error.message || 'Error al enviar el reporte', 'error');
@@ -103,7 +112,7 @@ const ReportModal = ({ isOpen, onClose, conversacionId, reportadoId, tipoUsuario
             <form id="report-form" onSubmit={handleSubmit} className="space-y-4">
             
             {/* Selector de Tipo de Reporte */}
-            {mensajes && mensajes.length > 0 && (
+            {tipoReporteGlobal === 'mensaje' && mensajes && mensajes.length > 0 && (
               <div className="flex bg-gray-100 p-1 rounded-lg mb-4">
                 <button
                   type="button"
